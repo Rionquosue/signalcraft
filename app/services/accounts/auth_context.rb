@@ -31,7 +31,7 @@ module Accounts
     end
 
     def http
-      @http ||= SignalCraft::HttpClient.new(allowed_private_hosts: Array(SignalCraft.settings.outbound_private_hosts))
+      @http ||= SignalCraft::HttpClient.for_addons
     end
   end
 end

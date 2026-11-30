@@ -120,4 +120,18 @@ class AccountsControllerTest < ActionDispatch::IntegrationTest
     connect
     assert_match(/not enabled/, flash[:alert])
   end
+  test "app-password addons get a registration for the default or named server" do
+    strategy!("app_password")
+    @plugin.update!(manifest: @plugin.manifest.merge("hosts" => ["bsky.social"]))
+    PluginAppRegistration.where(plugin_id: "bluesky").update_all(instance_host: "old.example")
+    PluginAppRegistration.create!(plugin_id: "bluesky", instance_host: "second.example", credentials_source: "operator_config",
+                                  redirect_uri: "https://localhost/integrations/bluesky/callback")
+
+    connect
+    assert_equal "bsky.social", PluginAppRegistration.find(URI.decode_www_form(URI(response.location).query).to_h["registration_id"]).instance_host
+    connect(instance_host: "pds.example.org")
+    assert PluginAppRegistration.exists?(plugin_id: "bluesky", instance_host: "pds.example.org")
+    connect(instance_host: "bad host/")
+    assert_match(/isn't set up/, flash[:alert])
+  end
 end

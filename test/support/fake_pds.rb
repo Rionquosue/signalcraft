@@ -1,0 +1,101 @@
+# frozen_string_literal: true
+
+require "base64"
+require "json"
+require "puma"
+
+# A minimal Bluesky PDS for addon tests (design specifications/02-5): the
+# XRPC methods the addon uses, served over loopback HTTP. Tests script
+# expired tokens, rejected refreshes and lost responses.
+class FakePds
+  DID = "did:plc:testaccount"
+  HANDLE = "tester.bsky.social"
+  PASSWORD = "abcd-efgh-ijkl-mnop"
+
+  attr_reader :records, :calls
+  attr_accessor :expire_access, :reject_refresh, :drop_next_create, :rate_limit_next
+
+  def initialize
+    @records = []
+    @calls = []
+    @generation = 0
+    @server = Puma::Server.new(method(:call), nil, min_threads: 0, max_threads: 4, log_writer: Puma::LogWriter.null)
+    @server.add_tcp_listener("127.0.0.1", 0)
+    @server.run
+  end
+
+  def origin = "http://127.0.0.1:#{@server.connected_ports.first}"
+
+  def stop = @server.stop(true)
+
+  def token(kind, generation = @generation)
+    payload = Base64.urlsafe_encode64(JSON.generate("sub" => DID, "scope" => kind, "gen" => generation,
+                                                    "exp" => (Time.now + 7200).to_i), padding: false)
+    "header.#{payload}.sig"
+  end
+
+  def call(env)
+    request = Rack::Request.new(env)
+    method = request.path.delete_prefix("/xrpc/")
+    body = request.post? ? (JSON.parse(request.body.read.presence || "{}") rescue {}) : {}
+    auth = env["HTTP_AUTHORIZATION"].to_s.delete_prefix("Bearer ")
+    @calls << [method, auth]
+
+    case method
+    when "com.atproto.server.createSession"
+      return error(401, "AuthenticationRequired", "Invalid identifier or password") unless
+        [DID, HANDLE].include?(body["identifier"]) && body["password"] == PASSWORD
+
+      new_session
+    when "com.atproto.server.refreshSession"
+      return error(400, "ExpiredToken", "Token has been revoked") if reject_refresh || auth != @refresh
+
+      new_session
+    when "com.atproto.server.deleteSession" then json({})
+    when "app.bsky.actor.getProfile" then authed(auth) { json("did" => DID, "handle" => HANDLE, "displayName" => "Tester") }
+    when "com.atproto.repo.createRecord" then authed(auth) { create(body) }
+    when "com.atproto.repo.listRecords"
+      authed(auth) { json("records" => @records.reverse.map { |r| { "uri" => r[:uri], "value" => r[:value] } }) }
+    else error(404, "MethodNotImplemented", method)
+    end
+  end
+
+  private
+
+  def new_session
+    @generation += 1
+    @expire_access = false
+    @access = token("access")
+    @refresh = token("refresh")
+    json("did" => DID, "handle" => HANDLE, "accessJwt" => @access, "refreshJwt" => @refresh,
+         "didDoc" => { "service" => [{ "id" => "#atproto_pds", "serviceEndpoint" => origin }] })
+  end
+
+  def authed(auth)
+    return error(400, "ExpiredToken", "Token has expired") if expire_access || auth != @access
+
+    yield
+  end
+
+  def create(body)
+    if rate_limit_next
+      self.rate_limit_next = false
+      return [429, { "content-type" => "application/json", "ratelimit-reset" => (Time.now + 600).to_i.to_s },
+              [JSON.generate("error" => "RateLimitExceeded")]]
+    end
+    uri = "at://#{DID}/app.bsky.feed.post/#{SecureRandom.alphanumeric(13).downcase}"
+    @records << { uri: uri, value: body["record"] }
+    return [200, { "content-length" => "500" }, Cut.new] if drop_next_create && !(self.drop_next_create = false)
+
+    json("uri" => uri, "cid" => "bafy")
+  end
+
+  def json(data, status = 200) = [status, { "content-type" => "application/json" }, [JSON.generate(data)]]
+
+  def error(status, code, message) = json({ "error" => code, "message" => message }, status)
+
+  # The record is created, but the response never arrives.
+  class Cut
+    def each = raise(IOError, "connection lost by test")
+  end
+end

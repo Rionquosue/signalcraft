@@ -27,6 +27,7 @@ This is the core Rails application described in `design specifications/02_Rails_
 | Accounts page; connecting through addons with host-owned OAuth state (single-use, session-bound, 10 minutes) and PKCE, or a declarative credential form for app passwords and API keys; reconnect must match the same provider account; disconnect deletes the stored sign-in (`Accounts::Connection`, `/integrations/{plugin_id}/…`) | Done, tested against a fake addon |
 | Credential refresh under the account lease with a version check, before expiry and after `AuthenticationExpired` (`Accounts::CredentialRefresh`); re-encryption after key rotation (`bin/rails signalcraft:reencrypt`) | Done, tested |
 | Host HTTP client for addons (`SignalCraft::HttpClient`): HTTPS, checked destinations without DNS rebinding, revalidated redirects, size and time limits; `outbound_private_hosts` allowlist | Done, tested |
+| Bluesky addon (`plugins/bluesky`, 02-5): app-password sign-in with session refresh and app-password fallback, text posts with link facets and grapheme limits, rate limits, reconciliation after a lost response | Done, tested end to end against a fake PDS; images, video, atproto OAuth and metrics not yet |
 | Per-platform media overrides in the UI, media preparation for providers, signed provider fetches, media garbage collection, Insights, addons, History and Calendar pages | Not started |
 
 ### Media processing

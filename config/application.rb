@@ -12,12 +12,9 @@ require "action_mailer/railtie"
 require "action_view/railtie"
 require "rails/test_unit/railtie"
 
-# Require the gems listed in Gemfile, including any gems
-# you've limited to :test, :development, or :production.
-Bundler.require(*Rails.groups)
-
 # Framework-independent core (lib/signal_craft). Loaded explicitly, not
-# autoloaded, because settings are needed before Rails configures itself.
+# autoloaded, because settings are needed before Rails configures itself, and
+# before Bundler loads the addon gems, which build on the addon contract.
 require_relative "../lib/signal_craft"
 require_relative "../lib/signal_craft/settings"
 require_relative "../lib/signal_craft/plugins/registry"
@@ -25,6 +22,10 @@ require_relative "../lib/signal_craft/plugins/lock"
 require_relative "../lib/signal_craft/social_publisher"
 require_relative "../lib/signal_craft/ffmpeg_client"
 require_relative "../lib/signal_craft/http_client"
+
+# Require the gems listed in Gemfile, including any gems
+# you've limited to :test, :development, or :production.
+Bundler.require(*Rails.groups)
 
 # Operator configuration from config/signalcraft.yml, the environment and
 # secret files. An invalid configuration stops boot with every problem listed.

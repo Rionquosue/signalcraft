@@ -20,6 +20,22 @@ module Accounts
 
     def interactive?(plugin) = INTERACTIVE.include?(strategy(plugin))
 
+    # App-password and API-key addons need no provider app: their registration
+    # is just the server to sign in to, created on first use from the server
+    # the user named or the manifest's first host.
+    def default_registration(plugin, instance_host = nil)
+      return nil if interactive?(plugin)
+
+      host = instance_host.to_s.strip.downcase.delete_prefix("https://").chomp("/").presence ||
+             Array(plugin.manifest["hosts"]).find { |h| !h.include?("*") }
+      return nil unless host&.match?(/\A[a-z0-9.-]+(:\d+)?\z/)
+
+      PluginAppRegistration.create_or_find_by!(plugin_id: plugin.plugin_id, instance_host: host) do |registration|
+        registration.credentials_source = "operator_config"
+        registration.redirect_uri = "#{SignalCraft.settings.public_base_url.to_s.chomp('/')}/integrations/#{plugin.plugin_id}/callback"
+      end
+    end
+
     def addon_for(registration)
       Publishing::Addons.publisher_for(registration.plugin) or raise Error, "This addon is not available."
     end

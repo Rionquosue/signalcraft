@@ -23,6 +23,8 @@ module SignalCraft
     class BlockedDestination < Error; end
     class ResponseTooLarge < Error; end
     class Timeout < Error; end
+    # Nothing was sent: the connection could not be opened.
+    class ConnectionFailed < Error; end
 
     Response = Struct.new(:status, :headers, :body, :url, keyword_init: true) do
       def success? = status.between?(200, 299)
@@ -33,6 +35,11 @@ module SignalCraft
     end
 
     REDIRECTS = [301, 302, 303, 307, 308].freeze
+
+    # The client every addon context gets, with the operator's allowlist.
+    def self.for_addons
+      new(allowed_private_hosts: Array(SignalCraft.settings.outbound_private_hosts))
+    end
     # Ranges never reachable from addons unless the host is allowlisted.
     BLOCKED_RANGES = %w[
       0.0.0.0/8 10.0.0.0/8 100.64.0.0/10 127.0.0.0/8 169.254.0.0/16 172.16.0.0/12 192.0.0.0/24 192.0.2.0/24
@@ -134,9 +141,11 @@ module SignalCraft
         end
       end
       result
-    rescue Net::OpenTimeout, Net::ReadTimeout, Net::WriteTimeout
+    rescue Net::OpenTimeout, SocketError, Errno::ECONNREFUSED, Errno::EHOSTUNREACH, Errno::ENETUNREACH => e
+      raise ConnectionFailed, "#{uri.host}: #{e.class}"
+    rescue Net::ReadTimeout, Net::WriteTimeout
       raise Timeout, "#{uri.host} did not respond in time"
-    rescue OpenSSL::SSL::SSLError, SocketError, SystemCallError, IOError, EOFError => e
+    rescue OpenSSL::SSL::SSLError, SystemCallError, IOError, EOFError => e
       raise Error, "#{uri.host}: #{e.class}"
     end
 

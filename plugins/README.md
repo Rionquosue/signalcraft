@@ -29,4 +29,4 @@ only ever loaded from what was bundled at build time. Nothing is installed at
 runtime.
 
 Addon specifications: sheets 02-1 to 02-10 in `design specifications/`.
-No addons are implemented yet.
+Implemented: `bluesky` (02-5; app-password sign-in, text posts with link facets, reconciliation).

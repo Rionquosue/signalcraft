@@ -61,6 +61,7 @@ class IntegrationsController < ApplicationController
                     elsif registrations.one?
                       registrations.first
                     end
+    @registration ||= Accounts::Connection.default_registration(Plugin.find(params[:plugin_id]), params[:instance_host])
     raise Accounts::Connection::Error, "This server isn't set up for that provider yet." unless @registration
 
     @reauthorize = accessible(SocialAccount).find_by(id: params[:reauthorize]) if params[:reauthorize].present?
