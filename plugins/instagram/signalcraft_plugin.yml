@@ -1,0 +1,35 @@
+# Instagram addon (design specifications/02-1). Instagram fetches media from
+# signed public URLs, so it needs PUBLIC_MEDIA_BASE_URL.
+id: instagram
+kind: social
+name: Instagram
+version: 1.0.0
+plugin_api: ">= 1.2, < 2.0"
+entrypoint: SignalcraftInstagram::Addon
+auth:
+  strategy: oauth2
+  scopes: [instagram_business_basic, instagram_business_content_publish, instagram_business_manage_insights]
+capabilities:
+  text: false
+  images: true
+  video: true
+  audio: false
+  alt_text: true
+  requires_media: true
+  media_fetch_by_url: true
+  remote_idempotency: false
+  reconciliation: true
+  link_placement: profile_only
+  metrics: [views, reach, likes, replies, shares, saves, avg_watch_seconds, total_watch_seconds]
+  metrics_max_age_days: 730
+settings:
+  - key: media_type
+    type: enum
+    values: [feed, reel, story, carousel]
+    default: feed
+    label: Post as
+    help: Several files are always posted as a carousel; a single video in the feed is posted as a reel.
+hosts:
+  - graph.instagram.com
+  - api.instagram.com
+  - www.instagram.com

@@ -70,6 +70,11 @@ module Publishing
         Results.fenced!(@attempt.post_target_id, @token, @now, state: "awaiting_provider",
                                                                next_poll_at: outcome.retry_at || @now + Results::POLL_DEFAULT)
         :pending
+      when SP::PermanentFailure, SP::ValidationError
+        # The provider says it will never publish this (for example a media
+        # container that failed processing); nothing was posted.
+        Results.failed!(@attempt, @token, error: outcome, now: @now)
+        :failed
       when SP::UnsupportedCheckpointVersion
         Results.needs_attention!(@attempt, @token, "unsupported_checkpoint_version", error: outcome, now: @now)
         :needs_attention
