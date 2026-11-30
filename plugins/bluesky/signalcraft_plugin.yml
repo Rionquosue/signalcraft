@@ -1,0 +1,25 @@
+# Bluesky addon (design specifications/02-5). App passwords are the first
+# supported sign-in; atproto OAuth needs DPoP and a public client metadata
+# document and follows later.
+id: bluesky
+kind: social
+name: Bluesky
+version: 1.0.0
+plugin_api: ">= 1.2, < 2.0"
+entrypoint: SignalcraftBluesky::Addon
+auth:
+  strategy: app_password
+capabilities:
+  text: true
+  images: false
+  video: false
+  audio: false
+  alt_text: false
+  requires_media: false
+  media_fetch_by_url: false
+  remote_idempotency: false
+  reconciliation: true
+  link_placement: in_post
+  metrics: [likes, replies, reposts, quotes]
+hosts:
+  - bsky.social

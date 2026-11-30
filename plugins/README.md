@@ -14,7 +14,10 @@ plugins/
 
 How addons are installed:
 
-1. Place the reviewed, pinned addon gem directory here.
+1. Place the reviewed, pinned addon gem directory here. First-party addons
+   (sheets 02-1 to 02-10) are kept in this repository; `bundle install`
+   records each one in `Gemfile.lock`, so adding or removing an addon is a
+   lockfile change that is committed with it.
 2. Rebuild the image. The `Gemfile` loads every `plugins/*/*.gemspec`, Bundler
    resolves them, and `bin/plugin-lock` records a fingerprint of this
    directory in `.lock.json`.

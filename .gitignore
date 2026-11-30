@@ -28,5 +28,5 @@
 !/config/secrets/README.md
 
 # Addons are installed per deployment; only the README and lock format are tracked.
-/plugins/*
-!/plugins/README.md
+# First-party addons are tracked; the build-time fingerprint is not.
+/plugins/.lock.json
