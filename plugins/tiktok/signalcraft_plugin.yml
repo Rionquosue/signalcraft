@@ -1,0 +1,36 @@
+# TikTok addon (design specifications/02-2). Video by FILE_UPLOAD; photo
+# posts need PULL_FROM_URL from a verified domain, which is not used.
+id: tiktok
+kind: social
+name: TikTok
+version: 1.0.0
+plugin_api: ">= 1.2, < 2.0"
+entrypoint: SignalcraftTiktok::Addon
+auth:
+  strategy: oauth2_pkce
+  scopes: [user.info.basic, video.publish, video.list]
+capabilities:
+  text: false
+  images: false
+  video: true
+  audio: false
+  alt_text: false
+  requires_media: true
+  media_fetch_by_url: false
+  remote_idempotency: false
+  reconciliation: true
+  link_placement: profile_only
+  metrics: [views, likes, replies, shares]
+settings:
+  - key: privacy_level
+    type: enum
+    values_from: creator_info
+    label: Who can view
+    help: Until TikTok audits the server's app, every post is private (SELF_ONLY).
+  - key: allow_comments
+    type: boolean
+    default: true
+    label: Allow comments
+hosts:
+  - open.tiktokapis.com
+  - www.tiktok.com

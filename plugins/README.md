@@ -32,4 +32,4 @@ only ever loaded from what was bundled at build time. Nothing is installed at
 runtime.
 
 Addon specifications: sheets 02-1 to 02-10 in `design specifications/`.
-Implemented: `bluesky` (02-5; text and images), `mastodon` (02-6; text, images, video, audio), `x` (02-4; text, images, video) and `instagram` (02-1; images, video, carousels, stories).
+Implemented: `bluesky` (02-5; text and images), `mastodon` (02-6; text, images, video, audio), `x` (02-4; text, images, video), `instagram` (02-1; images, video, carousels, stories) and `tiktok` (02-2; video).
