@@ -21,7 +21,23 @@ This is the core Rails application described in `design specifications/02_Rails_
 | Queue page: account columns, queue cards with sheet 05 status language | Done, tested |
 | Health endpoints `/health/live` and `/health/ready` | Done |
 | Docker image, entrypoint and example compose file | Built and smoke-tested (read-only root, UID 10001, health checks) |
-| Media uploads, FFmpeg client, credential refresh, host HTTP client, Insights, addons, History and Calendar pages | Not started |
+| FFmpeg client: streamed multipart uploads from PostgreSQL chunks, polling, resumable verified downloads, retries, restart recovery, remote cleanup (`SignalCraft::FfmpegClient`, `app/services/media`, `MediaProcessingJob` every 2 seconds) | Done, tested against a fake service and the real FFmpeg service |
+| Media uploads, credential refresh, host HTTP client, Insights, addons, History and Calendar pages | Not started |
+
+### Media processing
+
+`Media.validate!(asset)` queues a `metadata` request for an uploaded original; the result sets its verified content type, media kind and probe data, or rejects it. `Media.request!(asset, operation:, output_format:, variant_key:, parameters:)` queues a variant. `MediaProcessingJob` claims due `processing_requests` with SKIP LOCKED and a lease that also fences every later write, then:
+
+- streams the source chunks to `POST /v1/jobs` under the request's idempotency key;
+- polls every 2 seconds with jitter;
+- streams the result into a new `uploading` variant asset, resuming an interrupted download with a byte range after the whole chunks already stored;
+- verifies the size and SHA-256, commits the asset, and only then deletes the remote job.
+
+Retryable failures (network, 429/503, `processing_timeout`, `resource_limit`, `processing_failed`, a job lost in a processor restart) resubmit under a new idempotency key with capped backoff, up to five attempts. Validation errors fail at once. Finished jobs whose remote copy was not confirmed deleted are retried by `Media::RemoteCleanup` on every pass.
+
+Point `ffmpeg_base_url` and `ffmpeg_api_key_file` (in `config/signalcraft.yml`) at a running FFmpeg service. Without a key, media requests wait and nothing else is affected.
+
+Known limits: there are no upload endpoints yet, so call `Media.validate!` from the console; there is no overall deadline for a job that stays `processing`; and an identical copy of a ready original is rejected as `duplicate_media` rather than linked to the existing asset.
 
 ### Known limits of the publishing path
 

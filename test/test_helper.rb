@@ -57,3 +57,31 @@ end
 class ActionDispatch::IntegrationTest
   include SignInHelper
 end
+
+# Original assets stored in chunks, and a fake FFmpeg service per test.
+module MediaHelper
+  def original_asset(bytes = Random.bytes(3000), chunk: 1024, type: "image/png", state: "uploaded")
+    asset = MediaAsset.create!(workspace: workspaces(:studio), kind: "original", state: state, byte_size: bytes.bytesize,
+                               sha256: Digest::SHA256.digest(bytes), declared_content_type: type,
+                               original_filename: "photo.png")
+    (0...bytes.bytesize).step(chunk).each_with_index do |offset, seq|
+      MediaChunk.insert!({ media_asset_id: asset.id, seq: seq, data: bytes.byteslice(offset, chunk) })
+    end
+    asset
+  end
+
+  def stored_bytes(asset) = Media::Chunks.reader(asset).to_a.join.b
+
+  def start_ffmpeg!
+    @ffmpeg = FakeFfmpegService.new
+  end
+
+  def teardown
+    @ffmpeg&.stop
+    super
+  end
+end
+
+class ActiveSupport::TestCase
+  include MediaHelper
+end

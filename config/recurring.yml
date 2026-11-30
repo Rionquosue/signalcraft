@@ -1,10 +1,14 @@
 # Recurring jobs (Solid Queue). The dispatcher runs every
 # DISPATCH_INTERVAL_SECONDS (design specifications/02, Lateness and missed
-# schedules); overlapping runs are harmless.
+# schedules); the media pass every 2 seconds, the FFmpeg service's polling
+# interval (03). Overlapping runs are harmless.
 default: &default
   dispatch:
     class: DispatchJob
     schedule: every <%= SignalCraft.settings.dispatch_interval_seconds %> seconds
+  media_processing:
+    class: MediaProcessingJob
+    schedule: every 2 seconds
 
 development:
   <<: *default

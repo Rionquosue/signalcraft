@@ -12,6 +12,7 @@ class MediaAsset < ApplicationRecord
   has_many :variants, class_name: "MediaAsset", foreign_key: :source_asset_id, dependent: :restrict_with_error,
                       inverse_of: :source_asset
   has_many :media_chunks, -> { order(:seq) }, dependent: :delete_all
+  has_many :processing_requests, foreign_key: :source_asset_id, inverse_of: :source_asset, dependent: :restrict_with_error
   has_one :upload_session, dependent: :destroy
 
   string_enum :kind, %w[original variant]

@@ -1,0 +1,168 @@
+# frozen_string_literal: true
+
+require "test_helper"
+
+# Processing requests driven against a fake FFmpeg service (design
+# specifications/02, Validation, previews and processing; 03, Client recovery).
+class MediaProcessorTest < ActiveSupport::TestCase
+  setup { start_ffmpeg! }
+
+  # Runs passes, moving the clock past each wait, until nothing is active.
+  def process!(limit: 30)
+    limit.times do
+      Media::Processor.new(client: @ffmpeg.client).run
+      break unless ProcessingRequest.active.exists?
+
+      travel_to(ProcessingRequest.active.minimum(:next_attempt_at) + 1.second)
+    end
+  end
+
+  def transcode(asset, variant_key: "mp4-720")
+    Media.request!(asset, operation: "transcode", output_format: "mp4", variant_key: variant_key,
+                          parameters: { "width" => 1280, "height" => 720 })
+  end
+
+  test "validating an original sets its verified type, kind and probe data" do
+    asset = original_asset
+    request = Media.validate!(asset)
+    assert asset.reload.validating?
+
+    process!
+    asset.reload
+    assert_equal ["ready", "image/png", "image"], [asset.state, asset.content_type, asset.media_kind]
+    assert_equal({ "format" => "png_pipe", "width" => 64, "height" => 48, "still_image" => true,
+                   "duration_seconds" => 0 }, asset.metadata)
+    assert request.reload.completed?
+    assert request.remote_deleted_at, "remote copy deleted after commit"
+    assert_equal stored_bytes(asset), @ffmpeg.uploads.sole[:bytes]
+  end
+
+  test "media the service cannot read rejects the original" do
+    @ffmpeg.outcome = ->(*) { { error: "unsupported_media", body: "", content_type: nil } }
+    asset = original_asset
+    request = Media.validate!(asset)
+    process!
+
+    assert_equal ["rejected", "unsupported_media"], [asset.reload.state, asset.rejection_code]
+    assert_equal ["failed", "unsupported_media", false], [request.reload.state, request.error_code, request.retryable]
+    Media::RemoteCleanup.new(client: @ffmpeg.client).run
+    assert request.reload.remote_deleted_at
+  end
+
+test "an identical copy of a ready original is rejected as a duplicate" do
+    bytes = Random.bytes(2000)
+    first = original_asset(bytes)
+    Media.validate!(first)
+    process!
+    second = original_asset(bytes)
+    Media.validate!(second)
+    process!
+  
+    assert first.reload.ready?
+    assert_equal ["rejected", "duplicate_media"], [second.reload.state, second.rejection_code]
+  end
+  
+  test "a variant is streamed into a new verified asset" do
+    source = original_asset(Random.bytes(5000))
+    source.update!(state: "ready", content_type: "image/png", media_kind: "image", ready_at: Time.current)
+    @ffmpeg.pending_polls = 2
+    request = transcode(source)
+    process!
+
+    variant = request.reload.result_asset
+    assert request.completed?
+    assert_equal ["variant", "ready", "video", "video/mp4"], [variant.kind, variant.state, variant.media_kind,
+                                                             variant.content_type]
+    assert_equal stored_bytes(source).reverse, stored_bytes(variant)
+    assert_equal Digest::SHA256.digest(stored_bytes(variant)), variant.sha256
+    assert_equal request, transcode(source), "the same variant key returns the existing request"
+  end
+
+  test "a retryable failure is resubmitted under a new idempotency key" do
+    failures = 1
+    @ffmpeg.outcome = lambda do |_spec, input|
+      (failures -= 1) >= 0 ? { error: "processing_timeout", body: "", content_type: nil } : { body: input, content_type: "video/mp4" }
+    end
+    request = transcode(original_asset)
+    first_key = request.idempotency_key
+    process!
+
+    assert request.reload.completed?
+    refute_equal first_key, request.idempotency_key
+    assert_equal 2, request.attempt_count
+    assert_equal 2, @ffmpeg.requests.count { |r| r[:method] == "POST" }
+  end
+
+  test "retryable failures stop after the attempt limit" do
+    @ffmpeg.outcome = ->(*) { { error: "resource_limit", body: "", content_type: nil } }
+    request = transcode(original_asset)
+    process!
+
+    assert_equal ["failed", "resource_limit", true], [request.reload.state, request.error_code, request.retryable]
+    assert_equal Media::Processor::MAX_ATTEMPTS, @ffmpeg.uploads.size
+  end
+
+  test "a job lost in a processor restart is resubmitted from the stored original" do
+    @ffmpeg.pending_polls = 1
+    request = transcode(original_asset)
+    Media::Processor.new(client: @ffmpeg.client).run
+    assert request.reload.submitted?
+    @ffmpeg.restart!
+
+    process!
+    assert request.reload.completed?
+    assert_equal 2, @ffmpeg.uploads.size
+  end
+
+  test "a cut download resumes with a byte range" do
+    request = transcode(original_asset(Random.bytes(4_500_000), chunk: 1_000_000))
+    @ffmpeg.cut_downloads(1)
+    process!
+
+    assert request.reload.completed?
+    ranges = @ffmpeg.requests.select { |r| r[:path].end_with?("/download") }.map { |r| r[:range] }
+    assert_equal 2, ranges.size
+    assert_nil ranges.first
+    assert_match(/\Abytes=[1-9]\d*-\z/, ranges.last)
+    assert_equal stored_bytes(request.source_asset).reverse, stored_bytes(request.result_asset)
+  end
+
+  test "synchronous validation errors fail the request without retrying" do
+    @ffmpeg.fail_next(422, "invalid_parameter", field: "parameters.width")
+    request = transcode(original_asset)
+    process!
+
+    assert_equal ["failed", "invalid_parameter"], [request.reload.state, request.error_code]
+    assert_equal 1, @ffmpeg.requests.size
+  end
+
+  test "capacity errors back off and keep the request" do
+    @ffmpeg.fail_next(503, "capacity_exhausted", retry_after: 30)
+    request = transcode(original_asset)
+    Media::Processor.new(client: @ffmpeg.client).run
+
+    assert request.reload.pending?
+    assert_operator request.next_attempt_at, :>=, 30.seconds.from_now
+    process!
+    assert request.reload.completed?
+  end
+
+  test "a worker whose lease was taken over writes nothing" do
+    request = transcode(original_asset)
+    stale = Media::Processor.new(client: @ffmpeg.client)
+    claimed = stale.claim(request.id)
+    ProcessingRequest.where(id: request.id).update_all(next_attempt_at: 1.hour.from_now) # another worker's lease
+
+    refute stale.advance(claimed)
+    assert request.reload.pending?
+    assert_nil request.remote_job_id
+  end
+
+  test "protected images get no variants, and nothing runs without an API key" do
+    protected_image = original_asset
+    protected_image.declare_protection!(by: users(:bob))
+    assert_raises(ArgumentError) { transcode(protected_image) }
+
+    assert_equal 0, Media::Processor.new(client: nil).run
+  end
+end
