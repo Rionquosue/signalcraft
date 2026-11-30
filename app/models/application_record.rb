@@ -32,3 +32,14 @@ class ApplicationRecord < ActiveRecord::Base
     self[key] = SecureRandom.uuid_v7
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: ApplicationRecord
+# ============================================================================
+#
+# ApplicationRecord (this file)
+#   self.string_enum(name, values, **options)  Text columns constrained by CHECK (...
+#   self.validates_known_time_zone(attribute)  The attribute must name a time zone ActiveSupport knows.
+#   (private)
+#   assign_uuid_v7_primary_key

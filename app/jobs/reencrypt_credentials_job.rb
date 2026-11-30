@@ -23,3 +23,12 @@ class ReencryptCredentialsJob < ApplicationJob
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: ReencryptCredentialsJob
+# ============================================================================
+#
+# ReencryptCredentialsJob (this file)
+#   self.models
+#   perform

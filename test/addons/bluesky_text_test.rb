@@ -22,3 +22,12 @@ class BlueskyTextTest < ActiveSupport::TestCase
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: BlueskyTextTest
+# ============================================================================
+#
+# BlueskyTextTest (this file)
+#   test "counts graphemes, not code points"
+#   test "facet offsets are UTF-8 byte offsets and drop trailing punctuation"

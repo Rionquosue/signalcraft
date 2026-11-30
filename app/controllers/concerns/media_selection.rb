@@ -20,3 +20,13 @@ module MediaSelection
 
   def media_list(items) = items.map { |item| { media_asset: item.media_asset, alt_text: item.alt_text } }
 end
+
+#
+# ============================================================================
+# GLOSSARY: MediaSelection
+# ============================================================================
+#
+# MediaSelection (this file)
+#   (private)
+#   selected_media(workspace, key = :media)
+#   media_list(items)

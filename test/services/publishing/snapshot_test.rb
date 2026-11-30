@@ -36,3 +36,13 @@ class SnapshotTest < ActiveSupport::TestCase
     assert_equal @target.id, dto.target_id
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: SnapshotTest
+# ============================================================================
+#
+# SnapshotTest (this file)
+#   test "equal content hashes equally regardless of option key order"
+#   test "the platform's own text changes the hash; the revision alone does not"
+#   test "the addon receives a frozen DTO"

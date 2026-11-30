@@ -39,3 +39,17 @@ module Accounts
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Accounts::AuthContext
+# ============================================================================
+#
+# Accounts::AuthContext (this file)
+#   app_registration, social_account, settings (readers)
+#   initialize(app_registration:, workspace:, social_account:)
+#   instance_host
+#   redirect_uri
+#   client_credentials        The provider app's client credentials, decrypted only for this call.
+#   credentials               The account's current credentials (refresh only).
+#   http

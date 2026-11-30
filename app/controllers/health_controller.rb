@@ -19,3 +19,12 @@ class HealthController < ActionController::Base
     render plain: "database unavailable", status: :service_unavailable
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: HealthController
+# ============================================================================
+#
+# HealthController (this file)
+#   live
+#   ready

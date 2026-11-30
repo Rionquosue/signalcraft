@@ -192,3 +192,34 @@ class FakeFfmpegService
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: FakeFfmpegService
+# ============================================================================
+#
+# FakeFfmpegService (this file)
+#   KEY
+#   jobs, requests, uploads (readers)
+#   outcome, pending_polls, instance_id (accessors)
+#   initialize
+#   url
+#   client(**options)
+#   stop
+#   fail_next(status, code, retry_after:, field:)  The next request fails with this HTTP status and error code.
+#   cut_downloads(n = 1)      The next n downloads send half the body, then drop the connection.
+#   restart!                  A processor restart: every job and idempotency key is lost.
+#   call(env)
+#   (private)
+#   create(env)
+#   status(id, env)
+#   advance(job)
+#   download(id, env)
+#   delete(id)
+#   view(job)
+#   json(status, body, headers = {})
+#   error(status, code, retry_after:, field:)
+#
+# FakeFfmpegService::CutBody
+#   initialize(part)
+#   each

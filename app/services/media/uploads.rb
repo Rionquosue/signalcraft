@@ -8,6 +8,7 @@ module Media
   module Uploads
     SESSION_LIFETIME = 24.hours
 
+    # A refused upload request, with the HTTP status to answer with.
     class Error < StandardError
       attr_reader :status
 
@@ -100,3 +101,22 @@ module Media
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Media::Uploads
+# ============================================================================
+#
+# Media::Uploads (this file)
+#   SESSION_LIFETIME
+#   start!(workspace:, user:, byte_size:, content_type:, filename:, now:)  Creates an incomplete original and
+#                             its upload session.
+#   workspace_usage(workspace)  Bytes held by the workspace's stored assets, for the quota.
+#   store_chunk!(session, seq, data)  Stores chunk `seq`.
+#   received(session)
+#   complete!(session, now: Time.current)  Verifies the upload, records its checksum and queues validation.
+#   expire!(now: Time.current)  Removes abandoned uploads and their chunks (02: after 24 hours).
+#
+# Media::Uploads::Error
+#   status (readers)
+#   initialize(message, status: :unprocessable_entity)

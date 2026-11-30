@@ -23,3 +23,17 @@ module SignalcraftX
     def light?(codepoint) = LIGHT.any? { |range| range.cover?(codepoint) }
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: SignalcraftX::Text
+# ============================================================================
+#
+# SignalcraftX::Text (this file)
+#   LIMIT
+#   URL_WEIGHT
+#   URL
+#   LIGHT
+#   weighted_length(text)
+#   links?(text)
+#   light?(codepoint)

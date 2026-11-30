@@ -42,3 +42,14 @@ class WebhooksController < ActionController::API
            .to_h { |key, value| [key.delete_prefix("HTTP_").downcase.tr("_", "-"), value] }
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: WebhooksController
+# ============================================================================
+#
+# WebhooksController (this file)
+#   MAX_BODY
+#   create
+#   (private)
+#   provider_headers

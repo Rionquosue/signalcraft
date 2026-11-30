@@ -15,3 +15,12 @@ class PluginAppRegistration < ApplicationRecord
   validates :client_credentials, presence: true, if: :stored?
   validates :client_credentials, absence: true, if: :operator_config?
 end
+
+#
+# ============================================================================
+# GLOSSARY: PluginAppRegistration
+# ============================================================================
+#
+# PluginAppRegistration (this file)
+#   Associations              belongs_to :plugin, has_many :social_accounts
+#   credentials_source (string_enum)

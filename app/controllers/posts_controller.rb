@@ -111,3 +111,23 @@ class PostsController < ApplicationController
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: PostsController
+# ============================================================================
+#
+# PostsController (this file)
+#   new
+#   create
+#   edit
+#   update                    Saves the shared text, then applies the footer action to the schedule table.
+#   (private)
+#   needs_now_confirmation?   Mixed immediate and future targets get a confirmation listing which accounts
+#                             publish now (05, Composer and independent publishing times).
+#   confirm_publish_now
+#   set_post
+#   load_library              Ready originals offered in the media picker.
+#   media_params
+#   current_media
+#   schedule_params

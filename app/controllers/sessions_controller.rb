@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+# Signing in and out with e-mail and password (design specifications/02,
+# User login passwords). Sign-in attempts are rate limited.
 class SessionsController < ApplicationController
   allow_unauthenticated_access only: %i[new create]
   rate_limit to: 10, within: 3.minutes, only: :create,
@@ -38,3 +40,14 @@ class SessionsController < ApplicationController
     redirect_to new_session_path, status: :see_other
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: SessionsController
+# ============================================================================
+#
+# SessionsController (this file)
+#   FAILED
+#   new
+#   create
+#   destroy

@@ -58,3 +58,21 @@ class LoginThrottle < ApplicationRecord
   end
   private_class_method :bump!, :present_values
 end
+
+#
+# ============================================================================
+# GLOSSARY: LoginThrottle
+# ============================================================================
+#
+# LoginThrottle (this file)
+#   WINDOW
+#   LOCK_DURATION
+#   LIMITS
+#   scope (string_enum)
+#   self.key_for(scope, value)
+#   self.locked?(email:, ip_address:)
+#   self.record_failure!(email:, ip_address:)
+#   self.reset!(email:)
+#   self.bump!(scope, value)  One row per key, created on first failure and locked while it is updated, so
+#                             concurrent failed logins cannot lose counts.
+#   self.present_values(email, ip_address)

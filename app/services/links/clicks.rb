@@ -60,3 +60,16 @@ module Links
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Links::Clicks
+# ============================================================================
+#
+# Links::Clicks (this file)
+#   BURST_WINDOW
+#   record!(link, ip:, user_agent:, accept:, referrer:, now:)
+#   bot_reason(link, user_agent, accept, digest, now)
+#   referrer_host(referrer)
+#   increment_daily!(link, day, human:, unique:)
+#   cleanup!(now: Time.current)  Raw clicks after the retention period; totals stay (09, Privacy).

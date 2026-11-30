@@ -96,3 +96,19 @@ class FfmpegClientTest < ActiveSupport::TestCase
     assert SignalCraft::FfmpegClient::JobError.new(code: "processing_timeout").retryable?
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: FfmpegClientTest
+# ============================================================================
+#
+# FfmpegClientTest (this file)
+#   submit(key: "key-#{SecureRandom.hex(8)
+#   test "streams a two-part multipart upload the service accepts"
+#   test "the same idempotency key returns the original job"
+#   test "a filename cannot break out of its header"
+#   test "polls, honours ETags and downloads with resumable ranges"
+#   test "maps HTTP errors to codes and retry advice"
+#   test "a wrong key or an unreachable service is reported, never raised raw"
+#   test "deletes jobs idempotently and rejects job IDs that are not opaque tokens"
+#   test "unknown asynchronous error codes are not retryable"

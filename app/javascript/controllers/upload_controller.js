@@ -85,3 +85,23 @@ export default class extends Controller {
   remember(file, id) { try { localStorage.setItem(this.key(file), id) } catch {} }
   forget(file) { try { localStorage.removeItem(this.key(file)) } catch {} }
 }
+
+//
+// ============================================================================
+// GLOSSARY: upload_controller.js
+// ============================================================================
+//
+// upload_controller.js (this file)
+//   static targets
+//   static values
+//   start()
+//   session(file)
+//   send(file, session)
+//   request(url, options)
+//   headers()
+//   show(done, total)
+//   say(text)
+//   key(file)
+//   remembered(file)
+//   remember(file, id)
+//   forget(file)

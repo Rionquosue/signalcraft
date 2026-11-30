@@ -73,3 +73,21 @@ module Media
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Media::Preview
+# ============================================================================
+#
+# Media::Preview (this file)
+#   INLINE_TYPES
+#   Response (status, range, length, body)
+#   asset (readers)
+#   initialize(asset)
+#   inline?
+#   etag
+#   respond(range_header, cap:)  Status, Content-Range, length and a streaming body for a Range header (nil for
+#                             the whole file).
+#   (private)
+#   read(offset, length)      Yields the bytes from `offset`, chunk by chunk, using substring so only the needed
+#                             part of each chunk leaves the database.

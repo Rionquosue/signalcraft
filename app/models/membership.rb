@@ -37,3 +37,19 @@ class Membership < ApplicationRecord
     throw :abort
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Membership
+# ============================================================================
+#
+# Membership (this file)
+#   Associations              belongs_to :workspace, belongs_to :user
+#   ROLES
+#   role (string_enum)
+#   can_publish?
+#   (private)
+#   other_owners_exist?
+#   workspace_keeps_an_owner
+#   ensure_not_last_owner     Uses the saved role: an unsaved change (for example a rejected demotion) must not
+#                             let the last owner be removed.

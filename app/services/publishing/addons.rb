@@ -32,3 +32,13 @@ module Publishing
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Publishing::Addons
+# ============================================================================
+#
+# Publishing::Addons (this file)
+#   publisher_for(plugin)
+#   commerce_for(plugin)      A commerce addon (04, Commerce addon contract), by the same rules.
+#   capability?(plugin, name)

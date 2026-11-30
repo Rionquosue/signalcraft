@@ -50,3 +50,14 @@ module Publishing
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Publishing::Snapshot
+# ============================================================================
+#
+# Publishing::Snapshot (this file)
+#   build(target)             Returns [snapshot (JSON-compatible Hash), content_hash (32 raw bytes)].
+#   to_dto(snapshot)          The DTO handed to an addon.
+#   canonical_json(value)     Keys sorted at every level, so equal content always hashes equally.
+#   deep_sort(value)

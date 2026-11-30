@@ -110,3 +110,27 @@ module Insights
     def converted(amount_minor, from_currency, date) = Fx.convert(amount_minor, from_currency, @currency, date)
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Insights::Revenue
+# ============================================================================
+#
+# Insights::Revenue (this file)
+#   Row (key, label, platform, posts, clicks, orders, revenue, costs)
+#   profit
+#   profit_per_post
+#   clicks_per_post
+#   accounts, platforms, unattributed, workspace_costs, excluded_orders, currency (readers)
+#   initialize(workspace, from:, to:, min_posts:, min_orders:)
+#   enough_data?(row)
+#   focus(limit: 3)           The best sources with enough data, by profit per published post.
+#   (private)
+#   build
+#   attributed_revenue        account id (nil: unattributed) => revenue in minor units of the reporting
+#                             currency, and => order ids.
+#   account_costs             Paid API usage (publishing and metric reads, in US micro-dollars) and manual costs
+#                             per account.
+#   manual_costs
+#   micros_to_minor(micros)
+#   converted(amount_minor, from_currency, date)

@@ -9,3 +9,11 @@ class CostEntry < ApplicationRecord
   validates :amount_minor, numericality: { only_integer: true, greater_than_or_equal_to: 0 }
   validates :currency, format: { with: /\A[A-Z]{3}\z/ }
 end
+
+#
+# ============================================================================
+# GLOSSARY: CostEntry
+# ============================================================================
+#
+# CostEntry (this file)
+#   Associations              belongs_to :workspace, belongs_to :social_account, belongs_to :creator

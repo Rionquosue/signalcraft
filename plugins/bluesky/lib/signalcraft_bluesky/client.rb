@@ -93,3 +93,19 @@ module SignalcraftBluesky
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: SignalcraftBluesky::Client
+# ============================================================================
+#
+# SignalcraftBluesky::Client (this file)
+#   SP
+#   initialize(http, pds)
+#   self.origin(host_or_url)  An https origin for a host name; a full origin is kept as given.
+#   get(method, params = {}, token: nil)  Queries (GET).
+#   post(method, body, token:, creates:)  Procedures (POST).
+#   upload(method, bytes, content_type:, token:)  Uploads raw bytes (com.atproto.repo.uploadBlob).
+#   (private)
+#   call(verb, url, token:, sent:, json:, body:, content_type:)
+#   error_for(response, data, sent)

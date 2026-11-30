@@ -118,3 +118,29 @@ module SignalcraftItchIo
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: SignalcraftItchIo::Addon
+# ============================================================================
+#
+# SignalcraftItchIo::Addon (this file)
+#   SP
+#   API
+#   OVERLAP                   Purchases from this long before the newest one seen are read again, to catch late
+#                             writes; the host deduplicates by purchase ID.
+#   MAX_PAGES
+#   api (writers)
+#   self.api
+#   credential_form(context:)
+#   exchange_authorization(context:, callback_payload:, callback_url:, pkce_verifier:)
+#   account_identity(context:)
+#   credential_warning(credentials)  An unscoped personal key is a risk worth stating (02-7, Credentials).
+#   capabilities(context:)
+#   list_products(context:, cursor:)
+#   fetch_orders(context:, since:, cursor:)  Reads each game's purchases from an hour before the newest one seen
+#                             for that game (kept in the import state).
+#   (private)
+#   games(context)
+#   order(game_id, purchase, created)
+#   get(http, key, path)

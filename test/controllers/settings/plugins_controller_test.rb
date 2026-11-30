@@ -72,3 +72,15 @@ class Settings::PluginsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to root_path
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Settings::PluginsControllerTest
+# ============================================================================
+#
+# Settings::PluginsControllerTest (this file)
+#   enablement
+#   test "owners see each addon with its impact and can disable and enable it"
+#   test "addons that failed to load are shown with the problem and cannot be enabled"
+#   test "declarative settings are validated, and secrets are encrypted and never shown"
+#   test "only owners can manage plugins"

@@ -41,3 +41,18 @@ class Session < ApplicationRecord
     update_column(:last_seen_at, Time.current) if last_seen_at < TOUCH_INTERVAL.ago
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Session
+# ============================================================================
+#
+# Session (this file)
+#   Associations              belongs_to :user
+#   ABSOLUTE_LIFETIME
+#   IDLE_TIMEOUT
+#   TOUCH_INTERVAL
+#   live (scope)
+#   self.start!(user:, ip_address: nil, user_agent: nil)  Returns [session, token].
+#   self.find_by_token(token)
+#   touch_last_seen

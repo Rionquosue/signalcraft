@@ -27,3 +27,15 @@ class SocialAccount < ApplicationRecord
     channel_queue&.timezone || workspace.default_timezone
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: SocialAccount
+# ============================================================================
+#
+# SocialAccount (this file)
+#   Associations              belongs_to :workspace, belongs_to :plugin, belongs_to :plugin_app_registration,
+#                             belongs_to :connector, has_one :channel_queue, has_many :post_targets
+#   CONNECTION_STATUSES
+#   connection_status (string_enum)
+#   timezone

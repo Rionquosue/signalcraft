@@ -10,3 +10,11 @@ module PluginsHelper
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: PluginsHelper
+# ============================================================================
+#
+# PluginsHelper (this file)
+#   plugin_problem(plugin)

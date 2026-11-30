@@ -6,3 +6,11 @@ class StoreOrderItem < ApplicationRecord
   belongs_to :store_order
   belongs_to :store_product
 end
+
+#
+# ============================================================================
+# GLOSSARY: StoreOrderItem
+# ============================================================================
+#
+# StoreOrderItem (this file)
+#   Associations              belongs_to :store_order, belongs_to :store_product

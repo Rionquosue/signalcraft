@@ -101,3 +101,17 @@ class PostTargetsControllerTest < ActionDispatch::IntegrationTest
     assert_equal [shared.id], first.reload.effective_media.map(&:media_asset_id)
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: PostTargetsControllerTest
+# ============================================================================
+#
+# PostTargetsControllerTest (this file)
+#   test "saving text for one platform changes only that target"
+#   test "submitting the shared text unchanged keeps inheriting"
+#   test "the platform tab marks edited text and offers reset to shared"
+#   test "an in-flight target offers a copy instead of editing"
+#   test "a missed fixed-time target can be published now"
+#   test "targets in other workspaces are not found"
+#   test "one platform's media can differ while the others keep the shared media and every target its slot"

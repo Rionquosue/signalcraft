@@ -16,6 +16,7 @@ module Scheduling
   # unique constraints on (queue, rank) and (queue, slot_occurrence_at) are
   # checked at commit, so no two entries can end up claiming one occurrence.
   class QueueAllocator
+    # The queue changed since the owner last saw it.
     class StaleQueue < StandardError
       def initialize(msg = "This queue changed. Review the updated order.")
         super
@@ -109,3 +110,26 @@ module Scheduling
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Scheduling::QueueAllocator
+# ============================================================================
+#
+# Scheduling::QueueAllocator (this file)
+#   Change (entry, from, to, slot)
+#   moved?
+#   target
+#   queue, now (readers)
+#   initialize(queue, now: Time.current)
+#   movable_entries(release: [])  Entries whose occurrence may change, in rank order.
+#   plan(order: nil, release: [])  `order`: ids of the movable entries in their new order.
+#   apply!(order:, release:, expected_version:, event:)
+#   (private)
+#   arrange(entries, order)
+#   rewrite_ranks(movable)    Fixed entries keep their relative order at the front; movable ones follow in their
+#                             new order.
+#   write(change)
+#
+# Scheduling::QueueAllocator::StaleQueue
+#   initialize(msg)

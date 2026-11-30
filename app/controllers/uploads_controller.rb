@@ -49,3 +49,17 @@ class UploadsController < ApplicationController
       expected_chunks: session.expected_chunks, expires_at: session.expires_at.iso8601 }
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: UploadsController
+# ============================================================================
+#
+# UploadsController (this file)
+#   create
+#   show
+#   chunk
+#   complete
+#   (private)
+#   set_session
+#   session_json(session)

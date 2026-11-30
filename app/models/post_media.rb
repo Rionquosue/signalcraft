@@ -9,3 +9,11 @@ class PostMedia < ApplicationRecord
   validates :position, inclusion: { in: 0..19 }
   validates :alt_text, length: { maximum: 5000 }
 end
+
+#
+# ============================================================================
+# GLOSSARY: PostMedia
+# ============================================================================
+#
+# PostMedia (this file)
+#   Associations              belongs_to :post, belongs_to :media_asset

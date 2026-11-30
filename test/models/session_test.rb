@@ -30,3 +30,14 @@ class SessionTest < ActiveSupport::TestCase
     assert_nil Session.find_by_token(token)
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: SessionTest
+# ============================================================================
+#
+# SessionTest (this file)
+#   test "stores only a digest of the token"
+#   test "finds a live session by its token"
+#   test "expired and idle sessions are not found"
+#   test "sessions of disabled users are not found"

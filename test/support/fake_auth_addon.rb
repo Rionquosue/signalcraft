@@ -46,3 +46,19 @@ class FakeAuthAddon < FakeSocialAddon
     FakeSocialAddon.calls << [:revoke, { token: context.credentials["token"] }]
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: FakeAuthAddon
+# ============================================================================
+#
+# FakeAuthAddon (this file)
+#   SP
+#   identity, refresh_behaviour, exchanged (accessors)
+#   self.reset_auth!
+#   authorization_request(context:, callback_url:, state:, pkce_challenge:)
+#   exchange_authorization(context:, callback_payload:, callback_url:, pkce_verifier:)
+#   account_identity(context:, credentials:)
+#   credential_form(context:)
+#   refresh_credentials(context:)
+#   revoke_credentials(context:)

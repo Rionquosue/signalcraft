@@ -281,3 +281,48 @@ module SignalcraftYoutube
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: SignalcraftYoutube::Addon
+# ============================================================================
+#
+# SignalcraftYoutube::Addon (this file)
+#   SP
+#   AUTH
+#   TOKEN
+#   API
+#   SCOPES
+#   QUANTUM
+#   CHUNK_BYTES
+#   TITLE_LIMIT
+#   DESCRIPTION_LIMIT
+#   chunk_bytes (writers)
+#   self.chunk_bytes
+#   authorization_request(context:, callback_url:, state:, pkce_challenge:)
+#   exchange_authorization(context:, callback_payload:, callback_url:, pkce_verifier:)
+#   refresh_credentials(context:)  Google keeps the refresh token; a new one is sent only sometimes.
+#   account_identity(context:, credentials:)
+#   validate(context:, target:)
+#   media_variant(context:, media:)
+#   prepare_media(context:, media:, checkpoint:)
+#   publish(context:, target:, media_handles:, idempotency_key:, checkpoint:)
+#   reconcile(context:, receipt:)  The channel's recent uploads, matched by title (02-3, Errors).
+#   ANALYTICS                 Analytics per video (02-3, Metrics); total watch time is minutes x 60.
+#   fetch_metrics(context:, published_posts:)
+#   (private)
+#   origin(context, default)
+#   token(context, form, keep_refresh: nil)
+#   title_for(context, target)
+#   start_session(context, credentials, target, media, title)
+#   upload(context, credentials, media, state, receipt)  Sends the rest of the file from YouTube's confirmed
+#                             offset.
+#   confirmed_offset(context, credentials, session, size)  Asks the session how many bytes YouTube has
+#                             (Content-Range: bytes */size).
+#   next_offset(response)
+#   read_range(media, offset, length)
+#   published(video, receipt, as: SP::PublishResult)
+#   request(http, credentials, verb, url)
+#   raw(http, credentials, verb, url, json:, body:, headers:, sent:, receipt:)
+#   error_for(response)
+#   next_quota_reset          Quotas reset at midnight Pacific time (daylight saving included).

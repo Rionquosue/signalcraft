@@ -205,3 +205,28 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
     assert record.post_targets.sole.reload.scheduled?
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: PostsControllerTest
+# ============================================================================
+#
+# PostsControllerTest (this file)
+#   NOW
+#   create_post(accounts)
+#   targets_of(post_record)
+#   schedule(post_record, rows, commit:, **extra)
+#   test "the composer lists the workspace's accounts"
+#   test "creating a post makes one draft target per selected account"
+#   test "each account is scheduled independently from one draft"
+#   test "one invalid row stops the combined action and offers ready targets only"
+#   test "a repeated wall time asks which occurrence is meant"
+#   test "publishing now asks for confirmation and names the accounts"
+#   test "text-only posts cannot be scheduled to providers that require media"
+#   test "saving a draft keeps the chosen mode and time without scheduling"
+#   test "editing the shared text reaches only targets without their own text"
+#   test "viewers cannot compose"
+#   test "posts in other workspaces are not found"
+#   ready_asset(name)
+#   test "shared media is attached in the chosen order with alt text"
+#   test "media satisfies providers that require it"

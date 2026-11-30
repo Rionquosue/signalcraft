@@ -29,10 +29,12 @@
       </div>
     <% end %>
     <% if target.body_overridden? %>
-      <%= button_to "Reset text to shared", body_post_target_path(target), method: :delete, class: "button" %>
+      <%= button_to "Reset text to shared", body_post_target_path(target), method: :delete, class: "button",
+                    form: { data: { turbo_confirm: "Reset the text for #{platform} to the shared draft? This platform's own text is discarded." } } %>
     <% end %>
     <% if target.media_overridden? %>
-      <%= button_to "Reset media to shared", media_post_target_path(target), method: :delete, class: "button" %>
+      <%= button_to "Reset media to shared", media_post_target_path(target), method: :delete, class: "button",
+                    form: { data: { turbo_confirm: "Reset the media for #{platform} to the shared draft? This platform's own media choices are discarded." } } %>
     <% end %>
     <% if (problem = target.scheduling_problem) %>
       <p class="error-text" role="alert"><%= problem %></p>

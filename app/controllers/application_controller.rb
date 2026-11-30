@@ -15,3 +15,12 @@ class ApplicationController < ActionController::Base
     Current.ip_address = request.remote_ip
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: ApplicationController
+# ============================================================================
+#
+# ApplicationController (this file)
+#   (private)
+#   set_request_context

@@ -145,3 +145,24 @@ class XAddonTest < ActionDispatch::IntegrationTest
     assert_nil target.reload.metrics_next_poll_at, "the schedule ends"
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: XAddonTest
+# ============================================================================
+#
+# XAddonTest (this file)
+#   CLIENT
+#   with_x(budget: 25_000_000, &block)
+#   connect!
+#   run_until_done(target, budget: 25_000_000, rounds: 8)
+#   post!(account, text, media: [])
+#   ready!(bytes, kind:, type:)
+#   test "connects through the operator's app with PKCE and Basic client authentication"
+#   test "posts reserve their cost against the month's budget; links cost more"
+#   test "without a budget, or over it, X posts are blocked before anything is sent"
+#   test "a lost response is reconciled from the account's recent posts"
+#   test "images use the simple upload with alt text"
+#   test "video is uploaded in resumable chunks and waits for processing"
+#   test "weighted length: links count 23 and wide characters count 2"
+#   test "metrics are paid reads at 24 hours and 7 days, with link clicks for recent posts"

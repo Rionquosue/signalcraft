@@ -8,3 +8,12 @@ class StoreOrder < ApplicationRecord
 
   string_enum :status, %w[completed refunded partially_refunded]
 end
+
+#
+# ============================================================================
+# GLOSSARY: StoreOrder
+# ============================================================================
+#
+# StoreOrder (this file)
+#   Associations              belongs_to :workspace, belongs_to :store_account, has_many :store_order_items
+#   status (string_enum)

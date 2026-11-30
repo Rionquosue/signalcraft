@@ -15,3 +15,12 @@ class MembershipTest < ActiveSupport::TestCase
     assert memberships(:alice_studio).update(role: "editor")
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: MembershipTest
+# ============================================================================
+#
+# MembershipTest (this file)
+#   test "the last owner cannot be demoted or removed"
+#   test "an owner can be demoted when another owner exists"

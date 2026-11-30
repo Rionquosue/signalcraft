@@ -115,3 +115,25 @@ class FakeMastodon
     def each = raise(IOError, "connection lost by test")
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: FakeMastodon
+# ============================================================================
+#
+# FakeMastodon (this file)
+#   ACCOUNT_ID
+#   apps, statuses, calls, token_requests, media (readers)
+#   max_characters, drop_next_status, revoked, image_size_limit (accessors)
+#   ASYNC_BYTES               Uploads larger than this are processed asynchronously (202).
+#   initialize
+#   origin
+#   stop
+#   call(env)
+#   (private)
+#   status(body, key)
+#   attachment(id, ready: @media[id][:polls].zero?)
+#   json(data, code = 200)
+#
+# FakeMastodon::CutBody
+#   each

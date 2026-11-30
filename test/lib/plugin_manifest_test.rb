@@ -109,3 +109,21 @@ class PluginManifestTest < Minitest::Test
     assert(errors.any? { |e| e.start_with?("'auth.strategy' must be one of") })
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: PluginManifestTest
+# ============================================================================
+#
+# PluginManifestTest (this file)
+#   social_manifest(overrides = {})
+#   errors_for(data)
+#   test_valid_social_manifest_gets_defaults
+#   test_valid_commerce_manifest
+#   test_missing_required_fields
+#   test_rejects_bad_id_and_entrypoint
+#   test_rejects_incompatible_api_range
+#   test_rejects_unknown_fields_and_capabilities
+#   test_rejects_invalid_capability_values
+#   test_validates_settings_descriptors
+#   test_rejects_unknown_auth_strategy

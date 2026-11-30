@@ -251,3 +251,38 @@ module SignalCraft
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: SignalCraft::RelayAddon
+# ============================================================================
+#
+# SignalCraft::RelayAddon (this file)
+#   SP
+#   POLL
+#   delivery_options(settings)  Options this addon may send, mapped from its workspace settings.
+#   credential_form(context:)
+#   exchange_authorization(context:, callback_payload:, callback_url:, pkce_verifier:)
+#   account_identity(context:, credentials:)
+#   capabilities(context:)    The destination's limits and options (refreshed when connecting).
+#   validate(context:, target:)
+#   media_variant(context:, media:)  A copy that fits the destination's reported types and size (10, How Rails
+#                             maps the protocol).
+#   prepare_media(context:, media:, checkpoint:)  Media is fetched by the relay from Rails; nothing is uploaded
+#                             here.
+#   publish(context:, target:, media_handles:, idempotency_key:, checkpoint:)
+#   reconcile(context:, receipt:)
+#   (private)
+#   limits(context)
+#   problem_message(context)
+#   publish_pull(context, media_handles, idempotency_key)  Pull mode (10): the delivery becomes due and the
+#                             relay collects it on its next poll; the body is built then, so media URLs are
+#                             fresh.
+#   reconcile_pull(delivery, receipt)  Reads what the relay reported; a lease that ran out is unknown (10).
+#   delivery_body(context, target, media_handles, key, delivery, credentials)
+#   extension(asset)
+#   result(data, delivery, receipt, kind)  Maps a delivery resource (10, GET /deliveries/{key}).
+#   destination(http, credentials)
+#   call(http, credentials, verb, path, json:, sent:, receipt:)  [status, data].
+#   relay_error(error, status: nil, retry_after: nil)
+#   within(width, height, side)

@@ -58,3 +58,14 @@ class InsightsControllerTest < ActionDispatch::IntegrationTest
     assert_equal [1250, "USD", Date.new(2026, 11, 1), social_accounts(:studio_bluesky)], [entry.amount_minor, entry.currency, entry.period_start, entry.social_account]
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: InsightsControllerTest
+# ============================================================================
+#
+# InsightsControllerTest (this file)
+#   test "shows the latest metric per key with the provider's names, not reported instead of zero, and tracked
+#      clicks"
+#   test "revenue by source shows attributed revenue, costs and the not-enough-data mark"
+#   test "owners add monthly costs"

@@ -71,3 +71,18 @@ module SignalcraftX
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: SignalcraftX::Client
+# ============================================================================
+#
+# SignalcraftX::Client (this file)
+#   SP
+#   self.origin(host_or_url)
+#   initialize(http, api_host, token: nil)
+#   get(path, params = {})
+#   post(path, json:, form:, multipart:, headers:, creates:)
+#   (private)
+#   call(verb, path, sent:, json:, form:, multipart:, headers:)
+#   error_for(response, data, sent)

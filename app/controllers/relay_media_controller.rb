@@ -15,3 +15,11 @@ class RelayMediaController < ApplicationController
     stream_media(asset, cache_control: "private, no-store")
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: RelayMediaController
+# ============================================================================
+#
+# RelayMediaController (this file)
+#   show

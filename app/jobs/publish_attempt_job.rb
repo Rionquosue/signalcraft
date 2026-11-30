@@ -10,3 +10,11 @@ class PublishAttemptJob < ApplicationJob
     Publishing::Executor.new(attempt).run if attempt
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: PublishAttemptJob
+# ============================================================================
+#
+# PublishAttemptJob (this file)
+#   perform(attempt_id)

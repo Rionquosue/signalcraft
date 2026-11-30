@@ -16,3 +16,14 @@ class PublishIntent < ApplicationRecord
     update!(state: "closed", closed_at: Time.current)
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: PublishIntent
+# ============================================================================
+#
+# PublishIntent (this file)
+#   Associations              belongs_to :post_target, belongs_to :creator, has_many :publish_attempts
+#   kind (string_enum)
+#   state (string_enum)
+#   close!

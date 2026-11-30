@@ -39,3 +39,18 @@ class SignedMediaUrl < ApplicationRecord
 
   def revoke!(now: Time.current) = update!(revoked_at: now)
 end
+
+#
+# ============================================================================
+# GLOSSARY: SignedMediaUrl
+# ============================================================================
+#
+# SignedMediaUrl (this file)
+#   Associations              belongs_to :media_asset, belongs_to :publish_attempt
+#   RETENTION                 Kept this long after expiry for the fetch counters (08, retention).
+#   live (scope)
+#   self.available?
+#   self.issue!(asset, publish_attempt:, expires_in:, now:)  Returns the URL.
+#   self.find_live(token, now: Time.current)
+#   self.cleanup!(now: Time.current)
+#   revoke!(now: Time.current)

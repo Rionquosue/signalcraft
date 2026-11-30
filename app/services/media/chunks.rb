@@ -62,3 +62,20 @@ module Media
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Media::Chunks
+# ============================================================================
+#
+# Media::Chunks (this file)
+#   reader(asset)             Yields the asset's bytes chunk by chunk, in order.
+#   digest(asset)             [byte count, SHA-256 hex] of the stored bytes.
+#
+# Media::Chunks::Writer
+#   resume_offset (readers)
+#   initialize(asset, chunk_bytes:)
+#   <<(bytes)
+#   finish
+#   (private)
+#   flush(data)

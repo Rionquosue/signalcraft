@@ -117,3 +117,21 @@ class YoutubeAddonTest < ActionDispatch::IntegrationTest
     assert_equal [750.0, "estimatedMinutesWatched"], metrics["total_watch_seconds"]
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: YoutubeAddonTest
+# ============================================================================
+#
+# YoutubeAddonTest (this file)
+#   CLIENT
+#   with_youtube(&block)
+#   connect!
+#   video!(size = 2500)
+#   publish!(account, asset, text:, rounds:)
+#   test "uploads in chunks with the first line as title and the text as description"
+#   test "an interrupted upload resumes from YouTube's offset in the same session"
+#   test "a lost final response is reconciled from the uploads playlist"
+#   test "the project's daily quota is shared: exhaustion waits until the reset"
+#   test "the title setting wins over the first line"
+#   test "analytics are mapped, with watch minutes converted to seconds"

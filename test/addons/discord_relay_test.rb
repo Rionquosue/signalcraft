@@ -93,3 +93,17 @@ class DiscordRelayAddonTest < ActionDispatch::IntegrationTest
     assert_empty @relay.deliveries
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: DiscordRelayAddonTest
+# ============================================================================
+#
+# DiscordRelayAddonTest (this file)
+#   connect!(token: FakeRelay::TOKEN)
+#   publish!(account, text, media: [], rounds: 4)
+#   test "connects a destination with its limits and options, keeping the token encrypted"
+#   test "a wrong token is refused"
+#   test "delivers text with the destination's allowed options and media fetched from Rails"
+#   test "a queued delivery is polled until the relay sends it"
+#   test "a destination the relay cannot post to blocks the target"

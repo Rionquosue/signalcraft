@@ -58,3 +58,16 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
     assert_select ".card .badge", "Publishing shortly"
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: DashboardControllerTest
+# ============================================================================
+#
+# DashboardControllerTest (this file)
+#   test "requires sign-in"
+#   test "shows the workspace's accounts"
+#   test "shows a paused account indicator"
+#   test "a workspace with no accounts shows the connect prompt"
+#   test "queue cards show time, state, mode and per-platform edits"
+#   test "a late target inside the grace window reads Publishing shortly"

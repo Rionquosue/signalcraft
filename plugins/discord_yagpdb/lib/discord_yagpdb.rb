@@ -14,3 +14,11 @@ module SignalcraftDiscordYagpdb
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: SignalcraftDiscordYagpdb::Addon
+# ============================================================================
+#
+# SignalcraftDiscordYagpdb::Addon (this file)
+#   delivery_options(settings)

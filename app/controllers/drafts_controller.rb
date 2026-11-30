@@ -13,3 +13,11 @@ class DraftsController < ApplicationController
                        .includes(post_targets: { social_account: :plugin }).order(updated_at: :desc).limit(100)
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: DraftsController
+# ============================================================================
+#
+# DraftsController (this file)
+#   index

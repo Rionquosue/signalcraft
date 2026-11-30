@@ -22,3 +22,14 @@ module Stores
     def http = @http ||= SignalCraft::HttpClient.for_addons
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Stores::Context
+# ============================================================================
+#
+# Stores::Context (this file)
+#   store_account, settings, state (readers)
+#   initialize(store_account:, settings:, state:)
+#   credentials
+#   http

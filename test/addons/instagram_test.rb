@@ -126,3 +126,22 @@ class InstagramAddonTest < ActionDispatch::IntegrationTest
     assert_equal [4.2, "ig_reels_avg_watch_time"], metrics["avg_watch_seconds"]
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: InstagramAddonTest
+# ============================================================================
+#
+# InstagramAddonTest (this file)
+#   CLIENT
+#   with_ig(origin:, &block)
+#   connect!
+#   jpeg!(bytes = Random.bytes(2000)
+#   publish!(account, assets, caption:, rounds:, **options)
+#   test "connects with Instagram Login and a 60-day token"
+#   test "a JPEG is published from a signed URL after its container finishes"
+#   test "several files become a carousel of child containers"
+#   test "non-JPEG images wait for a JPEG copy; protected ones are blocked"
+#   test "without a public media origin Instagram is not available"
+#   test "the daily publishing limit waits; a failed container fails the post"
+#   test "insights are mapped, with reel watch time converted from milliseconds"

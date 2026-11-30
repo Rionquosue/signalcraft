@@ -106,3 +106,22 @@ class TrackedLinksTest < ActionDispatch::IntegrationTest
     LinkClick.connection.select_rows("SELECT human_clicks, unique_visitors, bot_clicks FROM link_click_daily WHERE tracked_link_id = #{LinkClick.connection.quote(link_id)}").sole
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: TrackedLinksTest
+# ============================================================================
+#
+# TrackedLinksTest (this file)
+#   BROWSER
+#   link_for(text)
+#   code_in(text)
+#   test "approved destinations become this target's short link; other links stay as typed"
+#   test "captions that are not clickable, and servers with tracking off, keep the text"
+#   test "a browser click is logged as human and redirected with UTM tags, without cookies or IP addresses"
+#   test "preview fetchers and non-browser requests are bots; HEAD and unknown codes are not logged"
+#   test "a burst of distinct visitors right after publishing is classified as bots"
+#   test "visitor digests change every day and old secrets and raw clicks are deleted"
+#   test "owners manage the approved sites"
+#   (private)
+#   LinkClickDaily_values(link_id)

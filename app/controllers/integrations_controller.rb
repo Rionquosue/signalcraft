@@ -97,3 +97,21 @@ end
     Accounts::Connection.credential_fields(@registration, workspace: @workspace).map(&:key)
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: IntegrationsController
+# ============================================================================
+#
+# integrations_controller.rb (this file)
+#   set_registration
+#   callback_params           Provider callback parameters, passed to the addon as data.
+#   credential_keys
+#
+# IntegrationsController
+#   connect
+#   callback
+#   new_credentials
+#   create_credentials
+#   create_relay_link         Relay pull mode (10): issues a link token for a relay that will poll Rails, shown
+#                             once.

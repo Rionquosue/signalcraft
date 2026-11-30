@@ -31,3 +31,12 @@ module Publishing
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Publishing::Readiness
+# ============================================================================
+#
+# Publishing::Readiness (this file)
+#   CONNECTION_BLOCKS
+#   blocked_reason(target)    A blocked_reason for the target, or nil when it can be sent.

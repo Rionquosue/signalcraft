@@ -10,3 +10,12 @@ class IntegrationToken < ApplicationRecord
 
   scope :active, -> { where(revoked_at: nil) }
 end
+
+#
+# ============================================================================
+# GLOSSARY: IntegrationToken
+# ============================================================================
+#
+# IntegrationToken (this file)
+#   Associations              belongs_to :workspace, belongs_to :creator
+#   active (scope)

@@ -14,3 +14,11 @@ class InsightsJob < ApplicationJob
     Workspace.active.find_each { |workspace| Insights::Attribution.new(workspace).recompute! }
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: InsightsJob
+# ============================================================================
+#
+# InsightsJob (this file)
+#   perform

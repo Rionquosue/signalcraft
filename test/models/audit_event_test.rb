@@ -11,3 +11,11 @@ class AuditEventTest < ActiveSupport::TestCase
     assert_raises(ActiveRecord::ReadOnlyRecord) { event.update!(action: "changed") }
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: AuditEventTest
+# ============================================================================
+#
+# AuditEventTest (this file)
+#   test "records an event and cannot be changed afterwards"

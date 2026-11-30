@@ -9,3 +9,11 @@ class PostTargetMedia < ApplicationRecord
   validates :position, inclusion: { in: 0..19 }
   validates :alt_text, length: { maximum: 5000 }
 end
+
+#
+# ============================================================================
+# GLOSSARY: PostTargetMedia
+# ============================================================================
+#
+# PostTargetMedia (this file)
+#   Associations              belongs_to :post_target, belongs_to :media_asset

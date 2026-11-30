@@ -42,3 +42,18 @@ class FakeItch
 
   def json(data, code = 200) = [code, { "content-type" => "application/json" }, [JSON.generate(data)]]
 end
+
+#
+# ============================================================================
+# GLOSSARY: FakeItch
+# ============================================================================
+#
+# FakeItch (this file)
+#   KEY
+#   scopes, purchases, games (accessors)
+#   initialize
+#   origin
+#   stop
+#   call(env)
+#   (private)
+#   json(data, code = 200)

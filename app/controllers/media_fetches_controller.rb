@@ -17,3 +17,11 @@ class MediaFetchesController < ApplicationController
     stream_media(asset, cache_control: "private, no-store")
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: MediaFetchesController
+# ============================================================================
+#
+# MediaFetchesController (this file)
+#   show

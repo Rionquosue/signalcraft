@@ -175,3 +175,29 @@ class PostTargetSchedulingTest < ActiveSupport::TestCase
     assert_nil @target.due_at
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: PostTargetTest
+# ============================================================================
+#
+# PostTargetTest (this file)
+#   test "editing one platform's text leaves the schedule and siblings untouched"
+#   test "fields passed as unchanged keep their value"
+#   test "reset to shared restores inheritance"
+#   test "shared edits reach only targets that inherit the text"
+#   test "targets that are publishing or may be published cannot be edited"
+#   test "reasons must match the state, in the model and the database"
+#
+# PostTargetSchedulingTest
+#   NOW
+#   test "a fixed time is stored with its wall-clock input and zone"
+#   test "a repeated wall time needs the offset choice"
+#   test "times in the past are refused"
+#   test "switching from queue to a fixed time leaves the queue and moves the others up"
+#   test "publish now makes the target due immediately and notifies the dispatcher"
+#   test "rescheduling a missed target clears the attention reason"
+#   test "a provider that requires media cannot schedule a text-only post"
+#   test "a target that may already be published cannot be rescheduled"
+#   test "editing content keeps the queue slot"
+#   test "cancelling leaves the queue"

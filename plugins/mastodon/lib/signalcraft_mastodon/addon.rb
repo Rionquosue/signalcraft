@@ -237,3 +237,43 @@ module SignalcraftMastodon
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: SignalcraftMastodon::Addon
+# ============================================================================
+#
+# SignalcraftMastodon::Addon (this file)
+#   SP
+#   SCOPES
+#   URL_LENGTH                Mastodon counts every link as this many characters.
+#   URL
+#   DEFAULT_LIMIT
+#   MEDIA_POLL
+#   MEDIA_LIFETIME            Media not attached to a status is removed by the server after about a day.
+#   register_app(http:, instance_host:, redirect_uri:)  Called by the host the first time an account on this
+#                             server connects.
+#   authorization_request(context:, callback_url:, state:, pkce_challenge:)
+#   exchange_authorization(context:, callback_payload:, callback_url:, pkce_verifier:)
+#   account_identity(context:, credentials:)
+#   revoke_credentials(context:)
+#   capabilities(context:)    Per-server limits (02-6, Publishing: GET /api/v2/instance).
+#   validate(context:, target:, limit: nil)
+#   self.length(text)         Text length as Mastodon counts it: each link counts as 23 characters.
+#   media_variant(context:, media:)  An adjusted copy when a file is over this server's size limit or of a type
+#                             it does not accept (02-6, Limits).
+#   prepare_media(context:, media:, checkpoint:)  Uploads the file with its description.
+#   publish(context:, target:, media_handles:, idempotency_key:, checkpoint:)
+#   reconcile(context:, receipt:)  Looks for the post among the account's recent statuses by its text, created
+#                             after the submission started (02-6, Lost response).
+#   fetch_metrics(context:, published_posts:)  Metrics from each Status (02-6, Metrics); counts come from the
+#                             home server.
+#   (private)
+#   poll_media(context, id)
+#   ready(attachment, alt_text)
+#   describe(context, item)   A reused upload keeps its description; update it when this post's alt text
+#                             differs.
+#   within(width, height, side)
+#   client(context)
+#   published(status, receipt, as: SP::PublishResult)
+#   plain(html)               Status content comes back as HTML; compare text only.

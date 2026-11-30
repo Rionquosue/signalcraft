@@ -19,3 +19,12 @@ module AccountsHelper
     kinds.any? ? "Publishes #{kinds.to_sentence}" : "Publishing provider"
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: AccountsHelper
+# ============================================================================
+#
+# AccountsHelper (this file)
+#   account_status(account)
+#   provider_summary(plugin)

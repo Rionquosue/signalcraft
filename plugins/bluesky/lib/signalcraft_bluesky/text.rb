@@ -37,3 +37,17 @@ module SignalcraftBluesky
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: SignalcraftBluesky::Text
+# ============================================================================
+#
+# SignalcraftBluesky::Text (this file)
+#   MAX_GRAPHEMES
+#   MAX_BYTES
+#   URL
+#   TRAILING                  Punctuation that usually ends a sentence rather than a URL.
+#   graphemes(text)
+#   problems(text)
+#   link_facets(text)         app.bsky.richtext.facet entries for every URL in the text.

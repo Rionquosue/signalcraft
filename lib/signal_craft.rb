@@ -46,3 +46,21 @@ module SignalCraft
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: SignalCraft
+# ============================================================================
+#
+# SignalCraft (this file)
+#   PLUGIN_API_VERSION        Version of the addon (plugin) API this host implements; see design
+#                             specifications/04_Rails_Plugin_API_Specification.md.
+#   DEFAULT_ROOT              Deployment layout: the application lives at /var/www/signalcraft, with the
+#                             operator-provided plugins/ and config/ directories beneath it.
+#   self.root
+#   self.config_dir
+#   self.plugins_dir
+#   self.settings             Loaded once during boot (config/application.rb) and frozen afterwards.
+#   self.settings_loaded?
+#   self.load_settings!(env: ENV)
+#   self.reset_settings!

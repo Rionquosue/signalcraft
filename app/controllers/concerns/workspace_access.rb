@@ -46,3 +46,17 @@ module WorkspaceAccess
     raise Forbidden unless publisher?(workspace_id)
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: WorkspaceAccess
+# ============================================================================
+#
+# WorkspaceAccess (this file)
+#   (private)
+#   accessible_workspace_ids
+#   accessible(scope)         `scope` limited to the signed-in user's active workspaces.
+#   selected_workspace(workspace_id)  The requested workspace, or the user's first one by name.
+#   membership_for(workspace_id)
+#   publisher?(workspace_id)
+#   require_publisher!(workspace_id)

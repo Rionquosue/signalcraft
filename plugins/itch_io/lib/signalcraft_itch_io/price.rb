@@ -34,3 +34,14 @@ module SignalcraftItchIo
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: SignalcraftItchIo::Price
+# ============================================================================
+#
+# SignalcraftItchIo::Price (this file)
+#   ZERO_DECIMAL
+#   minor(text, currency)
+#   split(digits, exponent)   The last separator is the decimal point only when followed by the currency's
+#                             number of decimals; every other separator groups thousands.

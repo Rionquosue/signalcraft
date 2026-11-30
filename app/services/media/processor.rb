@@ -276,3 +276,41 @@ module Media
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Media::Processor
+# ============================================================================
+#
+# Media::Processor (this file)
+#   LEASE
+#   MAX_ATTEMPTS
+#   POLL_INTERVAL
+#   METADATA_LIMIT
+#   REJECTING_ERRORS          Media problems found while validating an original reject it for good.
+#   client, now (readers)
+#   initialize(client: Media.client, now: Time.current)
+#   run(limit: 20)            Processes due requests one at a time; returns how many were advanced.
+#   claim(id)                 Locks the request with SKIP LOCKED and takes the lease.
+#   advance(request)
+#   (private)
+#   request (readers)
+#   lease_until
+#   fenced_update!(**attributes)  Writes only while this worker's lease is still the request's.
+#   submit
+#   poll
+#   job_failed(error)
+#   resubmit(reason, backoff: false)  Starts a fresh remote job under a new idempotency key, or fails with
+#                             `reason` once the attempts are used up.
+#   forget_remote_job
+#   finish_metadata(job)
+#   start_download(job)
+#   download(job = client.job(request.remote_job_id)  Streams the result into the incomplete asset, resuming
+#                             after the full chunks already stored, then verifies and commits it.
+#   verify!(expected, size, sha256)
+#   delete_remote             Best effort: the periodic cleanup retries anything left behind.
+#   handle_http_error(error)
+#   fail!(code, retryable: false)
+#   reject_source(code)
+#   poll_at(retry_after = nil)
+#   backoff_at(retry_after = nil)  Capped exponential backoff with jitter: about 10 s, 20 s, 40 s, 80 s, 160 s.

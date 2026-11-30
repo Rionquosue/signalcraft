@@ -192,3 +192,27 @@ class BlueskyAddonTest < ActionDispatch::IntegrationTest
     assert_equal 6.hours, target.reload.metrics_next_poll_at - target.published_at
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: BlueskyAddonTest
+# ============================================================================
+#
+# BlueskyAddonTest (this file)
+#   with_pds(&block)
+#   connect!(password: FakePds::PASSWORD)
+#   publish!(account, text)
+#   test "connects with an app password and keeps it only for new sessions"
+#   test "a wrong app password is refused with a clear message"
+#   test "publishes a post with clickable links"
+#   test "an expired session is refreshed, falling back to the app password"
+#   test "a lost response is reconciled from the account's records, not posted twice"
+#   test "rate limits wait until Bluesky's reset time"
+#   test "posts over 300 graphemes are refused before sending"
+#   image!(bytes: Random.bytes(4000)
+#   post_with_media!(account, assets, alt: "A diagram")
+#   dispatch!
+#   test "images are uploaded as blobs and embedded with alt text and aspect ratio"
+#   test "a large image waits for an adjusted copy, which is what gets sent"
+#   test "a protected image that would need adjusting is blocked, never altered"
+#   test "metrics come from the post view"

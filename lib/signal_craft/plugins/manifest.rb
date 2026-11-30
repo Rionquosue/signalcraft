@@ -313,3 +313,50 @@ module SignalCraft
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: SignalCraft::Plugins::Manifest
+# ============================================================================
+#
+# SignalCraft::Plugins::Manifest (this file)
+#   ID_PATTERN
+#   CONSTANT_PATTERN
+#   SETTING_KEY_PATTERN
+#   KINDS
+#   AUTH_STRATEGIES
+#   LINK_PLACEMENTS
+#   METRIC_KEYS
+#   ATTRIBUTION_CODE_KINDS
+#   SETTING_TYPES
+#   DYNAMIC_VALUE_SOURCES
+#   TOP_LEVEL_KEYS
+#   REQUIRED_KEYS
+#   SOCIAL_CAPABILITIES       capability => [type, extra]
+#   COMMERCE_CAPABILITIES
+#   SOCIAL_DEFAULTS
+#   COMMERCE_DEFAULTS
+#   id, kind, name, version, plugin_api, entrypoint, config_schema_version (readers)
+#   self.build(data, host_api_version:)  Parses and validates.
+#   social?
+#   commerce?
+#   to_h
+#   (private)
+#   initialize(data, host_api_version, errors)
+#   string_field(data, key, pattern:, message:, max:)
+#   enum_field(data, key, allowed)
+#   version_field(value)
+#   api_requirement(value, host_api_version)  Accepts ">=1.2 <2.0" or ">=1.2, <2.0".
+#   schema_version(data, key)
+#   auth_field(value)
+#   capabilities_field(value)
+#   capability_value(key, type, item)
+#   settings_field(value)
+#   validate_setting_values(label, item)
+#   hosts_field(value)
+#   invalid(message, fallback)
+#   blank?(value)
+#
+# SignalCraft::Plugins::Manifest::Invalid
+#   errors (readers)
+#   initialize(errors)

@@ -56,3 +56,15 @@ module SignalCraft
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: SignalCraft::Plugins::Lock
+# ============================================================================
+#
+# SignalCraft::Plugins::Lock (this file)
+#   FILE
+#   VERSION
+#   self.fingerprint(directory)
+#   self.write(directory)
+#   self.verify!(directory)

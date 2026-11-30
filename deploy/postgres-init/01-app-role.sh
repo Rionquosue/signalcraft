@@ -13,3 +13,11 @@ ALTER DEFAULT PRIVILEGES FOR ROLE signalcraft_migrator IN SCHEMA public
 ALTER DEFAULT PRIVILEGES FOR ROLE signalcraft_migrator IN SCHEMA public
   GRANT USAGE, SELECT ON SEQUENCES TO signalcraft_app;
 SQL
+
+#
+# ============================================================================
+# GLOSSARY: 01-app-role.sh
+# ============================================================================
+#
+# 01-app-role.sh (this file)
+#   (no methods)              Runs once, when the database volume is first created.

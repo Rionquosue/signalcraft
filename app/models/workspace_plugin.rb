@@ -87,3 +87,24 @@ class WorkspacePlugin < ApplicationRecord
     nil
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: WorkspacePlugin
+# ============================================================================
+#
+# WorkspacePlugin (this file)
+#   Associations              belongs_to :workspace, belongs_to :plugin, belongs_to :enabler
+#   enabled (scope)
+#   self.for(workspace, plugin)
+#   descriptors
+#   resolved_settings         Settings with defaults filled in and secrets decrypted, for addon calls only.
+#   secret_set?(key)          Whether a secret setting has a stored value (never shown again).
+#   update_settings!(submitted, by:)  Validates and stores submitted values.
+#   coerce(field, raw)        [value, error message]
+#   self.encrypt(value)
+#   self.decrypt(value)
+#
+# WorkspacePlugin::InvalidSettings
+#   errors (readers)
+#   initialize(errors)

@@ -78,3 +78,20 @@ module Metrics
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Metrics::Poller
+# ============================================================================
+#
+# Metrics::Poller (this file)
+#   SP
+#   BATCH
+#   RETRY_DELAY
+#   initialize(now: Time.current)
+#   run(limit: 500)           Returns how many posts were polled.
+#   (private)
+#   poll(account, targets)
+#   store(target, result, cost)
+#   record_error(target, error)
+#   record_cost(account, micros)  Paid reads count toward the provider's monthly usage (02-4, 09).

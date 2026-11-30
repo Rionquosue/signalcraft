@@ -54,3 +54,19 @@ module Scheduling
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Scheduling::SlotCalendar
+# ============================================================================
+#
+# Scheduling::SlotCalendar (this file)
+#   Occurrence (slot, at)
+#   HORIZON_DAYS              How far ahead to look before giving up (for example when every slot falls in a
+#                             gap, which cannot last this long).
+#   initialize(timezone, slots)
+#   occurrences(after:)       Lazily yields Occurrence values strictly after `after`, earliest first.
+#   next_occurrences(after:, count:)
+#   (private)
+#   day_occurrences(date)
+#   seconds_of(slot)          local_time is a time-of-day column; Rails reads it as a Time on 2000-01-01.

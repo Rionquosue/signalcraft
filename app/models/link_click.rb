@@ -7,3 +7,12 @@ class LinkClick < ApplicationRecord
 
   string_enum :bot_reason, %w[known_agent not_browser publish_burst], prefix: :bot, validate: { allow_nil: true }
 end
+
+#
+# ============================================================================
+# GLOSSARY: LinkClick
+# ============================================================================
+#
+# LinkClick (this file)
+#   Associations              belongs_to :tracked_link
+#   bot_reason (string_enum)

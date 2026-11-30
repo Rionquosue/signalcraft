@@ -13,3 +13,11 @@ class MediaProcessingJob < ApplicationJob
     Media::Uploads.expire!
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: MediaProcessingJob
+# ============================================================================
+#
+# MediaProcessingJob (this file)
+#   perform

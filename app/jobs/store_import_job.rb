@@ -8,3 +8,11 @@ class StoreImportJob < ApplicationJob
     Stores::Importer.due.find_each { |store| Stores::Importer.new(store).run }
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: StoreImportJob
+# ============================================================================
+#
+# StoreImportJob (this file)
+#   perform

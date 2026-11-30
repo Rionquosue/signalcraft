@@ -116,3 +116,23 @@ module Stores
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Stores::Importer
+# ============================================================================
+#
+# Stores::Importer (this file)
+#   SP
+#   PRODUCTS_EVERY
+#   MAX_PAGES
+#   BACKOFF
+#   self.due(now: Time.current)
+#   initialize(store, now: Time.current)
+#   run                       Returns the number of orders created or updated.
+#   (private)
+#   products_due?
+#   import_products
+#   upsert_product(product)
+#   import_orders
+#   upsert_order(order)       Creates or updates one order; true when anything changed.

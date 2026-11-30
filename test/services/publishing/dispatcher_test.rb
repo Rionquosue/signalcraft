@@ -462,3 +462,48 @@ class DispatcherTest < ActiveSupport::TestCase
     assert_equal 0, publish_calls
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: DispatcherTest
+# ============================================================================
+#
+# DispatcherTest (this file)
+#   SP
+#   NOW
+#   due_target(at:, account:)
+#   dispatch(now: Time.current)
+#   claim(target, now: Time.current)
+#   run_attempt(attempt, now: Time.current)
+#   publish_calls
+#   test "a claim fences the target, records a snapshot and opens an intent before any sending"
+#   test "a claimed target cannot be claimed again"
+#   test "targets that are not yet due are not claimed"
+#   test "a paused account's targets are not claimed"
+#   test "the snapshot cannot be changed after it is recorded"
+#   test "a published result completes the target, closes the intent and leaves the queue"
+#   test "the addon receives the intent's idempotency key and the frozen snapshot"
+#   test "running the same attempt twice sends once"
+#   test "duplicate dispatcher passes publish once"
+#   test "a result from a superseded claim is not recorded on the target"
+#   test "a pending result waits for the provider and is polled by a new job"
+#   test "pending past the provider timeout becomes publication_unconfirmed"
+#   test "a transient failure before submission is retried with the same idempotency key"
+#   test "a transient failure that may have reached the provider is reconciled, never resent"
+#   test "retries stop after five"
+#   test "a rate limit is stored at its scope and holds back the account's other targets"
+#   test "a validation error blocks the target with its reason"
+#   test "an unexpected addon exception is treated as an unknown outcome"
+#   test "an unsupported checkpoint version stops the target for the owner"
+#   test "a disabled addon or disconnected account blocks instead of claiming"
+#   test "an addon whose code is missing blocks as plugin_unavailable"
+#   test "pausing between claim and send gives the target back without sending"
+#   test "a lease that expires before sending is retried"
+#   test "a crash after sending is reconciled, not resent"
+#   test "without reconciliation support an uncertain send needs attention"
+#   test "publish now is claimed from the outbox straight away"
+#   test "one post to three accounts publishes each at its own time and a failure stays with its target"
+#   test "the dispatcher applies the missed-schedule rule before claiming"
+#   test "a late target inside the grace window still publishes"
+#   test "an expired login is renewed under the lease and the post retried"
+#   test "credentials about to expire are refreshed before publishing; a refused refresh blocks the target"

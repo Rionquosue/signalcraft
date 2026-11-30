@@ -31,3 +31,14 @@ class QueueMovesController < ApplicationController
     @queue = accessible(ChannelQueue).find(params[:channel_queue_id])
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: QueueMovesController
+# ============================================================================
+#
+# QueueMovesController (this file)
+#   new
+#   create
+#   (private)
+#   set_queue

@@ -39,3 +39,13 @@ class EnumConsistencyTest < ActiveSupport::TestCase
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: EnumConsistencyTest
+# ============================================================================
+#
+# EnumConsistencyTest (this file)
+#   MODELS
+#   check_values(table, column)
+#   test "#{model.name}.#{attribute} matches its database constraint"

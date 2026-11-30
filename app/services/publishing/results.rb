@@ -123,3 +123,30 @@ module Publishing
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Publishing::Results
+# ============================================================================
+#
+# Publishing::Results (this file)
+#   MAX_RETRIES
+#   POLL_DEFAULT
+#   published!(attempt, token, remote_post_id:, remote_url:, published_at:, receipt:, now:)
+#   pending!(attempt, token, next_poll_at:, receipt:, now:)
+#   unknown!(attempt, token, receipt:, error:, now:)  The outcome is not known: reconcile at once, never resend
+#                             blindly.
+#   retry_or_fail!(attempt, token, error:, retry_at:, attempt_state:, now:)  Known not to be published: retry
+#                             under the policy, or fail.
+#   media_wait!(attempt, token, retry_at:, now:)  Media is still being prepared (a variant or a provider
+#                             upload): look again at retry_at.
+#   failed!(attempt, token, error:, now:, update_attempt:)
+#   blocked!(attempt, token, reason, error:, now:)
+#   needs_attention!(attempt, token, reason, error:, now:)
+#   unconfirmed!(target, attempt, now: Time.current)  Pending too long, or the provider cannot say: never
+#                             retried blindly.
+#   fenced!(target_id, token, now, **attributes)
+#   finish_not_submitted!(attempt, state, error, now)
+#   backoff(attempts)         Capped exponential backoff with jitter: about 30 s, 1, 2, 4, 8 min.
+#   error_fields(error)
+#   encode(receipt)

@@ -25,3 +25,12 @@ module Media
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Media::RemoteCleanup
+# ============================================================================
+#
+# Media::RemoteCleanup (this file)
+#   initialize(client: Media.client)
+#   run(limit: 50)            Returns how many remote jobs are now known to be gone.

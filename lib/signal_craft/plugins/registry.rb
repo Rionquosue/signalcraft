@@ -119,3 +119,28 @@ module SignalCraft
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: SignalCraft::Plugins::Registry
+# ============================================================================
+#
+# SignalCraft::Plugins::Registry (this file)
+#   MANIFEST_FILE
+#   MAX_MANIFEST_BYTES
+#   Entry (directory, id, manifest, errors)
+#   loaded?
+#   status
+#   directory, entries (readers)
+#   self.scan(directory, host_api_version:)
+#   initialize(directory, host_api_version)
+#   scan
+#   loaded
+#   failed
+#   find(id)
+#   self.gemspecs(directory = SignalCraft.plugins_dir)  Gemspecs the Gemfile should load; one per addon
+#                             directory.
+#   (private)
+#   plugin_directories
+#   read_entry(dir)
+#   mark_duplicates

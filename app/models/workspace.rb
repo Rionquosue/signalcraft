@@ -27,3 +27,16 @@ class Workspace < ApplicationRecord
     users.merge(Membership.owner)
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Workspace
+# ============================================================================
+#
+# Workspace (this file)
+#   Associations              has_many :memberships, has_many :users, has_many :invitations, has_many
+#                             :workspace_plugins, has_many :social_accounts, has_many :posts, has_many
+#                             :post_targets, has_many :media_assets, has_many :approved_link_domains, has_many
+#                             :store_accounts
+#   active (scope)
+#   owners

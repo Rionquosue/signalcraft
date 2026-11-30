@@ -113,3 +113,20 @@ class TiktokAddonTest < ActionDispatch::IntegrationTest
     assert_equal [8.0, "share_count"], metrics["shares"]
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: TiktokAddonTest
+# ============================================================================
+#
+# TiktokAddonTest (this file)
+#   with_tiktok(audited: false, &block)
+#   connect!(audited: false)
+#   video!(size)
+#   publish!(account, asset, caption:, rounds:)
+#   test "chunking follows TikTok's rules at the boundaries"
+#   test "an unaudited app posts privately, uploading every chunk with its range"
+#   test "an expired upload URL starts a new upload"
+#   test "creator settings that forbid the post block it"
+#   test "photos are refused with an explanation"
+#   test "video counts are mapped"

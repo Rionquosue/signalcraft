@@ -143,3 +143,39 @@ end
 class ActiveSupport::TestCase
   include MetricsHelper
 end
+
+#
+# ============================================================================
+# GLOSSARY: ActiveSupport::TestCase
+# ============================================================================
+#
+# ActiveSupport::TestCase (this file)
+#   PASSWORD
+#
+# SchedulingHelper
+#   daily_slots!(queue, *times)
+#   new_target(account:)
+#   queued_target(**options)
+#
+# PublishingHelper
+#   use_fake_addon!(entrypoint = "FakeSocialAddon")
+#
+# SignInHelper
+#   sign_in_as(user, password:)
+#
+# MediaHelper
+#   original_asset(bytes = Random.bytes(3000)
+#   stored_bytes(asset)
+#   start_ffmpeg!
+#   teardown
+#
+# AddonHttpHelper
+#   with_addon_http(http)
+#   loopback_http
+#   install_addon!(plugin_id)  Installs a first-party addon from plugins/ for this test.
+#
+# SettingsHelper
+#   with_settings(**overrides)
+#
+# MetricsHelper
+#   poll_metrics!(target, http)

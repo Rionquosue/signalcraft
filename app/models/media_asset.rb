@@ -37,3 +37,20 @@ class MediaAsset < ApplicationRecord
     update!(protection_declared: false, protection_tool: nil, protection_declarer: nil, protection_declared_at: nil)
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: MediaAsset
+# ============================================================================
+#
+# MediaAsset (this file)
+#   Associations              belongs_to :workspace, belongs_to :source_asset, belongs_to :uploader, belongs_to
+#                             :protection_declarer, has_many :variants, has_many :media_chunks, has_many
+#                             :processing_requests, has_one :upload_session
+#   STATES
+#   kind (string_enum)
+#   state (string_enum)
+#   media_kind (string_enum)
+#   declare_protection!(by:, tool: nil)  The author's statement that this image was protected against AI
+#                             training before upload (design specifications/07).
+#   withdraw_protection!

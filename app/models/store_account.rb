@@ -31,3 +31,19 @@ class StoreAccount < ApplicationRecord
     [(gross_minor * percent / 100.0).round + fixed, gross_minor].min
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: StoreAccount
+# ============================================================================
+#
+# StoreAccount (this file)
+#   Associations              belongs_to :workspace, belongs_to :plugin, belongs_to :connector, has_many
+#                             :store_products, has_many :store_orders, has_many :attribution_codes
+#   connection_status (string_enum)
+#   display_platform
+#   fee_descriptors
+#   fees                      Fee settings with the addon's defaults filled in.
+#   estimated_fee_minor(gross_minor)  Store fees estimated from the owner's settings when the store does not
+#                             report them (09, Orders and profit): every *_percent of gross plus every
+#                             *_fixed_minor per order.

@@ -16,3 +16,15 @@ class Plugin < ApplicationRecord
     status_loaded?
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Plugin
+# ============================================================================
+#
+# Plugin (this file)
+#   Associations              has_many :workspace_plugins, has_many :plugin_app_registrations, has_many
+#                             :social_accounts
+#   kind (string_enum)
+#   load_status (string_enum)
+#   usable?

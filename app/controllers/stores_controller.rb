@@ -108,3 +108,23 @@ end
     plugin
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: StoresController
+# ============================================================================
+#
+# stores_controller.rb (this file)
+#   codes                     Attribution codes (02-8, Exact attribution): each tied to one social account.
+#   create_code
+#   set_store
+#   enabled_plugin!
+#
+# StoresController
+#   new
+#   create
+#   edit
+#   update
+#   import
+#   destroy
+#   webhook                   Issues the store's webhook URL and signing secret, shown once (04).

@@ -97,3 +97,21 @@ module Accounts
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Accounts::CredentialRefresh
+# ============================================================================
+#
+# Accounts::CredentialRefresh (this file)
+#   SP
+#   LEASE
+#   MARGIN                    Refresh this long before credentials expire.
+#   self.due?(account, now: Time.current)
+#   initialize(account, owner:)
+#   run                       Returns the account with fresh credentials.
+#   (private)
+#   acquire!                  Inserts or takes over an expired lease; returns the credentials version read under
+#                             it, or nil when another owner holds a live lease.
+#   store!(version, credential_set)
+#   release!

@@ -24,3 +24,13 @@ class DashboardController < ApplicationController
     @waiting_ids = @accounts.filter_map(&:channel_queue).to_h { |queue| [queue.id, queue.waiting_entries.map(&:id)] }
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: DashboardController
+# ============================================================================
+#
+# DashboardController (this file)
+#   QUEUE_STATES              Targets shown on the queue; published, failed and cancelled ones belong to
+#                             History.
+#   show

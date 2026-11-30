@@ -92,3 +92,17 @@ class ChannelQueuesControllerTest < ActionDispatch::IntegrationTest
     assert_not @queue.reload.paused?
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: ChannelQueuesControllerTest
+# ============================================================================
+#
+# ChannelQueuesControllerTest (this file)
+#   NOW
+#   test "posting times are saved per weekday and previewed with the DST rules"
+#   test "an invalid time is rejected without changing the slots"
+#   test "moving a queued post previews the changed dates, then commits"
+#   test "a move against a changed queue is refused and can be retried"
+#   test "pausing and resuming with a preview of what moves"
+#   test "viewers can see posting times but not change them"

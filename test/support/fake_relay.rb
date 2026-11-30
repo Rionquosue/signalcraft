@@ -92,3 +92,24 @@ class FakeRelay
     json({ "error" => { "code" => code, "message" => message, "retryable" => false, "delivery_state" => delivery_state } }, status)
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: FakeRelay
+# ============================================================================
+#
+# FakeRelay (this file)
+#   TOKEN
+#   DESTINATION
+#   deliveries, calls (readers)
+#   can_post, queue_first, limits, media_fetcher (accessors)
+#   initialize
+#   url
+#   stop
+#   send_queued!              Finishes queued deliveries, as the relay's sender loop would.
+#   call(env)
+#   (private)
+#   deliver(body)
+#   resource(delivery)
+#   json(data, code = 200)
+#   error(status, code, message, delivery_state:)

@@ -79,3 +79,20 @@ class FakeInstagram
 
   def json(data, code = 200) = [code, { "content-type" => "application/json" }, [JSON.generate(data)]]
 end
+
+#
+# ============================================================================
+# GLOSSARY: FakeInstagram
+# ============================================================================
+#
+# FakeInstagram (this file)
+#   USER_ID
+#   containers, published, calls (readers)
+#   polls_until_finished, container_status, quota_usage (accessors)
+#   initialize
+#   origin
+#   stop
+#   call(env)
+#   (private)
+#   graph(request, params)
+#   json(data, code = 200)

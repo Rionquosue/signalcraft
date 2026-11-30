@@ -10,3 +10,13 @@ class AttributionCode < ApplicationRecord
 
   scope :active, -> { where(archived_at: nil) }
 end
+
+#
+# ============================================================================
+# GLOSSARY: AttributionCode
+# ============================================================================
+#
+# AttributionCode (this file)
+#   Associations              belongs_to :workspace, belongs_to :store_account, belongs_to :social_account
+#   kind (string_enum)
+#   active (scope)

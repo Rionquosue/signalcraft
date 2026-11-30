@@ -33,3 +33,12 @@ module MediaStreaming
     self.response_body = response.body
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: MediaStreaming
+# ============================================================================
+#
+# MediaStreaming (this file)
+#   (private)
+#   stream_media(asset, cache_control:, max-age)

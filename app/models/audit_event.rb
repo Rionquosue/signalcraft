@@ -24,3 +24,13 @@ class AuditEvent < ApplicationRecord
     )
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: AuditEvent
+# ============================================================================
+#
+# AuditEvent (this file)
+#   actor_type (string_enum)
+#   readonly?
+#   self.record!(action:, actor:, workspace:, subject:, details:)

@@ -132,3 +132,23 @@ module Publishing
     def platform = @account.plugin.manifest["name"] || @account.plugin_id
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Publishing::MediaPreparation
+# ============================================================================
+#
+# Publishing::MediaPreparation (this file)
+#   SP
+#   VARIANT_POLL
+#   Result (status, handles, wait_until, reason, message)
+#   ready?
+#   waiting?
+#   initialize(attempt, addon:, context:, now:)
+#   run
+#   self.input(asset, alt_text: nil)  The MediaInput for an asset, streaming from its chunks.
+#   (private)
+#   sendable_asset(asset, item)  The asset to send: the original, or the adjusted copy the addon asks for.
+#   remote_handle(asset, item)  A usable handle (Hash), or the Time to look again.
+#   blocked(reason, message)
+#   platform

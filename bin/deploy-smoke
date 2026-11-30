@@ -84,3 +84,12 @@ restored="$(compose exec -T -e DATABASE_NAME=restore_check -e DATABASE_USER=sign
 [[ "$restored" == '1 {"api_key":"restore-me"}' ]] || { echo "FAIL restore: $restored"; exit 1; }
 echo "restored dump has the media chunks and decrypts credentials with the deployment's keys"
 echo "DEPLOY SMOKE PASSED"
+
+#
+# ============================================================================
+# GLOSSARY: deploy-smoke
+# ============================================================================
+#
+# deploy-smoke (this file)
+#   compose()
+#   runner()

@@ -31,3 +31,15 @@ class OauthState < ApplicationRecord
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: OauthState
+# ============================================================================
+#
+# OauthState (this file)
+#   Associations              belongs_to :session, belongs_to :user, belongs_to :workspace, belongs_to
+#                             :plugin_app_registration, belongs_to :reauthorize_social_account
+#   LIFETIME
+#   self.consume!(token, session:, now: Time.current)  Marks the state used and returns it, or nil when it is
+#                             unknown, expired, already used or belongs to another session.

@@ -32,3 +32,16 @@ end
 class FakeSocialAddonWithoutReconcile < FakeSocialAddon
   undef_method :reconcile
 end
+
+#
+# ============================================================================
+# GLOSSARY: FakeSocialAddon
+# ============================================================================
+#
+# FakeSocialAddon (this file)
+#   SP
+#   publish_behaviour, reconcile_behaviour (accessors)
+#   calls (readers)
+#   self.reset!
+#   publish(context:, target:, media_handles:, idempotency_key:, checkpoint:)
+#   reconcile(context:, receipt:)

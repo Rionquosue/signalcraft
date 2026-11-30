@@ -22,3 +22,12 @@ class LoginThrottleTest < ActiveSupport::TestCase
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: LoginThrottleTest
+# ============================================================================
+#
+# LoginThrottleTest (this file)
+#   test "locks an e-mail address after repeated failures and resets on success"
+#   test "stores keyed hashes, not addresses"

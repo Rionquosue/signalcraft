@@ -32,3 +32,12 @@ class CalendarController < ApplicationController
     @by_day = targets.group_by { |target| (target.published_at || target.due_at).in_time_zone(@zone).to_date }
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: CalendarController
+# ============================================================================
+#
+# CalendarController (this file)
+#   STATES
+#   show

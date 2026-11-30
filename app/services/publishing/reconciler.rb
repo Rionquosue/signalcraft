@@ -90,3 +90,18 @@ module Publishing
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Publishing::Reconciler
+# ============================================================================
+#
+# Publishing::Reconciler (this file)
+#   SP
+#   initialize(attempt, token, now: Time.current)
+#   run
+#   (private)
+#   call(publisher)
+#   receipt
+#   record(outcome)
+#   unconfirmed(error = nil)

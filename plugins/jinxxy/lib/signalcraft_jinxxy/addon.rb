@@ -126,3 +126,33 @@ module SignalcraftJinxxy
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: SignalcraftJinxxy::Addon
+# ============================================================================
+#
+# SignalcraftJinxxy::Addon (this file)
+#   SP
+#   API
+#   SIGNATURE_HEADER          To confirm (02-8): signature header (hex HMAC-SHA-256 of "timestamp.body") and
+#                             timestamp header; events older than 5 minutes are rejected.
+#   TIMESTAMP_HEADER
+#   MAX_EVENT_AGE
+#   PAGE_LIMIT
+#   api (writers)
+#   self.api
+#   credential_form(context:)
+#   exchange_authorization(context:, callback_payload:, callback_url:, pkce_verifier:)
+#   account_identity(context:)
+#   capabilities(context:)
+#   list_products(context:, cursor:)
+#   fetch_orders(context:, since:, cursor:)  Orders updated since the saved cursor, so refunds update existing
+#                             orders.
+#   verify_webhook(raw_body:, headers:, webhook_secret:, now:)  Verifies the signature over the raw body and
+#                             rejects stale events.
+#   create_attribution_code(context:, product_ids:, label:, settings:)  A discount code tied to one social
+#                             account (02-8, Exact attribution).
+#   (private)
+#   order(item)               Only identifiers, amounts, status, codes and time are kept.
+#   request(http, key, verb, path, json: nil)

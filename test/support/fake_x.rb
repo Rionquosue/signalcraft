@@ -95,3 +95,24 @@ class FakeX
     def each = raise(IOError, "connection lost by test")
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: FakeX
+# ============================================================================
+#
+# FakeX (this file)
+#   USER_ID
+#   posts, media, calls, token_requests (readers)
+#   drop_next_post, processing_polls (accessors)
+#   initialize
+#   origin
+#   stop
+#   call(env)
+#   (private)
+#   token(form, env)
+#   new_media(**item)
+#   json(data, code = 200)
+#
+# FakeX::CutBody
+#   each

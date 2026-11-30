@@ -30,3 +30,16 @@ class Invitation < ApplicationRecord
     pending.find_by(token_digest: digest(token))
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Invitation
+# ============================================================================
+#
+# Invitation (this file)
+#   Associations              belongs_to :workspace, belongs_to :inviter, belongs_to :accepter
+#   LIFETIME
+#   role (string_enum)
+#   pending (scope)
+#   self.issue!(workspace:, email:, role:, invited_by:)  Returns [invitation, token]; only the digest is stored.
+#   self.find_open_by_token(token)

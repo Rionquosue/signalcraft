@@ -84,3 +84,19 @@ module Insights
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Insights::Attribution
+# ============================================================================
+#
+# Insights::Attribution (this file)
+#   MODEL_VERSION
+#   initialize(workspace, now: Time.current)
+#   recompute!(from: @now - @window - 1.day)  Orders from `from` (default: the window plus one day) up to now.
+#   allocate(order)
+#   (private)
+#   allocations_for(order, line)
+#   matching_code(order)
+#   click_weights(product_id, ordered_at)  tracked link id => { weight:, account_id: } over human clicks in the
+#                             window.

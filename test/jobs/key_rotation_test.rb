@@ -36,3 +36,12 @@ class KeyRotationTest < ActiveSupport::TestCase
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: KeyRotationTest
+# ============================================================================
+#
+# KeyRotationTest (this file)
+#   with_primary_keys(keys)
+#   test "credentials survive appending a key, re-encrypting and removing the old key"

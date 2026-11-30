@@ -102,3 +102,22 @@ module Publishing
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Publishing::Dispatcher
+# ============================================================================
+#
+# Publishing::Dispatcher (this file)
+#   Summary (outbox, moved, missed, recovered, polls, claims)
+#   OUTBOX_BATCH
+#   now, owner (readers)
+#   initialize(now:, owner:)
+#   run
+#   drain_outbox              Outbox events are durable notes of changes made in the same transaction.
+#   recover_stale_claims      A lease that ran out means its worker died or stalled.
+#   claim_polls
+#   (private)
+#   claimer
+#   handle(event)
+#   recover(id)

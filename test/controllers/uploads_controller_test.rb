@@ -92,3 +92,18 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 0, MediaChunk.where(media_asset_id: session["asset_id"]).count
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: UploadsControllerTest
+# ============================================================================
+#
+# UploadsControllerTest (this file)
+#   CHUNK
+#   start(size:, workspace:)
+#   put_chunk(id, seq, data)
+#   slice(seq)
+#   test "uploads in chunks, resumes from what is stored and queues validation"
+#   test "an identical chunk is a no-op; different bytes or a wrong size are refused"
+#   test "limits: file size, open uploads per user, roles and other users' sessions"
+#   test "abandoned uploads expire with their chunks"

@@ -17,3 +17,11 @@ class RedirectsController < ActionController::Base
     redirect_to link.redirect_url, allow_other_host: true, status: :found
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: RedirectsController
+# ============================================================================
+#
+# RedirectsController (this file)
+#   show

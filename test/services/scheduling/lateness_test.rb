@@ -100,3 +100,19 @@ class LatenessTest < ActiveSupport::TestCase
     assert_equal Time.utc(2026, 10, 23, 13, 0), entry.slot_occurrence_at
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: LatenessTest
+# ============================================================================
+#
+# LatenessTest (this file)
+#   NOW
+#   manual_target(at)
+#   test "a target late by less than the grace window is left to publish"
+#   test "a fixed-time target beyond the window needs attention as schedule_missed"
+#   test "a queued target beyond the window moves to the next slot; later entries follow"
+#   test "paused accounts are left alone until resumed"
+#   test "the resume preview lists moves and missed fixed-time targets without changing them"
+#   test "claimed targets are never treated as missed"
+#   test "slots can be removed while a past entry still references them"

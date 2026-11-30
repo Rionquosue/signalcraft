@@ -9,3 +9,11 @@ class DispatchJob < ApplicationJob
     Publishing::Dispatcher.new.run
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: DispatchJob
+# ============================================================================
+#
+# DispatchJob (this file)
+#   perform

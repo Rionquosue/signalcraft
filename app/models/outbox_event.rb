@@ -10,3 +10,12 @@ class OutboxEvent < ApplicationRecord
             payload: payload, workspace_id: workspace&.id)
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: OutboxEvent
+# ============================================================================
+#
+# OutboxEvent (this file)
+#   pending (scope)
+#   self.announce!(event_type, subject:, payload:, workspace:)

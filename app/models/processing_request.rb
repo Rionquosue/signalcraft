@@ -32,3 +32,23 @@ class ProcessingRequest < ApplicationRecord
 
   def metadata? = operation_metadata?
 end
+
+#
+# ============================================================================
+# GLOSSARY: ProcessingRequest
+# ============================================================================
+#
+# ProcessingRequest (this file)
+#   Associations              belongs_to :workspace, belongs_to :source_asset, belongs_to :result_asset
+#   OPERATIONS
+#   ACTIVE_STATES
+#   FINISHED_STATES
+#   operation (string_enum)
+#   state (string_enum)
+#   active (scope)
+#   due (scope)
+#   remote_cleanup (scope)    Finished jobs whose remote copy the service may still hold (02, Validation,
+#                             previews and processing).
+#   self.new_idempotency_key
+#   active?
+#   metadata?

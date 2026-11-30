@@ -57,3 +57,17 @@ class CredentialRefreshTest < ActiveSupport::TestCase
     refute Accounts::CredentialRefresh.due?(@account)
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: CredentialRefreshTest
+# ============================================================================
+#
+# CredentialRefreshTest (this file)
+#   SP
+#   refresh(owner: "worker-1")
+#   test "stores new credentials, bumps the version and releases the lease"
+#   test "another holder's live lease makes callers wait; an expired one is taken over"
+#   test "credentials changed by someone else during the refresh are not overwritten"
+#   test "a rejected refresh asks for reconnection"
+#   test "due when credentials expire within the margin"

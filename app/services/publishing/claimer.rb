@@ -124,3 +124,24 @@ module Publishing
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Publishing::Claimer
+# ============================================================================
+#
+# Publishing::Claimer (this file)
+#   LEASE
+#   owner, now (readers)
+#   initialize(owner:, now: Time.current)
+#   due_target_ids(limit: 100)
+#   claim_due(limit: 100)     Claims every due target it can; returns the new attempts.
+#   claim(target_id)          Returns the PublishAttempt, or nil when the target is not claimable now (locked
+#                             elsewhere, no longer due, account paused) or was blocked.
+#   claim_poll(target_id, pending_timeout:)  Claims an awaiting_provider target whose poll is due, for a
+#                             reconcile job.
+#   (private)
+#   claimable?(target)
+#   block!(target, reason)
+#   take_claim!(target)
+#   current_intent(target)    Retries of one decision to publish reuse its intent and idempotency key.

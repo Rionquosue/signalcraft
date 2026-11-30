@@ -49,3 +49,18 @@ class WallClockTest < ActiveSupport::TestCase
     assert_equal Time.utc(2026, 11, 1, 5, 30), Scheduling::WallClock.first_occurrence(ZONE, local(2026, 11, 1, 1, 30))
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: WallClockTest
+# ============================================================================
+#
+# WallClockTest (this file)
+#   ZONE
+#   local(*args)
+#   test "an ordinary wall time resolves with the zone's offset"
+#   test "a skipped wall time is rejected with the next valid time"
+#   test "a repeated wall time needs an offset choice"
+#   test "the chosen offset picks one of the two instants"
+#   test "an offset that does not apply is not accepted"
+#   test "first_occurrence skips gaps and takes the earlier repeated instant"

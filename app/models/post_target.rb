@@ -260,3 +260,56 @@ class PostTarget < ApplicationRecord
     errors.add(:due_at, "is required for a fixed-time publication")
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: PostTarget
+# ============================================================================
+#
+# PostTarget (this file)
+#   Associations              belongs_to :workspace, belongs_to :post, belongs_to :social_account, belongs_to
+#                             :creator, belongs_to :updater, has_many :post_target_media, has_one :queue_entry,
+#                             has_many :publish_intents, has_many :publish_attempts
+#   MODES
+#   STATES
+#   ATTENTION_REASONS
+#   BLOCKED_REASONS
+#   EDITABLE_STATES           Content can change only before publishing begins.
+#   UNCHANGED                 Marker for "leave this field as it is" in #edit_for_platform!.
+#   NO_FIXED_TIME             A schedule without a fixed wall-clock time.
+#   mode (string_enum)
+#   state (string_enum)
+#   attention_reason (string_enum)
+#   blocked_reason (string_enum)
+#   editable (scope)
+#   inheriting_body (scope)
+#   editable?
+#   body_overridden?
+#   effective_body            Text this platform will publish.
+#   effective_media           Media this platform will publish, in order.
+#   edit_for_platform!(by:, body:, media:, provider_options:)  Changes only this platform's copy.
+#   reset_body_to_shared!(by:)  "Reset to shared" for the text.
+#   reset_media_to_shared!(by:)  "Reset to shared" for the media.
+#   bump_revision!(by:)
+#   requires_media?
+#   scheduling_problem        Why this target cannot be scheduled yet, or nil.
+#   schedule!(by:, mode:, local_at:, timezone:, utc_offset:, now:)  mode "queue": next free slot in the
+#                             account's queue.
+#   publish_now!(by:, now: Time.current)
+#   unschedule!(by:, now: Time.current)  Back to draft ("Save draft"); leaves the queue.
+#   cancel!(by:, now: Time.current)
+#   (private)
+#   while_editable(with_queue: false)  Runs the block in a transaction holding this row's lock, after checking
+#                             that the locked row is still editable.
+#   change_to!(new_state, by:, now:)
+#   schedule_manual(local_at, zone, utc_offset, now)
+#   schedule_now(now)
+#   schedule_in_queue
+#   become_scheduled
+#   sync_queue_membership!(queue, now)  Only scheduled queue-mode targets belong to the queue.
+#   replace_media!(items)
+#   reasons_match_state
+#   manual_targets_have_a_time
+#
+# PostTarget::NotEditable
+#   initialize(target)

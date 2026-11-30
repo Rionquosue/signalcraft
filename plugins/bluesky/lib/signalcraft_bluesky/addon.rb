@@ -227,3 +227,42 @@ module SignalcraftBluesky
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: SignalcraftBluesky::Addon
+# ============================================================================
+#
+# SignalcraftBluesky::Addon (this file)
+#   SP
+#   COLLECTION
+#   RECONCILE_WINDOW          How far back reconciliation looks for a post whose response was lost.
+#   MAX_IMAGES                Image limits (02-5, Images: up to 4, about 1 MB each, verified at implementation).
+#   MAX_IMAGE_BYTES
+#   MAX_IMAGE_SIDE
+#   IMAGE_TYPES
+#   BLOB_LIFETIME             Blobs not referenced by a record are garbage-collected after about an hour.
+#   credential_form(context:)
+#   exchange_authorization(context:, callback_payload:, callback_url:, pkce_verifier:)
+#   account_identity(context:, credentials:)
+#   refresh_credentials(context:)  Refreshes the session; when the refresh token is no longer accepted, starts a
+#                             new session with the stored app password.
+#   revoke_credentials(context:)
+#   capabilities(context:)
+#   validate(context:, target:)
+#   media_variant(context:, media:)  An adjusted JPEG when an image is too large or of a type Bluesky does not
+#                             take; videos are refused until video upload is supported.
+#   prepare_media(context:, media:, checkpoint:)  Uploads the image as a blob; the blob reference is the handle.
+#   publish(context:, target:, media_handles:, idempotency_key:, checkpoint:)
+#   reconcile(context:, receipt:)  Looks for the record among the account's recent posts by its exact creation
+#                             time and text (02-5, Lost response).
+#   fetch_metrics(context:, published_posts:)  Metrics from each post view (02-5, Metrics); Bluesky reports no
+#                             views.
+#   metric_values(metrics)
+#   (private)
+#   image(item)
+#   scaled(width, height)     The largest size within the side limit with the same aspect ratio, never larger
+#                             than the source.
+#   published(uri, credentials, receipt, as:)
+#   credential_set(session, identifier:, app_password:, entryway:)
+#   token_expiry(jwt)         The access token's exp claim; JWTs are not verified here, only read.

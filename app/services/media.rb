@@ -47,3 +47,17 @@ module Media
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Media
+# ============================================================================
+#
+# Media (this file)
+#   OUTPUT_KINDS              Output format to the media kind of the result.
+#   self.client               The configured client, or nil when FFMPEG_API_KEY_FILE is not set (media work then
+#                             waits; text-only publishing is unaffected).
+#   self.validate!(asset)     Queues validation of an uploaded original: a `metadata` request whose result sets
+#                             the asset's verified type, kind and probe data.
+#   self.request!(source, operation:, output_format:, variant_key:, parameters:)  Queues one variant of a ready
+#                             asset, or returns the live request that already exists for the same variant key.

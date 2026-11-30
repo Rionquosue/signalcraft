@@ -30,3 +30,17 @@ class TrackedLink < ApplicationRecord
     uri.to_s
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: TrackedLink
+# ============================================================================
+#
+# TrackedLink (this file)
+#   Associations              belongs_to :workspace, belongs_to :social_account, belongs_to :post_target,
+#                             belongs_to :creator, has_many :link_clicks
+#   CODE_ALPHABET
+#   active (scope)
+#   self.new_code
+#   short_url
+#   redirect_url              The destination with UTM tags unless they are turned off (09, Redirect).

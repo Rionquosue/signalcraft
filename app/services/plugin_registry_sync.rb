@@ -71,3 +71,17 @@ class PluginRegistrySync
     plugin.save!
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: PluginRegistrySync
+# ============================================================================
+#
+# PluginRegistrySync (this file)
+#   Result (loaded, failed, missing)
+#   self.call(registry:)
+#   initialize(registry, now)
+#   call
+#   (private)
+#   entrypoint_errors(entry)
+#   upsert(manifest, errors)

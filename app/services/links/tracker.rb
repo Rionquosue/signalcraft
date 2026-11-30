@@ -57,3 +57,18 @@ module Links
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Links::Tracker
+# ============================================================================
+#
+# Links::Tracker (this file)
+#   URL
+#   TRAILING
+#   enabled?
+#   substitute(target)
+#   in_post?(target)
+#   link_for(target, url)
+#   store_product(workspace_id, url)  A connected store's product page, so clicks can be attributed to it (09).
+#   trackable?(workspace_id, url)

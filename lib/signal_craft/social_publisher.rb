@@ -142,6 +142,7 @@ module SignalCraft
       end
     end
 
+    # The content can't be published as it is; nothing was sent.
     class ValidationError < Error
       def initialize(safe_message = nil, **options)
         super(safe_message, delivery_state: "not_submitted", **options)
@@ -154,6 +155,8 @@ module SignalCraft
     class UnsupportedCapability < Error; end
     class UnsupportedCheckpointVersion < Error; end
 
+    # The provider asked to wait; `scope` says whether the limit is per account,
+    # provider or provider app.
     class RateLimited < Error
       SCOPES = %w[account provider provider_app].freeze
       attr_reader :scope
@@ -178,3 +181,76 @@ module SignalCraft
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: SignalCraft::SocialPublisher
+# ============================================================================
+#
+# SignalCraft::SocialPublisher (this file)
+#   DELIVERY_STATES
+#   PUBLISH_STATUSES
+#   RECONCILE_STATUSES
+#   TargetSnapshot (target_id, revision, workspace_id, social_account_id, text, media, provider_options,
+#      content_hash)
+#                             What the host sends.
+#   PublishReceipt (attempt_id, submission_started_at, remote_request_id, remote_post_id, checkpoint,
+#      idempotency_key)
+#                             `checkpoint` is addon JSON (Hash) to persist for resuming; nil if none.
+#   PublishResult (status, receipt, next_poll_at, published_at, remote_post_id, remote_url)
+#   self.published(remote_post_id:, remote_url:, published_at:, receipt:)
+#   self.pending(next_poll_at:, receipt: nil)
+#   self.unknown(receipt: nil)
+#   ReconcileResult (status, receipt, next_poll_at, published_at, remote_post_id, remote_url)
+#   AuthorizationRequest (url)  Where to send the user to sign in to the provider.
+#   CredentialSet (credentials, expires_at, scopes)  What the host stores, encrypted.
+#   AccountIdentity (provider_account_id, display_name, handle, profile_url, account_type)  The provider account
+#                             the credentials belong to.
+#   MediaInput (asset_id, content_type, byte_size, sha256, media_kind, width, height, duration_seconds,
+#      protection_declared, alt_text, opener)
+#                             One validated asset to prepare.
+#   open(offset: 0)
+#   read(limit:)
+#   MediaResult (status, remote_handle, expires_at, checkpoint, next_poll_at)  `remote_handle` is the provider's
+#                             JSON-compatible reference to the uploaded media.
+#   self.ready(remote_handle, expires_at: nil)
+#   self.pending(checkpoint:, next_poll_at:)
+#   ready?
+#   METRIC_KEYS
+#   PublishedPost (remote_post_id, published_at, target_id)  One published post to fetch metrics for.
+#   MetricValue (key, value, provider_name, as_of)  `key` is normalized (METRIC_KEYS); `provider_name` is the
+#                             provider's own name.
+#   MetricsResult (posts, unavailable, cost_micros)  `posts`: remote_post_id => [MetricValue]; `unavailable`:
+#                             remote_post_id => reason when the provider no longer returns data; `cost_micros`
+#                             for paid reads.
+#   StoreIdentity (provider_store_id, display_name, store_url)
+#   Product (provider_product_id, name, url, currency, list_price_minor, active)
+#   ProductPage (products, next_cursor)  `state` is the addon's new import state (cursors), saved by the host.
+#   OrderItem (provider_product_id, quantity, gross_minor)
+#   Order (provider_order_id, ordered_at, status, currency, gross_minor, fee_minor, refunded_minor, codes,
+#      items)
+#   OrderPage (orders, next_cursor, state, problems)  `problems`: provider order IDs skipped with a reason (for
+#                             example an unparseable price), shown to the owner as import problems.
+#   AttributionCode (provider_code_id, code, kind, terms_summary)
+#   VerifiedOrderEvent (provider_event_id, order)  A verified store event; `order` is nil for events that carry
+#                             no order.
+#   CredentialField (key, label, type, help, required)  One field of a declarative credential form (app
+#                             password, API key).
+#
+# SignalCraft::SocialPublisher::Error
+#   safe_message, provider_code, retry_at, delivery_state (readers)
+#   initialize(safe_message, provider_code:, retry_at:, delivery_state:)
+#   error_class
+#   not_submitted!            Media preparation happens before anything is sent.
+#
+# SignalCraft::SocialPublisher::ValidationError
+#   initialize(safe_message = nil, **options)
+#
+# SignalCraft::SocialPublisher::RateLimited
+#   SCOPES
+#   scope (readers)
+#   initialize(safe_message, scope:, **options)
+#
+# SignalCraft::SocialPublisher::UnknownOutcome
+#   receipt (readers)
+#   initialize(safe_message, receipt:, **options)

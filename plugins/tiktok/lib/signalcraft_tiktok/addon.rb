@@ -255,3 +255,48 @@ module SignalcraftTiktok
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: SignalcraftTiktok::Addon
+# ============================================================================
+#
+# SignalcraftTiktok::Addon (this file)
+#   SP
+#   API
+#   SCOPES
+#   MB
+#   SINGLE_CHUNK_LIMIT        Files under 5 MB go in one chunk; otherwise 10 MB chunks, the last holding the
+#                             remainder (02-2, Upload).
+#   CHUNK_BYTES
+#   POLL
+#   CAPTION_LIMIT
+#   chunk_bytes, single_chunk_limit (writers)
+#   self.chunk_bytes
+#   self.single_chunk_limit
+#   self.chunking(size)       [chunk size, chunk count] per TikTok's rules: count = floor(size / chunk), and the
+#                             last chunk takes the remainder.
+#   authorization_request(context:, callback_url:, state:, pkce_challenge:)
+#   exchange_authorization(context:, callback_payload:, callback_url:, pkce_verifier:)
+#   refresh_credentials(context:)
+#   account_identity(context:, credentials:)
+#   capabilities(context:)    Whether the operator's app passed TikTok's audit decides if posts can be public.
+#   validate(context:, target:)
+#   media_variant(context:, media:)  H.264 MP4 is preferred; other video is converted, photos are refused.
+#   prepare_media(context:, media:, checkpoint:)
+#   publish(context:, target:, media_handles:, idempotency_key:, checkpoint:)
+#   reconcile(context:, receipt:)
+#   fetch_metrics(context:, published_posts:)  Video object counts (02-2, Metrics), up to 20 videos per query.
+#   (private)
+#   origin(context, default)
+#   base(host)
+#   token(context, **form)
+#   initialize_post(context, credentials, target, media)  Creator info first: the chosen privacy and comment
+#                             setting must be allowed for this creator right now (02-2, Creator info).
+#   upload(context, media, state)  Sends the remaining chunks with Content-Range; a 403 means the upload URL
+#                             expired, so the next attempt starts a new upload.
+#   read_range(media, offset, length)
+#   call(http, credentials, verb, path, json:)
+#   request(http, api, token, verb, path, json:, form:)  TikTok answers { "data": ..., "error": { "code": "ok" |
+#                             ..., "message": ...
+#   error_for(status, code, message)

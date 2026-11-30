@@ -60,3 +60,21 @@ module Authentication
     reset_session
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Authentication
+# ============================================================================
+#
+# Authentication (this file)
+#   COOKIE
+#   allow_unauthenticated_access(**options)
+#   (private)
+#   authenticated?
+#   current_user
+#   require_authentication
+#   resume_session
+#   request_authentication
+#   after_authentication_url
+#   start_new_session_for(user)
+#   terminate_session

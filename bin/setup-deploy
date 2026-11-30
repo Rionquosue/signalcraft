@@ -78,3 +78,11 @@ YAML
 
 puts "\nNext: docker compose -f #{File.join(options[:dir] || 'deploy', 'compose.yaml')} up -d --build"
 puts "Keep #{config} out of version control and back it up with the database: the encryption keys are needed to restore."
+
+#
+# ============================================================================
+# GLOSSARY: setup-deploy
+# ============================================================================
+#
+# setup-deploy (this file)
+#   write_once(path, content, mode: 0o644)

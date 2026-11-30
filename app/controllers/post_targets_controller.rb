@@ -91,3 +91,21 @@ class PostTargetsController < ApplicationController
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: PostTargetsController
+# ============================================================================
+#
+# PostTargetsController (this file)
+#   update                    Text for this platform only.
+#   reset_body
+#   reset_media
+#   publish_now
+#   unschedule
+#   cancel
+#   copy                      "Copy to new draft" for targets that can no longer be edited.
+#   (private)
+#   set_target
+#   target_tab_path           The composer, opened on this target's tab.
+#   publish_now_notice

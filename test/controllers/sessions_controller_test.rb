@@ -47,3 +47,15 @@ class SessionsControllerTest < ActionDispatch::IntegrationTest
     assert_redirected_to new_session_path
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: SessionsControllerTest
+# ============================================================================
+#
+# SessionsControllerTest (this file)
+#   test "signs in, sets an http-only cookie and audits it"
+#   test "rejects a wrong password with a neutral message and counts the failure"
+#   test "disabled users cannot sign in"
+#   test "a locked e-mail address cannot sign in even with the right password"
+#   test "signing out ends the session"

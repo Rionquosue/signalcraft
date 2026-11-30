@@ -243,3 +243,54 @@ module SignalCraft
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: SignalCraft::FfmpegClient
+# ============================================================================
+#
+# SignalCraft::FfmpegClient (this file)
+#   API
+#   RETRYABLE_JOB_ERRORS      Asynchronous job errors that may succeed on resubmission.
+#   RETRYABLE_HTTP_CODES      Synchronous HTTP errors worth retrying with backoff.
+#   RETRYABLE_HTTP_STATUSES
+#   NETWORK_ERRORS
+#   Result (content_type, size_bytes, sha256)
+#   JobError (code, message, field)
+#   retryable?
+#   Job (id, status, instance_id, created_at, completed_at, expires_at, result, error, etag, retry_after)  One
+#                             job resource.
+#   pending?
+#   completed?
+#   failed?
+#   gone?                     Cancelled by the server (shutdown or drain), expired or deleted: nothing to
+#                             download.
+#   base_url (readers)
+#   initialize(base_url:, api_key:, open_timeout:, read_timeout:, write_timeout:)
+#   capabilities              Installed operations, formats, limits, API version and instance_id.
+#   submit                    Submits one job.
+#   job(id, etag: nil)        Current job state.
+#   download(id, offset: 0, &block)  Streams the completed result to the block, from byte `offset` onwards (one
+#                             byte range, for resuming).
+#   delete(id)                Cancels and removes a job.
+#   (private)
+#   path(suffix)
+#   job_path(id)
+#   request(req, expect: [200], &block)
+#   error_for(response)
+#   parse_json(response)
+#   to_job(response)
+#
+# SignalCraft::FfmpegClient::Error
+#   status, code, field, retry_after, request_id (readers)
+#   initialize(message, status:, code:, field:, retryable:, retry_after:, request_id:)
+#   retryable?
+#   not_found?                The job is unknown here, e.g.
+#   gone?                     Expired or deleted tombstone (410).
+#
+# SignalCraft::FfmpegClient::Multipart
+#   content_type, length (readers)
+#   initialize(spec, chunks, size, filename:, content_type:)
+#   read(length = nil, outbuf = nil)  IO#read contract used by Net::HTTP's body_stream.
+#   (private)
+#   next_part

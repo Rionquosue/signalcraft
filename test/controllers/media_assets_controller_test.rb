@@ -65,3 +65,16 @@ class MediaAssetsControllerTest < ActionDispatch::IntegrationTest
     assert_select "img[src=?]", media_asset_path(@asset)
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: MediaAssetsControllerTest
+# ============================================================================
+#
+# MediaAssetsControllerTest (this file)
+#   test "serves a validated image inline with the verified type and safety headers"
+#   test "serves byte ranges across chunk boundaries"
+#   test "range responses are capped"
+#   test "types outside the allowlist download as attachments"
+#   test "unvalidated uploads and other workspaces' media are not served"
+#   test "the Media page lists uploads with their status"

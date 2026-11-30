@@ -15,3 +15,15 @@ class PublishAttempt < ApplicationRecord
   encrypts :receipt
   attr_readonly :snapshot, :content_hash, :publish_intent_id, :post_target_id, :fencing_token
 end
+
+#
+# ============================================================================
+# GLOSSARY: PublishAttempt
+# ============================================================================
+#
+# PublishAttempt (this file)
+#   Associations              belongs_to :publish_intent, belongs_to :post_target, belongs_to :plugin, has_one
+#                             :plugin_checkpoint
+#   state (string_enum)       Prefixed: "not_published" would otherwise clash with the negative scope of
+#                             "published".
+#   delivery_state (string_enum)

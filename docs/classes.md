@@ -27,7 +27,7 @@ is added, renamed or removed.
 | `RedirectsController` | `app/controllers/redirects_controller.rb` | GET /r/{code} (design specifications/09, Redirect): logs the click and redirects to the link's destination. |
 | `RelayMediaController` | `app/controllers/relay_media_controller.rb` | Media a relay fetches for one delivery (design specifications/10). |
 | `RelayPullController` | `app/controllers/relay_pull_controller.rb` | Relay pull mode: endpoints Rails provides to a relay that cannot accept connections (design specifications/10, Pull mode), under /integrations/{plugin_id}/relay/v1. |
-| `SessionsController` | `app/controllers/sessions_controller.rb` | — |
+| `SessionsController` | `app/controllers/sessions_controller.rb` | Signing in and out with e-mail and password (design specifications/02, User login passwords). |
 | `StoresController` | `app/controllers/stores_controller.rb` | Accounts → Stores (design specifications/05; 04, Commerce addon contract; 09): connecting itch.io and Jinxxy, fee settings, importing on demand. |
 | `UploadsController` | `app/controllers/uploads_controller.rb` | Chunked uploads (design specifications/02, Chunked upload protocol). |
 | `WebhooksController` | `app/controllers/webhooks_controller.rb` | Provider webhooks at /integrations/{plugin_id}/webhooks/{token} (design specifications/04). |
@@ -181,7 +181,7 @@ is added, renamed or removed.
 | `Media::Processor` | `app/services/media/processor.rb` | Advances due processing requests through the FFmpeg service (design specifications/02, Validation, previews and processing; 03, Client recovery; 08, processing_requests): pending/submitting -> submitted -> downloading -> completed A request is claimed by moving its `next_attempt_at` a lease ahead under SKIP LOCKED. |
 | `Media::RemoteCleanup` | `app/services/media/remote_cleanup.rb` | Deletes remote jobs whose result is committed or abandoned, so orphaned outputs do not occupy processor capacity (design specifications/02, Validation, previews and processing; 03, Client recovery). |
 | `Media::Uploads` | `app/services/media/uploads.rb` | Browser-side chunked uploads into PostgreSQL (design specifications/02, Chunked upload protocol). |
-| `Media::Uploads::Error` | `app/services/media/uploads.rb` | — |
+| `Media::Uploads::Error` | `app/services/media/uploads.rb` | A refused upload request, with the HTTP status to answer with. |
 
 ## `app/services/metrics/`
 
@@ -214,11 +214,11 @@ is added, renamed or removed.
 |---|---|---|
 | `Scheduling::Lateness` | `app/services/scheduling/lateness.rb` | The missed-schedule rule (design specifications/02, Lateness and missed schedules). |
 | `Scheduling::QueueAllocator` | `app/services/scheduling/queue_allocator.rb` | Assigns a queue's waiting entries to its next slot occurrences, in rank order (design specifications/02, Scheduling semantics; 08, Reorder a queue). |
-| `Scheduling::QueueAllocator::StaleQueue` | `app/services/scheduling/queue_allocator.rb` | — |
+| `Scheduling::QueueAllocator::StaleQueue` | `app/services/scheduling/queue_allocator.rb` | The queue changed since the owner last saw it. |
 | `Scheduling::SlotCalendar` | `app/services/scheduling/slot_calendar.rb` | Concrete occurrences of a queue's recurring slots, evaluated in the queue's time zone (design specifications/02, Scheduling semantics). |
 | `Scheduling::WallClock` | `app/services/scheduling/wall_clock.rb` | Turns a wall-clock time in an IANA time zone into a UTC instant, following the project's daylight-saving rules (design specifications/02, Scheduling semantics; 05, Scheduling and timezone interaction): - a time that does not exist (clocks jump forward over it) is rejected, and the next valid wall time is offered; - a time that happens twice (clocks fall back) needs an explicit UTC offset, which picks one of the two instants. |
-| `Scheduling::WallClock::Nonexistent` | `app/services/scheduling/wall_clock.rb` | — |
-| `Scheduling::WallClock::Ambiguous` | `app/services/scheduling/wall_clock.rb` | — |
+| `Scheduling::WallClock::Nonexistent` | `app/services/scheduling/wall_clock.rb` | A local time skipped by a clocks-forward change, with the next valid time. |
+| `Scheduling::WallClock::Ambiguous` | `app/services/scheduling/wall_clock.rb` | A local time that happens twice (clocks move back), with both UTC offsets. |
 
 ## `app/services/stores/`
 
@@ -247,8 +247,8 @@ is added, renamed or removed.
 | `SignalCraft::Settings` | `lib/signal_craft/settings.rb` | Operator configuration for one deployment. |
 | `SignalCraft::SocialPublisher` | `lib/signal_craft/social_publisher.rb` | Types shared between the host and social addons for publishing (design specifications/04, Social addon DTO definitions and Normalized errors and retry policy). |
 | `SignalCraft::SocialPublisher::Error` | `lib/signal_craft/social_publisher.rb` | Base for every normalized addon error. |
-| `SignalCraft::SocialPublisher::ValidationError` | `lib/signal_craft/social_publisher.rb` | — |
-| `SignalCraft::SocialPublisher::RateLimited` | `lib/signal_craft/social_publisher.rb` | — |
+| `SignalCraft::SocialPublisher::ValidationError` | `lib/signal_craft/social_publisher.rb` | The content can't be published as it is; nothing was sent. |
+| `SignalCraft::SocialPublisher::RateLimited` | `lib/signal_craft/social_publisher.rb` | The provider asked to wait; `scope` says whether the limit is per account, provider or provider app. |
 | `SignalCraft::SocialPublisher::UnknownOutcome` | `lib/signal_craft/social_publisher.rb` | The request may have reached the provider. |
 
 ## `lib/signal_craft/plugins/`

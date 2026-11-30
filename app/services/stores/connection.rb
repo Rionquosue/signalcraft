@@ -43,3 +43,15 @@ module Stores
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Stores::Connection
+# ============================================================================
+#
+# Stores::Connection (this file)
+#   SP
+#   addon_for(plugin)
+#   credential_fields(plugin)
+#   connect!(workspace:, plugin:, values:, by:)  Returns [store account, warning or nil].
+#   disconnect!(store, by:)

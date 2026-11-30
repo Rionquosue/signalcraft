@@ -169,3 +169,31 @@ module Accounts
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Accounts::Connection
+# ============================================================================
+#
+# Accounts::Connection (this file)
+#   SP
+#   INTERACTIVE
+#   PKCE
+#   strategy(plugin)
+#   interactive?(plugin)
+#   default_registration(plugin, instance_host = nil)  The registration for the server the user named (or the
+#                             manifest's first host), created on first use.
+#   addon_for(registration)
+#   start_oauth!(registration:, workspace:, session:, callback_url:, reauthorize:, now:)  Starts an OAuth
+#                             sign-in and returns the provider URL to redirect to.
+#   finish_oauth!(params:, session:, callback_url:)  Completes an OAuth sign-in from the provider's callback.
+#   credential_fields(registration, workspace:)  The declarative credential form for API-key and app-password
+#                             addons.
+#   connect_with_form!(registration:, workspace:, values:, by:, reauthorize:)  Connects with submitted form
+#                             values (never stored outside the account).
+#   save!(registration:, workspace:, credential_set:, by:, reauthorize:)  Stores the credentials on the provider
+#                             account they belong to.
+#   refresh_capabilities(account, registration)  Per-account limits the addon reports, such as a server's
+#                             character limit (04, capabilities: may vary by account).
+#   disconnect!(account, by:)  Deletes the stored credentials at once; revocation at the provider is best effort
+#                             (04: credential revocation is separate and explicit).

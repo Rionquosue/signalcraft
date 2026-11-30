@@ -87,3 +87,19 @@ module Scheduling
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Scheduling::Lateness
+# ============================================================================
+#
+# Scheduling::Lateness (this file)
+#   Result (moved, missed)
+#   self.apply!(now:, grace:, accounts:)
+#   initialize(now:, grace:)
+#   overdue(accounts: nil)    Targets the rule would act on, for the Resume preview.
+#   apply!(accounts: nil)
+#   (private)
+#   mark_missed(id)
+#   reassign(account_id)      Locks the queue (queue before target, as everywhere), releases the missed entries
+#                             and reallocates.

@@ -28,3 +28,15 @@ module Metrics
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Metrics::Schedule
+# ============================================================================
+#
+# Metrics::Schedule (this file)
+#   DEFAULT
+#   BY_PLUGIN                 Paid reads (02-4): X is polled at 24 hours and 7 days only.
+#   ages(plugin)
+#   measured?(plugin)
+#   poll_at(plugin, published_at, stage)  The poll time for `stage`, or nil when the schedule is over.

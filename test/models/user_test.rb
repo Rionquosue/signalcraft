@@ -52,3 +52,17 @@ class UserTest < ActiveSupport::TestCase
     BCrypt::Engine.cost = cost
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: UserTest
+# ============================================================================
+#
+# UserTest (this file)
+#   test "normalizes e-mail addresses"
+#   test "requires a password of at least 12 characters"
+#   test "rejects passwords longer than bcrypt's 72-byte limit"
+#   test "authenticates by e-mail and password, ignoring case"
+#   test "stores only a salted bcrypt hash"
+#   test "the database refuses a password_digest that is not a hash"
+#   test "rehashes a weaker hash at login"

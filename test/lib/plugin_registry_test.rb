@@ -86,3 +86,18 @@ class PluginRegistryTest < Minitest::Test
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: PluginRegistryTest
+# ============================================================================
+#
+# PluginRegistryTest (this file)
+#   MANIFEST
+#   add_plugin(root, dir_name, id:, gemspec:, manifest:)
+#   test_missing_directory_yields_no_entries
+#   test_loads_valid_plugins_and_ignores_hidden_directories
+#   test_reports_failures_without_raising
+#   test_yaml_aliases_and_objects_are_refused
+#   test_lock_detects_changes
+#   test_lock_missing_is_a_mismatch

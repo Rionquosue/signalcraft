@@ -29,3 +29,17 @@ class ProviderThrottle < ApplicationRecord
   end
   private_class_method :scope_keys
 end
+
+#
+# ============================================================================
+# GLOSSARY: ProviderThrottle
+# ============================================================================
+#
+# ProviderThrottle (this file)
+#   Associations              belongs_to :plugin
+#   SCOPES
+#   scope (string_enum)
+#   self.blocking_until(account, now: Time.current)  Latest retry time among the throttles that apply to an
+#                             account, if any is still in force.
+#   self.record!(account, scope:, retry_at:, now:)
+#   self.scope_keys(account)  The scope_key each scope uses for an account.

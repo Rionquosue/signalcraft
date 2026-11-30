@@ -112,3 +112,21 @@ class QueueAllocatorTest < ActiveSupport::TestCase
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: QueueAllocatorTest
+# ============================================================================
+#
+# QueueAllocatorTest (this file)
+#   NOW                       Friday 23 October 2026, 08:00 in Toronto.
+#   test "queued targets take the next free occurrences in rank order"
+#   test "the plan previews a reorder without changing anything"
+#   test "reorder swaps occurrences atomically and bumps the version"
+#   test "a reorder against an old version is refused"
+#   test "an order that does not match the waiting entries is refused"
+#   test "removing a target moves later entries up"
+#   test "entries whose time has passed keep their occurrence"
+#   test "changing slots moves waiting entries onto the new times"
+#   test "a queue without slots keeps targets scheduled and waiting"
+#   test "no two entries can claim one occurrence, even when written directly"

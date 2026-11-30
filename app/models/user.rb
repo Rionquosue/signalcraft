@@ -40,3 +40,16 @@ class User < ApplicationRecord
     memberships.find_by(workspace: workspace)
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: User
+# ============================================================================
+#
+# User (this file)
+#   Associations              has_many :sessions, has_many :memberships, has_many :workspaces
+#   active (scope)
+#   disabled?
+#   rehash_password_if_needed!(plain_password)  Re-hashes with the current cost after a successful login when
+#                             the stored hash is weaker than the current configuration.
+#   membership_in(workspace)

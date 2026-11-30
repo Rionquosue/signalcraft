@@ -25,7 +25,8 @@
       <% @domains.each do |domain| %>
         <li class="account-row">
           <span><%= domain.domain %></span>
-          <%= button_to "Remove", settings_link_domain_path(domain.domain, workspace_id: @workspace.id), method: :delete, class: "button" %>
+          <%= button_to "Remove", settings_link_domain_path(domain.domain, workspace_id: @workspace.id), method: :delete, class: "button",
+                        form: { data: { turbo_confirm: "Stop tracking links to #{domain.domain}? New posts will link to it directly; existing tracked links keep working." } } %>
         </li>
       <% end %>
     </ul>

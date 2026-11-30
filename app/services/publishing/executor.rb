@@ -223,3 +223,31 @@ end
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Publishing
+# ============================================================================
+#
+# executor.rb (this file)
+#   retry_if_not_submitted(error, retry_at: nil)  Retry only when the addon knows nothing reached the provider.
+#
+# Publishing
+#   refresh_credentials       Refreshes the account's credentials (02, Credential refresh).
+#
+# Publishing::Executor
+#   SP
+#   attempt (readers)
+#   initialize(attempt, now: Time.current)
+#   run                       Returns a symbol describing what happened, for logs and tests.
+#   (private)
+#   token
+#   begin_submission!
+#   prepare_media             Uploads or reuses the media before anything is sent (04).
+#   reserve_budget            Paid providers reserve the estimated cost before anything is sent (02, Retries and
+#                             rate limits).
+#   settle_budget(outcome)    Spent unless the addon knows nothing reached the provider.
+#   call_addon(media_handles = [])
+#   record(outcome)
+#   record_result(result)
+#   record_error(error)

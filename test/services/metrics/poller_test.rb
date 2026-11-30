@@ -43,3 +43,17 @@ class MetricsPollerTest < ActiveSupport::TestCase
     assert_equal [1.hour, 6.hours, 24.hours, 3.days], Metrics::Schedule.ages(plugin)
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: MetricsPollerTest
+# ============================================================================
+#
+# MetricsPollerTest (this file)
+#   SP
+#   published_target
+#   test "a failed poll is recorded and delays the next one without touching the publish state"
+#   test "platforms without metrics, or past metrics_max_age_days, are not scheduled"
+#
+# MetricsPollerTest::FlakyMetricsAddon
+#   fetch_metrics(context:, published_posts:)

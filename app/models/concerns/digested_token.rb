@@ -15,3 +15,12 @@ module DigestedToken
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: DigestedToken
+# ============================================================================
+#
+# DigestedToken (this file)
+#   generate_token
+#   digest(token)

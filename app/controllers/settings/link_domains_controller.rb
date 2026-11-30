@@ -42,3 +42,15 @@ module Settings
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Settings::LinkDomainsController
+# ============================================================================
+#
+# Settings::LinkDomainsController (this file)
+#   index
+#   create
+#   destroy
+#   (private)
+#   set_workspace

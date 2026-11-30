@@ -19,3 +19,13 @@ else
   warn "db/sql/0001_core_schema.sql differs from design specifications/08_schema.sql"
   exit 1
 end
+
+#
+# ============================================================================
+# GLOSSARY: check-schema-sync
+# ============================================================================
+#
+# check-schema-sync (this file)
+#   (no methods)              Fails if db/sql/0001_core_schema.sql has drifted from the reference DDL in "design
+#                             specifications/08_schema.sql" (apart from the transaction wrapper and the header
+#                             comment).

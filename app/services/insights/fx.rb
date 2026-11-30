@@ -52,3 +52,18 @@ module Insights
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Insights::Fx
+# ============================================================================
+#
+# Insights::Fx (this file)
+#   ECB_DAILY
+#   ECB_90_DAYS
+#   MAX_STALENESS
+#   ZERO_DECIMAL
+#   exponent(currency)
+#   refresh!(http:, url:)     Fetches the ECB feed and stores every rate in it; returns how many.
+#   rate(currency, date)
+#   convert(amount_minor, from, to, date)  Converts minor units on `date`; nil when either rate is missing.

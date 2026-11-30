@@ -74,3 +74,19 @@ class ChannelQueuesController < ApplicationController
     [slots, errors]
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: ChannelQueuesController
+# ============================================================================
+#
+# ChannelQueuesController (this file)
+#   WEEKDAYS
+#   edit
+#   update
+#   pause
+#   resume_preview
+#   resume
+#   (private)
+#   set_queue
+#   parse_slots(times)        times: { "1" => "09:00, 15:30", ...

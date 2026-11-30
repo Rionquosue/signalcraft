@@ -99,3 +99,18 @@ class TelegramPullTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: TelegramPullTest
+# ============================================================================
+#
+# TelegramPullTest (this file)
+#   relay(method, path, body = nil)
+#   register!(can_post: true)
+#   due_target(account, text = "Hello chat")
+#   reconcile!(target)
+#   test "the link token is shown once and stored only as a digest"
+#   test "a reported destination becomes an account; due deliveries are leased once and results recorded"
+#   test "an expired lease becomes unknown and is never reissued"
+#   test "unknown fields are rejected and other links' deliveries are invisible"

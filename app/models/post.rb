@@ -47,3 +47,19 @@ class Post < ApplicationRecord
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Post
+# ============================================================================
+#
+# Post (this file)
+#   Associations              belongs_to :workspace, belongs_to :creator, belongs_to :updater, has_many
+#                             :post_media, has_many :post_targets
+#   active (scope)
+#   update_shared_body!(new_body, by:)  Editing the shared draft bumps the post revision and the revision of
+#                             every target that still inherits the shared text, so in-flight publications notice
+#                             the change.
+#   MAX_MEDIA
+#   update_shared_media!(items, by:)  Replaces the shared media with `items` ({media_asset:, alt_text:}, in
+#                             order).

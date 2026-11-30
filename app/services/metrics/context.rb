@@ -19,3 +19,14 @@ module Metrics
     def http = @http ||= SignalCraft::HttpClient.for_addons
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Metrics::Context
+# ============================================================================
+#
+# Metrics::Context (this file)
+#   social_account, settings (readers)
+#   initialize(account)
+#   credentials
+#   http

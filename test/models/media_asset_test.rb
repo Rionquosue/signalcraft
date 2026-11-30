@@ -32,3 +32,14 @@ class MediaAssetTest < ActiveSupport::TestCase
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: MediaAssetTest
+# ============================================================================
+#
+# MediaAssetTest (this file)
+#   create_original(**attributes)
+#   test "an image can be declared protected"
+#   test "video cannot be declared protected"
+#   test "the database refuses variants of a protected image"

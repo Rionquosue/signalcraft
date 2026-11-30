@@ -118,3 +118,26 @@ class RelayPullController < ActionController::API
     render json: { error: { code: code, message: message, retryable: false, delivery_state: "not_submitted" } }, status: status
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: RelayPullController
+# ============================================================================
+#
+# RelayPullController (this file)
+#   LEASE
+#   DESTINATION_FIELDS
+#   RESULT_FIELDS
+#   destination               PUT destinations/{id}: the relay reports a destination, which becomes (or updates)
+#                             a social account of the link's workspace.
+#   deliveries                GET deliveries?limit=20: leases due deliveries for 120 seconds.
+#   result                    POST deliveries/{key}/result: idempotent; a different result for a finished
+#                             delivery is a conflict.
+#   extend_lease              POST deliveries/{key}/extend: more time for a large upload.
+#   (private)
+#   authenticate
+#   find_delivery
+#   expire_leases!
+#   body_for(delivery)
+#   json_body
+#   error(status, code, message)

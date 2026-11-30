@@ -165,3 +165,24 @@ class MastodonAddonTest < ActionDispatch::IntegrationTest
     refute metrics.key?("quotes"), "not reported is not zero"
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: MastodonAddonTest
+# ============================================================================
+#
+# MastodonAddonTest (this file)
+#   connect!(code: "good-code")
+#   publish!(account, text)
+#   test "registers one app per server, signs in with PKCE and reads the server's limits"
+#   test "an unallowlisted plain-HTTP server cannot be connected"
+#   test "publishes with the workspace's visibility and the target's idempotency key"
+#   test "a lost response is reconciled from recent statuses"
+#   test "the server's character limit is enforced, counting links as 23 characters"
+#   test "a revoked token asks for reconnection"
+#   image!(bytes:, type:, width:, height:)
+#   publish_media!(account, assets, alt:)
+#   test "media is uploaded with its description; large files are polled until processed"
+#   test "a reused upload gets this post's alt text"
+#   test "an image over the server's limit is sent as an adjusted copy"
+#   test "metrics come from the status, with Mastodon's names"

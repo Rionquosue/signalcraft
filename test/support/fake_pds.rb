@@ -115,3 +115,29 @@ class FakePds
     def each = raise(IOError, "connection lost by test")
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: FakePds
+# ============================================================================
+#
+# FakePds (this file)
+#   DID
+#   HANDLE
+#   PASSWORD
+#   records, calls, blobs (readers)
+#   expire_access, reject_refresh, drop_next_create, rate_limit_next (accessors)
+#   initialize
+#   origin
+#   stop
+#   token(kind, generation = @generation)
+#   call(env)
+#   (private)
+#   new_session
+#   authed(auth)
+#   create(body)
+#   json(data, status = 200)
+#   error(status, code, message)
+#
+# FakePds::Cut
+#   each

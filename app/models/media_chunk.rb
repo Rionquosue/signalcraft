@@ -5,3 +5,11 @@ class MediaChunk < ApplicationRecord
 
   belongs_to :media_asset
 end
+
+#
+# ============================================================================
+# GLOSSARY: MediaChunk
+# ============================================================================
+#
+# MediaChunk (this file)
+#   Associations              belongs_to :media_asset

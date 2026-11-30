@@ -81,3 +81,16 @@ class JinxxyAddonTest < ActionDispatch::IntegrationTest
     assert_equal({ "code" => "BSKY10", "discount_percent" => 15, "product_ids" => ["p1"] }, @api.codes.sole)
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: JinxxyAddonTest
+# ============================================================================
+#
+# JinxxyAddonTest (this file)
+#   import!
+#   webhook_url
+#   deliver(url, secret, event, at:, signature:)
+#   test "imports orders without customer or license data; refunds update the same order"
+#   test "signed webhooks add orders once; bad signatures, stale events and unknown tokens are refused"
+#   test "an attribution code is created at Jinxxy and credits one account"

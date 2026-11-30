@@ -24,3 +24,14 @@ class VisitorDigestSecret < ApplicationRecord
 
   def self.cleanup!(now: Time.current) = where("day < ?", (now - KEEP).utc.to_date).delete_all
 end
+
+#
+# ============================================================================
+# GLOSSARY: VisitorDigestSecret
+# ============================================================================
+#
+# VisitorDigestSecret (this file)
+#   KEEP
+#   self.for(day)
+#   self.digest(ip, user_agent, now: Time.current)  16 bytes of HMAC-SHA-256 over the IP address and user agent.
+#   self.cleanup!(now: Time.current)

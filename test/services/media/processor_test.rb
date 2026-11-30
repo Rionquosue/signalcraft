@@ -166,3 +166,24 @@ test "an identical copy of a ready original is rejected as a duplicate" do
     assert_equal 0, Media::Processor.new(client: nil).run
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: MediaProcessorTest
+# ============================================================================
+#
+# MediaProcessorTest (this file)
+#   process!(limit: 30)       Runs passes, moving the clock past each wait, until nothing is active.
+#   transcode(asset, variant_key: "mp4-720")
+#   test "validating an original sets its verified type, kind and probe data"
+#   test "media the service cannot read rejects the original"
+#   test "an identical copy of a ready original is rejected as a duplicate"
+#   test "a variant is streamed into a new verified asset"
+#   test "a retryable failure is resubmitted under a new idempotency key"
+#   test "retryable failures stop after the attempt limit"
+#   test "a job lost in a processor restart is resubmitted from the stored original"
+#   test "a cut download resumes with a byte range"
+#   test "synchronous validation errors fail the request without retrying"
+#   test "capacity errors back off and keep the request"
+#   test "a worker whose lease was taken over writes nothing"
+#   test "protected images get no variants, and nothing runs without an API key"

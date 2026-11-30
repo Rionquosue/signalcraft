@@ -50,3 +50,20 @@ class FakeJinxxy
 
   def json(data, code = 200) = [code, { "content-type" => "application/json" }, [JSON.generate(data)]]
 end
+
+#
+# ============================================================================
+# GLOSSARY: FakeJinxxy
+# ============================================================================
+#
+# FakeJinxxy (this file)
+#   KEY
+#   orders (accessors)
+#   codes (readers)
+#   initialize
+#   origin
+#   stop
+#   call(env)
+#   self.order(id, total:, refunded:, codes:, at:)
+#   (private)
+#   json(data, code = 200)

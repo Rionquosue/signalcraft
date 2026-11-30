@@ -80,3 +80,22 @@ module Settings
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Settings::PluginsController
+# ============================================================================
+#
+# Settings::PluginsController (this file)
+#   PENDING_STATES
+#   index
+#   edit
+#   update
+#   enable
+#   disable                   Stops new claims; publications already sending are reconciled (04).
+#   (private)
+#   set_workspace
+#   set_plugin
+#   plugin_name
+#   toggle!(enabled)
+#   settings_params

@@ -13,3 +13,11 @@ class HealthControllerTest < ActionDispatch::IntegrationTest
     assert_equal "ready", response.body
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: HealthControllerTest
+# ============================================================================
+#
+# HealthControllerTest (this file)
+#   test "live and ready respond without authentication"

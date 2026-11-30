@@ -135,3 +135,22 @@ class AccountsControllerTest < ActionDispatch::IntegrationTest
     assert_match(/isn't set up/, flash[:alert])
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: AccountsControllerTest
+# ============================================================================
+#
+# AccountsControllerTest (this file)
+#   SP
+#   strategy!(name)
+#   connect(**extra)
+#   state_from_redirect
+#   test "OAuth with PKCE connects a new account; the state is single-use and session-bound"
+#   test "a state from another session or after 10 minutes is refused"
+#   test "reconnecting must sign in as the same provider account"
+#   test "app-password addons use a credential form"
+#   test "disconnecting deletes the stored sign-in and asks the provider to revoke it"
+#   test "the Accounts page lists accounts and enabled providers; viewers cannot connect"
+#   test "providers that are not enabled in the workspace cannot be connected"
+#   test "app-password addons get a registration for the default or named server"

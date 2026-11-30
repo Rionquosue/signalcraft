@@ -36,3 +36,12 @@ if blocks.empty? && !log.match?(/^\d+ runs, /)
   excerpt = lines.first(40).join if excerpt.empty?
   puts "::error title=Test run did not complete::#{escape.(excerpt)}"
 end
+
+#
+# ============================================================================
+# GLOSSARY: ci-annotate-failures
+# ============================================================================
+#
+# ci-annotate-failures (this file)
+#   (no methods)              Turns Minitest failures in a saved test log into GitHub Actions error annotations,
+#                             so failures are readable through the checks API without downloading logs.

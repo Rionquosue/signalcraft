@@ -13,3 +13,12 @@ module SignalcraftTelegramBot
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: SignalcraftTelegramBot::Addon
+# ============================================================================
+#
+# SignalcraftTelegramBot::Addon (this file)
+#   pull_mode?                A bot on long polling elsewhere can collect deliveries instead (10, Modes).
+#   delivery_options(settings)

@@ -99,3 +99,20 @@ class ItchIoAddonTest < ActionDispatch::IntegrationTest
     assert_raises(price::Unparseable) { price.minor("", "USD") }
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: ItchIoAddonTest
+# ============================================================================
+#
+# ItchIoAddonTest (this file)
+#   connect!(key: FakeItch::KEY)
+#   import!(store)
+#   purchase(id, price, at:, currency:, quantity:)
+#   test "connects with a key, warning when it is unscoped"
+#   test "imports products and orders with parsed prices, estimated fees and no buyer data"
+#   test "re-importing never duplicates; later imports read from an hour before the newest purchase"
+#   test "an unreadable price is skipped and reported, never imported as zero"
+#   test "a rejected key asks for reconnection"
+#   test "links to a connected store's product pages are tracked and tied to the product"
+#   test "price parsing handles separators and zero-decimal currencies"

@@ -353,3 +353,37 @@ module SignalCraft
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: SignalCraft::Settings
+# ============================================================================
+#
+# SignalCraft::Settings (this file)
+#   CONFIG_FILE
+#   MAX_CONFIG_BYTES
+#   MAX_SECRET_BYTES
+#   SSL_MODES
+#   PASSWORD_ALGORITHMS
+#   Definition (key, type, default, required, secret, options)
+#   self.define(key, type, default:, required:, secret:, **options)
+#   self.definitions
+#   values (readers)
+#   self.load(config_dir:, env: ENV)
+#   initialize(config_dir:, env:)
+#   validate!
+#   [](key)
+#   respond_to_missing?(name, include_private = false)
+#   method_missing(name, *args)
+#   to_h(redacted: true)      Values safe to log or show to an owner: secrets are replaced.
+#   tracked_links_possible?
+#   (private)
+#   read_config_file
+#   resolve(definition, file_values)
+#   resolve_secret(definition, file_values)
+#   coerce(definition, raw, source)
+#   coerce_url(key, value, opts, source)
+#   coerce_budget_map(key, raw, source)
+#   check_min_length(key, value, opts)
+#   hint_for(definition)
+#   blank?(value)

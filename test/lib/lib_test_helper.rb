@@ -19,3 +19,12 @@ module LibTestHelper
     path
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: LibTestHelper
+# ============================================================================
+#
+# LibTestHelper (this file)
+#   with_tmpdir
+#   write(path, content)

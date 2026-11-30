@@ -64,3 +64,14 @@ class PluginRegistrySyncTest < ActiveSupport::TestCase
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: PluginRegistrySyncTest
+# ============================================================================
+#
+# PluginRegistrySyncTest (this file)
+#   manifest(id, entrypoint)
+#   with_plugins(definitions)
+#   test "records loaded, failed and missing addons"
+#   test "invalid manifests are logged, not recorded"

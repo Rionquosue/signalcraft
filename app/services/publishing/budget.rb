@@ -74,3 +74,20 @@ module Publishing
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Publishing::Budget
+# ============================================================================
+#
+# Publishing::Budget (this file)
+#   paid?(addon)
+#   limit_micros(plugin_id)
+#   period_start(now)
+#   reserve!(attempt, estimate_micros, now:)  True when reserved; false when the budget is missing or would be
+#                             exceeded.
+#   commit!(attempt, actual_micros, now:)  The provider was (or may have been) asked: the reservation is spent.
+#   release!(attempt, now: Time.current)  Nothing was sent: return the reservation.
+#   record_spend!(plugin_id, micros, now: Time.current)  Spending that needed no reservation, such as paid
+#                             metric reads.
+#   locked_usage(plugin_id, now)

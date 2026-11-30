@@ -90,3 +90,24 @@ module ApplicationHelper
     ""
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: ApplicationHelper
+# ============================================================================
+#
+# ApplicationHelper (this file)
+#   ATTENTION_LABELS          Visible labels from design specifications/05, Status language.
+#   BLOCKED_LABELS
+#   STATE_TONES
+#   MODE_LABELS
+#   target_state_label(target, now: Time.current)
+#   state_badge(target)
+#   mode_label(target)
+#   mode_options              [label, mode] pairs for the composer's mode select.
+#   display_time(time, zone)  "23 Oct, 09:00" with the year added when it is not the current one.
+#   time_with_offset(time, zone)  Tooltip text with the UTC offset (05, Scheduling and timezone interaction).
+#   offset_label(seconds)
+#   platform_name(account)
+#   cost_note(addon, target)  The estimated price of this publication, and the higher price with a link where
+#                             the addon states one (05, Composer; 02-4, Cost).

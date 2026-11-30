@@ -27,3 +27,17 @@ class WebhookEndpoint < ApplicationRecord
 
   def self.url_for(plugin_id, token) = "#{SignalCraft.settings.public_base_url.to_s.chomp('/')}/integrations/#{plugin_id}/webhooks/#{token}"
 end
+
+#
+# ============================================================================
+# GLOSSARY: WebhookEndpoint
+# ============================================================================
+#
+# WebhookEndpoint (this file)
+#   Associations              belongs_to :plugin, belongs_to :store_account, belongs_to :social_account,
+#                             has_many :webhook_events
+#   state (string_enum)
+#   usable (scope)
+#   self.issue!(plugin_id:, store_account:, social_account:)  Returns [endpoint, token, secret]; the token and
+#                             secret are shown once.
+#   self.url_for(plugin_id, token)

@@ -54,3 +54,11 @@ unless File.exist?(config_path)
 end
 
 puts "Development configuration ready in #{config_dir}"
+
+#
+# ============================================================================
+# GLOSSARY: dev-config
+# ============================================================================
+#
+# dev-config (this file)
+#   (no methods)              Creates config/signalcraft.yml and throwaway secrets for local development and CI.

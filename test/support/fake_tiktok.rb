@@ -72,3 +72,21 @@ class FakeTiktok
 
   def error(code, status) = [status, { "content-type" => "application/json" }, [JSON.generate("error" => { "code" => code, "message" => code })]]
 end
+
+#
+# ============================================================================
+# GLOSSARY: FakeTiktok
+# ============================================================================
+#
+# FakeTiktok (this file)
+#   OPEN_ID
+#   inits, chunks, calls (readers)
+#   privacy_options, comment_disabled, expire_next_upload, status_polls (accessors)
+#   initialize
+#   origin
+#   stop
+#   uploaded
+#   call(env)
+#   (private)
+#   ok(data)
+#   error(code, status)

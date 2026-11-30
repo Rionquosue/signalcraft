@@ -10,6 +10,7 @@ module Scheduling
   # - a time that happens twice (clocks fall back) needs an explicit UTC
   #   offset, which picks one of the two instants.
   module WallClock
+    # A local time skipped by a clocks-forward change, with the next valid time.
     class Nonexistent < StandardError
       attr_reader :next_valid_local
 
@@ -20,6 +21,7 @@ module Scheduling
       end
     end
 
+    # A local time that happens twice (clocks move back), with both UTC offsets.
     class Ambiguous < StandardError
       # UTC offsets in seconds, earliest instant (first occurrence) first.
       attr_reader :offsets
@@ -86,3 +88,27 @@ module Scheduling
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Scheduling::WallClock
+# ============================================================================
+#
+# Scheduling::WallClock (this file)
+#   tzinfo(name)
+#   local(year, month, day, hour, minute, second)  Floating wall-clock value (a UTC-flagged Time holding local
+#                             fields), the same representation as the scheduled_local_at column.
+#   offsets_for(zone, local)  The UTC offsets (seconds) at which `local` exists in `zone`, earliest instant
+#                             first.
+#   resolve(zone, local, utc_offset: nil)  UTC instant for a manual time.
+#   first_occurrence(zone, local)  The UTC instant of the first occurrence of a wall time, or nil if it does not
+#                             exist.
+#   next_valid(zone, local)   First wall time after a skipped one that exists (the end of the gap).
+#
+# Scheduling::WallClock::Nonexistent
+#   next_valid_local (readers)
+#   initialize(local, next_valid_local)
+#
+# Scheduling::WallClock::Ambiguous
+#   offsets (readers)         UTC offsets in seconds, earliest instant (first occurrence) first.
+#   initialize(local, offsets)

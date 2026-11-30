@@ -137,3 +137,33 @@ class ChannelQueue < ApplicationRecord
     AuditEvent.record!(action: action, actor: by, workspace: workspace, subject: self, details: details)
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: ChannelQueue
+# ============================================================================
+#
+# ChannelQueue (this file)
+#   Associations              belongs_to :workspace, belongs_to :social_account, belongs_to :pauser, has_many
+#                             :queue_slots, has_many :queue_entries
+#   self.for_account!(account)  The account's queue, created on first use in the workspace's time zone.
+#   allocator(now: Time.current)
+#   next_occurrences(count: 10, after: Time.current)  Next slot occurrences, for the slot editor preview and
+#                             column headers.
+#   waiting_entries(now: Time.current)  Entries waiting for (or holding) a future slot, in rank order.
+#   enqueue!(target, now: Time.current)  Adds a target at the end of the queue and gives it the next free slot.
+#   dequeue!(target, now: Time.current)  Removes a target from the queue; later entries move up.
+#   reorder!(order, expected_version:, by:, now:)  `order` lists the waiting entries' ids in their new order.
+#   order_after_move(entry_id, direction, now: Time.current)  The order that results from moving one waiting
+#                             entry up or down.
+#   replace_slots!(slots, timezone:, by:, expected_version:, now:)  Replaces the recurring slots (`slots`:
+#                             [[iso_weekday, "HH:MM"], ...]) and time zone, then moves waiting entries onto the
+#                             new occurrences.
+#   pause!(by:)
+#   resume!(by: nil, now: Time.current)  Resuming applies the missed-schedule rule to everything that fell due
+#                             while paused: queue items move to their next slots, fixed-time items need a
+#                             decision (design specifications/02, Lateness and missed schedules).
+#   ResumePreview (moves, missed)  What resuming now would do, without changing anything.
+#   resume_preview(now:, grace:)
+#   (private)
+#   audit!(action, by, details = nil)

@@ -56,3 +56,15 @@ class HistoryCalendarDraftsTest < ActionDispatch::IntegrationTest
     assert_select "a", text: "Continue editing"
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: HistoryCalendarDraftsTest
+# ============================================================================
+#
+# HistoryCalendarDraftsTest (this file)
+#   published!(body, at:, url:)
+#   test "history lists outcomes with attempts and links to the service"
+#   test "history never links to non-web URLs"
+#   test "the calendar shows a week of scheduled and published targets in the display timezone"
+#   test "drafts list posts with targets that are not scheduled"

@@ -24,3 +24,12 @@ class AccountsController < ApplicationController
                 notice: "#{account.display_name} was disconnected. Its saved sign-in was deleted."
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: AccountsController
+# ============================================================================
+#
+# AccountsController (this file)
+#   index
+#   disconnect

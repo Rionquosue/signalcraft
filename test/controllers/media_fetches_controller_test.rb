@@ -61,3 +61,16 @@ class MediaFetchesControllerTest < ActionDispatch::IntegrationTest
     assert_equal 1, SignedMediaUrl.cleanup!(now: 8.days.from_now)
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: MediaFetchesControllerTest
+# ============================================================================
+#
+# MediaFetchesControllerTest (this file)
+#   with_public_origin(url, &block)
+#   token_of(url)
+#   test "a signed URL serves exactly one validated asset without a session, until it expires"
+#   test "revoked or unknown tokens are not served"
+#   test "no URLs without a public media origin, and fetch-only providers are blocked then"
+#   test "expired URLs are cleaned up a week later"

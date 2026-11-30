@@ -258,3 +258,55 @@ module SignalcraftX
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: SignalcraftX::Addon
+# ============================================================================
+#
+# SignalcraftX::Addon (this file)
+#   SP
+#   API_HOST
+#   SCOPES
+#   POST_COST_MICROS          Price per post from the summary reviewed (02-4, Cost); verify in the console.
+#   POST_WITH_LINK_COST_MICROS
+#   IMAGE_TYPES
+#   MAX_IMAGE_BYTES
+#   MAX_IMAGES
+#   CHUNK_BYTES
+#   SEGMENTS_PER_CALL         Progress is checkpointed (returned as pending) after this many segments.
+#   MEDIA_LIFETIME            Uploaded media must be attached within a day.
+#   chunk_bytes, segments_per_call (writers)  Overridable for tests of chunked uploads.
+#   self.chunk_bytes
+#   self.segments_per_call
+#   authorization_request(context:, callback_url:, state:, pkce_challenge:)
+#   exchange_authorization(context:, callback_payload:, callback_url:, pkce_verifier:)
+#   refresh_credentials(context:)  Refresh tokens rotate; a rejected one cannot be retried (04).
+#   account_identity(context:, credentials:)
+#   revoke_credentials(context:)
+#   estimate_cost(context:, target:)
+#   validate(context:, target:)
+#   media_variant(context:, media:)  Images over 5 MB or of another type become a JPEG; video is sent as is.
+#   prepare_media(context:, media:, checkpoint:)  Images use the simple upload; video uses chunked upload
+#                             streamed from the host, resumed from the checkpoint, then polled while X processes
+#                             it.
+#   publish(context:, target:, media_handles:, idempotency_key:, checkpoint:)
+#   reconcile(context:, receipt:)  Recent posts compared by text, with links (shortened by X) ignored (02-4,
+#                             Lost response).
+#   READ_COST_MICROS          Paid reads (02-4, Metrics): public metrics for every post, link clicks
+#                             (non-public, user context) only for posts from the last 30 days.
+#   PUBLIC
+#   fetch_metrics(context:, published_posts:)
+#   (private)
+#   api_host(context)
+#   authorize_origin(context)  Tests point the registration at a local server; the real one signs in on x.com.
+#   client(context)
+#   basic(client)
+#   token(context, **form)
+#   append_segments(api, media, state)  Appends up to segments_per_call segments from where the checkpoint left
+#                             off.
+#   pending(state, info)
+#   ready(context, id, alt_text)
+#   published(context, id, receipt, as:)
+#   comparable(text)
+#   within(width, height, side)

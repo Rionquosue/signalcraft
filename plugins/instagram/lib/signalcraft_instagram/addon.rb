@@ -239,3 +239,46 @@ module SignalcraftInstagram
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: SignalcraftInstagram::Addon
+# ============================================================================
+#
+# SignalcraftInstagram::Addon (this file)
+#   SP
+#   GRAPH
+#   VERSION
+#   SCOPES
+#   MAX_CAROUSEL
+#   MAX_IMAGE_SIDE
+#   CAPTION_LIMIT
+#   POLL
+#   SIGNED_URL_LIFETIME
+#   authorization_request(context:, callback_url:, state:, pkce_challenge:)
+#   exchange_authorization(context:, callback_payload:, callback_url:, pkce_verifier:)  Exchanges the code for a
+#                             short-lived token, then for a 60-day token.
+#   refresh_credentials(context:)
+#   account_identity(context:, credentials:)
+#   validate(context:, target:)
+#   media_variant(context:, media:)  Images must be JPEG; videos are sent as H.264 MP4 (02-1, Media).
+#   prepare_media(context:, media:, checkpoint:)  Nothing to upload: Instagram fetches each file from a signed
+#                             URL when its container is created.
+#   publish(context:, target:, media_handles:, idempotency_key:, checkpoint:)
+#   reconcile(context:, receipt:)  Polls the container; publishes it once finished.
+#   INSIGHTS                  Media insights (02-1, Metrics); watch times arrive in milliseconds.
+#   REELS
+#   fetch_metrics(context:, published_posts:)
+#   (private)
+#   origin(context, default)
+#   graph(context)
+#   client(context)
+#   user_id(context)
+#   credential_set(context, data)
+#   enforce_publishing_limit(context)  100 API-published posts per rolling 24 hours (02-1, Limit).
+#   create_containers(context, caption, handles)  One container for a single file; children plus a carousel
+#                             container for several.
+#   single_type(kind, media_kind)
+#   media_fields(context, handle, media_type)
+#   published_result(context, media_id, receipt)
+#   within(width, height, side)

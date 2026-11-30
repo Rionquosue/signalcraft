@@ -9,3 +9,11 @@ class ReconcileAttemptJob < ApplicationJob
     Publishing::Reconciler.new(attempt, fencing_token).run if attempt
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: ReconcileAttemptJob
+# ============================================================================
+#
+# ReconcileAttemptJob (this file)
+#   perform(attempt_id, fencing_token)

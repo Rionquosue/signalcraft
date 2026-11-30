@@ -9,3 +9,11 @@ class MetricsPollingJob < ApplicationJob
     Metrics::Poller.new.run
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: MetricsPollingJob
+# ============================================================================
+#
+# MetricsPollingJob (this file)
+#   perform

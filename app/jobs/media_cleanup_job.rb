@@ -12,3 +12,11 @@ class MediaCleanupJob < ApplicationJob
     VisitorDigestSecret.cleanup!
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: MediaCleanupJob
+# ============================================================================
+#
+# MediaCleanupJob (this file)
+#   perform

@@ -7,3 +7,11 @@ class CredentialRefreshLease < ApplicationRecord
 
   belongs_to :social_account
 end
+
+#
+# ============================================================================
+# GLOSSARY: CredentialRefreshLease
+# ============================================================================
+#
+# CredentialRefreshLease (this file)
+#   Associations              belongs_to :social_account

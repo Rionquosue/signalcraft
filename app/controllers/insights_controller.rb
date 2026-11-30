@@ -64,3 +64,16 @@ class InsightsController < ApplicationController
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: InsightsController
+# ============================================================================
+#
+# InsightsController (this file)
+#   PERIODS
+#   show
+#   create_cost               A manual monthly cost (09, Costs per source); owners only.
+#   (private)
+#   latest_metrics(ids)       target id => { metric_key => [value, provider_name] } from each target's newest
+#                             snapshot per metric.

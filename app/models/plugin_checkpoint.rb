@@ -22,3 +22,15 @@ class PluginCheckpoint < ApplicationRecord
     errors.add(:data, "is larger than 64 KiB") if data.to_s.bytesize > MAX_PLAINTEXT_BYTES
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: PluginCheckpoint
+# ============================================================================
+#
+# PluginCheckpoint (this file)
+#   Associations              belongs_to :plugin, belongs_to :publish_attempt
+#   MAX_PLAINTEXT_BYTES
+#   payload
+#   (private)
+#   data_within_limit

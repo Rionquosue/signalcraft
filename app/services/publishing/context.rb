@@ -66,3 +66,25 @@ module Publishing
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Publishing::Context
+# ============================================================================
+#
+# Publishing::Context (this file)
+#   attempt, social_account, checkpoints, settings (readers)
+#   initialize(attempt)
+#   credentials               Decrypted only here, inside the addon call that needs them.
+#   media_input(asset_id)     Validated media of this account's workspace (04, Context services).
+#   media_signed_url(asset_id, expires_in: nil)  A temporary public URL a provider can fetch the asset from (04,
+#                             Context services).
+#   http                      The host HTTP client: deadlines, TLS verification and blocked private destinations
+#                             (04, Context services).
+#
+# Publishing::Context::Checkpoints
+#   initialize(attempt)
+#   load                      This attempt's checkpoint, or else the one left by the previous attempt of the
+#                             same intent when that attempt sent nothing, so a retried resumable upload
+#                             continues instead of starting over.
+#   save!(data, schema_version: 1)

@@ -117,3 +117,29 @@ class Composer
     e.message
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Composer
+# ============================================================================
+#
+# Composer (this file)
+#   Row (target, mode, local_at, timezone, utc_offset, error, offsets, next_valid)
+#   ready?
+#   local_value
+#   post, rows (readers)
+#   initialize(post, params = {}, now: Time.current)  `params`: { target_id => { mode:, local_at:
+#                             "YYYY-MM-DDTHH:MM", timezone:, utc_offset: } }
+#   check!
+#   actionable_rows           Rows the footer action applies to; published or in-flight targets are shown but
+#                             never rescheduled from here.
+#   ready_rows
+#   all_ready?
+#   now_rows
+#   schedule!(by:, only_ready: false)  Schedules every row, or only the ready ones; the rest stay draft.
+#   save_choices!(by:)        "Save draft": keeps the chosen mode and time on draft targets without scheduling
+#                             them.
+#   self.parse_local(value)
+#   (private)
+#   build_row(target, values)
+#   problem_for(row)

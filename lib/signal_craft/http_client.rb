@@ -258,3 +258,35 @@ module SignalCraft
     def monotonic = Process.clock_gettime(Process::CLOCK_MONOTONIC)
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: SignalCraft::HttpClient
+# ============================================================================
+#
+# SignalCraft::HttpClient (this file)
+#   Response (status, headers, body, url)
+#   success?
+#   json
+#   REDIRECTS
+#   self.for_addons           The client every addon context gets, with the operator's allowlist.
+#   BLOCKED_RANGES            Ranges never reachable from addons unless the host is allowlisted.
+#   initialize
+#   request                   Performs a request, following redirects.
+#   plain_http_allowed?(host)  Plain HTTP is allowed only for allowlisted private hosts.
+#   checked_address(uri)      The address to connect to for `uri`, after the destination checks.
+#   (private)
+#   perform(method, uri, headers, body, max_body_bytes, deadline, &block)
+#   read(response, max_body_bytes, deadline)
+#   remaining(deadline)
+#   ip_literal?(host)
+#   monotonic
+#
+# SignalCraft::HttpClient::Multipart
+#   content_type, length (readers)
+#   initialize(fields: {}, file: nil)
+#   rewind
+#   read(length = nil, outbuf = nil)
+#   (private)
+#   next_part
+#   safe(value)

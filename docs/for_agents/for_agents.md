@@ -55,7 +55,7 @@ End every task with:
 - **Settings** are declared in `lib/signal_craft/settings.rb` and listed in `../variables.md`. Secrets are read only from files (`*_file` settings or `*_FILE` environment variables), never from plain environment variables or the YAML.
 - **Addons** live in `plugins/<id>/` (manifest `signalcraft_plugin.yml`, gemspec, `lib/`), follow the contract in design specifications/04, return `SignalCraft::SocialPublisher` types, raise its normalized errors, and make HTTP calls only through `SignalCraft::HttpClient.for_addons` (the `context.http` they are given).
 - **Publishing never sends twice.** Anything that may have reached a provider is reconciled, not retried (04, Normalized errors and retry policy).
-- **Glossary blocks.** New code files end with a `GLOSSARY` comment block listing their classes, methods and constants. Existing files predate this rule: add or update their blocks only when instructed.
+- **Glossary blocks.** Every code file in `app/`, `lib/`, `plugins/*/lib/`, `test/`, `bin/` and `deploy/` ends with a `GLOSSARY` comment block listing its classes, methods and constants, with the first sentence of each member's comment. New files get one; update existing blocks only when instructed.
 - **Variables.** `../variables.md` lists every setting, environment variable, secret file and recurring job. Update it in the same commit as the change.
 - One purpose per method and per file; reuse existing classes (check `../classes.md`) and existing names (check `../variables.md`).
 - Follow `script_structure.md` and the rules in `../filestructure.md`.

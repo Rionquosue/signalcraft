@@ -17,3 +17,14 @@ class RemoteMediaHandle < ApplicationRecord
 
   def data = handle && JSON.parse(handle)
 end
+
+#
+# ============================================================================
+# GLOSSARY: RemoteMediaHandle
+# ============================================================================
+#
+# RemoteMediaHandle (this file)
+#   Associations              belongs_to :social_account, belongs_to :media_asset
+#   state (string_enum)
+#   usable?(now: Time.current, margin: 5.minutes)  Ready and not expiring within `margin`.
+#   data

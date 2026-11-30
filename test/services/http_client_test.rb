@@ -79,3 +79,22 @@ class HttpClientTest < ActiveSupport::TestCase
     assert_raises(SignalCraft::HttpClient::Timeout) { @client.get(url("/slow")) }
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: HttpClientTest
+# ============================================================================
+#
+# HttpClientTest (this file)
+#   url(path, host: "local.test")
+#   test "reaches an allowlisted private host and follows redirects"
+#   test "drops credentials when a redirect changes host"
+#   test "a 303 after POST becomes a GET"
+#   test "blocks private, loopback, link-local and metadata destinations"
+#   test "redirects are checked like the first request"
+#   test "requires HTTPS except for allowlisted hosts, and no credentials in URLs"
+#   test "bounds response size and time"
+#
+# HttpClientTest::FakeResolver
+#   initialize(map)
+#   getaddresses(host)

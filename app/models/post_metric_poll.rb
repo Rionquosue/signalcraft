@@ -5,3 +5,12 @@ class PostMetricPoll < ApplicationRecord
 
   string_enum :outcome, %w[ok unavailable error], prefix: true
 end
+
+#
+# ============================================================================
+# GLOSSARY: PostMetricPoll
+# ============================================================================
+#
+# PostMetricPoll (this file)
+#   Associations              belongs_to :post_target
+#   outcome (string_enum)

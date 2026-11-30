@@ -34,3 +34,11 @@ if [ "$1" = "migrate" ]; then
 fi
 
 exec "$@"
+
+#
+# ============================================================================
+# GLOSSARY: docker-entrypoint
+# ============================================================================
+#
+# docker-entrypoint (this file)
+#   (no methods)              Container entrypoint (design specifications/02, Image and process model).

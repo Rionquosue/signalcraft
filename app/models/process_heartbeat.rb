@@ -13,3 +13,13 @@ class ProcessHeartbeat < ApplicationRecord
 
   PROCESS_STARTED_AT = Time.current
 end
+
+#
+# ============================================================================
+# GLOSSARY: ProcessHeartbeat
+# ============================================================================
+#
+# ProcessHeartbeat (this file)
+#   role (string_enum)
+#   self.beat!(role:, process_key:)
+#   PROCESS_STARTED_AT

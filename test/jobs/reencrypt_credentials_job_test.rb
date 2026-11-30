@@ -16,3 +16,11 @@ class ReencryptCredentialsJobTest < ActiveSupport::TestCase
     refute_equal before, account.read_attribute_before_type_cast(:credentials), "fresh ciphertext"
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: ReencryptCredentialsJobTest
+# ============================================================================
+#
+# ReencryptCredentialsJobTest (this file)
+#   test "covers every encrypted model and leaves values readable"

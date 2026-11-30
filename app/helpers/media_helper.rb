@@ -22,3 +22,12 @@ module MediaHelper
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: MediaHelper
+# ============================================================================
+#
+# MediaHelper (this file)
+#   REJECTIONS
+#   media_status(asset)

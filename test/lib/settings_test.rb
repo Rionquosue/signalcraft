@@ -169,3 +169,23 @@ class SettingsTest < Minitest::Test
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: SettingsTest
+# ============================================================================
+#
+# SettingsTest (this file)
+#   secret_files(dir)
+#   minimal_env(dir)
+#   test_loads_minimal_configuration_with_defaults
+#   test_yaml_file_is_read_and_environment_wins
+#   test_secret_file_paths_in_yaml_are_relative_to_config_dir
+#   test_reports_every_missing_required_setting_at_once
+#   test_rejects_inline_secrets
+#   test_rejects_missing_secret_file
+#   test_validates_types_ranges_and_urls
+#   test_rejects_short_secrets
+#   test_unknown_yaml_keys_and_invalid_yaml_are_errors
+#   test_provider_budgets_in_micro_dollars
+#   test_redacted_hash_hides_secrets

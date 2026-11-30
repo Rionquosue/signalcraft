@@ -45,3 +45,16 @@ module Media
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Media::Probe
+# ============================================================================
+#
+# Media::Probe (this file)
+#   KEYS
+#   CONTAINERS                Detected container => [video types, audio types]; the first is the default.
+#   IMAGES
+#   Description (content_type, media_kind, metadata)
+#   describe(raw, declared_type: nil)  Returns a Description, or nil when the result is not something the
+#                             application accepts (the asset is then rejected).

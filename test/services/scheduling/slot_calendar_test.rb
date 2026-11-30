@@ -53,3 +53,19 @@ class SlotCalendarTest < ActiveSupport::TestCase
     assert_empty times("America/Toronto", [], Time.utc(2026, 1, 1), 3)
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: SlotCalendarTest
+# ============================================================================
+#
+# SlotCalendarTest (this file)
+#   Slot (iso_weekday, local_time)
+#   slot(weekday, hhmm)
+#   times(zone, slots, after, count)
+#   test "occurrences follow weekdays and local times in order"
+#   test "occurrences are strictly after the given instant"
+#   test "a slot in the spring-forward gap is skipped that day"
+#   test "a slot in the repeated hour runs once, at its first occurrence"
+#   test "zones east of UTC use their own local day"
+#   test "no slots means no occurrences"

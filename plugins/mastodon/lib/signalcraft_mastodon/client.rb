@@ -88,3 +88,21 @@ module SignalcraftMastodon
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: SignalcraftMastodon::Client
+# ============================================================================
+#
+# SignalcraftMastodon::Client (this file)
+#   SP
+#   self.origin(host_or_url)
+#   initialize(http, instance, token: nil)
+#   get(path, params = {})
+#   put(path, json:)
+#   upload(path, multipart:)  Multipart upload (POST /api/v2/media); returns [status, data].
+#   post(path, json:, form:, headers:, creates:)  `creates:` marks a request whose lost response leaves the
+#                             outcome unknown.
+#   (private)
+#   call(verb, path, sent:, json:, form:, multipart:, headers:, with_status:)
+#   error_for(response, data, sent)

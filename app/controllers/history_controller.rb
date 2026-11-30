@@ -22,3 +22,13 @@ class HistoryController < ApplicationController
     @targets = @targets.first(PER_PAGE)
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: HistoryController
+# ============================================================================
+#
+# HistoryController (this file)
+#   STATES
+#   PER_PAGE
+#   index

@@ -20,3 +20,13 @@ class MediaProbeTest < ActiveSupport::TestCase
     assert_equal({ "format" => "png_pipe" }, describe("format" => "png_pipe", "path" => "/tmp/x").metadata)
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: MediaProbeTest
+# ============================================================================
+#
+# MediaProbeTest (this file)
+#   describe(data, declared = nil)
+#   test "the detected container decides the type; the declared type only picks among allowed ones"
+#   test "unknown containers are not accepted and extra keys are not stored"

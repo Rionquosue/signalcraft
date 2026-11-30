@@ -26,3 +26,14 @@ class RelayMediaGrant < ApplicationRecord
     where("expires_at > ?", now).find_by(token_digest: digest(token))
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: RelayMediaGrant
+# ============================================================================
+#
+# RelayMediaGrant (this file)
+#   Associations              belongs_to :relay_delivery, belongs_to :media_asset
+#   LIFETIME
+#   self.issue!(delivery, asset, now: Time.current)
+#   self.find_live(token, now: Time.current)

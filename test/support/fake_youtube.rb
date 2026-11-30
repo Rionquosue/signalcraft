@@ -96,3 +96,24 @@ class FakeYoutube
     def each = raise(IOError, "connection lost by test")
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: FakeYoutube
+# ============================================================================
+#
+# FakeYoutube (this file)
+#   CHANNEL_ID
+#   sessions, videos, calls (readers)
+#   cut_after_chunks, quota_exceeded, drop_final_response (accessors)
+#   initialize
+#   origin
+#   stop
+#   call(env)
+#   (private)
+#   put(session, env, bytes)
+#   resume_incomplete(session)
+#   json(data, code = 200)
+#
+# FakeYoutube::Cut
+#   each
