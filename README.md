@@ -72,6 +72,13 @@ All sheets are in [`design specifications/`](design%20specifications/).
 3. Sheets 08 and 09 for data and Insights.
 4. Sheets 01, 03 and 10 for the services around the Rails app.
 
+## For AI agents and coding tools
+
+Read [`docs/for_agents/for_agents.md`](docs/for_agents/for_agents.md) before making changes. It links the
+code layout rules, the bug-check list, and the indexes of files
+([`docs/filestructure.md`](docs/filestructure.md)), settings and other variables
+([`docs/variables.md`](docs/variables.md)) and classes ([`docs/classes.md`](docs/classes.md)).
+
 ## Application code
 
 The `dev` branch holds the core Rails application as it is being built; see [DEVELOPMENT.md](DEVELOPMENT.md) for what exists, the directory layout (`/var/www/signalcraft`, with `plugins/` and `config/`), configuration and tests.
