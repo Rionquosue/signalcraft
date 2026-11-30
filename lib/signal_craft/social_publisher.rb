@@ -54,6 +54,33 @@ module SignalCraft
     AccountIdentity = Struct.new(:provider_account_id, :display_name, :handle, :profile_url, :account_type,
                                  keyword_init: true)
 
+    # --- Media (04, MediaInput and MediaResult) ----------------------------------
+
+    # One validated asset to prepare. `open(offset:)` streams its bytes from
+    # the host without a local file; `read(limit:)` returns them whole for
+    # small files and raises when the asset is larger than `limit`.
+    MediaInput = Struct.new(:asset_id, :content_type, :byte_size, :sha256, :media_kind, :width, :height,
+                            :duration_seconds, :protection_declared, :alt_text, :opener, keyword_init: true) do
+      def open(offset: 0) = opener.call(offset)
+
+      def read(limit:)
+        raise ValidationError, "This file is too large for the provider." if byte_size > limit
+
+        open.to_a.join.b
+      end
+    end
+
+    # `remote_handle` is the provider's JSON-compatible reference to the
+    # uploaded media. Pending results are polled again at next_poll_at with
+    # their checkpoint.
+    MediaResult = Struct.new(:status, :remote_handle, :expires_at, :checkpoint, :next_poll_at, keyword_init: true) do
+      def self.ready(remote_handle, expires_at: nil) = new(status: "ready", remote_handle: remote_handle, expires_at: expires_at)
+
+      def self.pending(checkpoint:, next_poll_at:) = new(status: "pending", checkpoint: checkpoint, next_poll_at: next_poll_at)
+
+      def ready? = status == "ready"
+    end
+
     # One field of a declarative credential form (app password, API key).
     # `type` is "string" or "secret"; secrets are never shown again.
     CredentialField = Struct.new(:key, :label, :type, :help, :required, keyword_init: true)
@@ -73,6 +100,12 @@ module SignalCraft
 
       def error_class
         self.class.name.split("::").last
+      end
+
+      # Media preparation happens before anything is sent.
+      def not_submitted!
+        @delivery_state = "not_submitted"
+        self
       end
     end
 

@@ -26,6 +26,15 @@ module SignalcraftMastodon
       call(:get, path + query, sent: false)
     end
 
+    def put(path, json:)
+      call(:put, path, json: json, sent: false)
+    end
+
+    # Multipart upload (POST /api/v2/media); returns [status, data].
+    def upload(path, multipart:)
+      call(:post, path, multipart: multipart, sent: false, with_status: true)
+    end
+
     # `creates:` marks a request whose lost response leaves the outcome unknown.
     def post(path, json: nil, form: nil, headers: {}, creates: false)
       call(:post, path, json: json, form: form, headers: headers, sent: creates)
@@ -33,15 +42,17 @@ module SignalcraftMastodon
 
     private
 
-    def call(verb, path, sent:, json: nil, form: nil, headers: {})
+    def call(verb, path, sent:, json: nil, form: nil, multipart: nil, headers: {}, with_status: false)
       headers = headers.merge("Authorization" => "Bearer #{@token}") if @token
-      response = @http.public_send(verb, "#{@base}#{path}", headers: headers, json: json, form: form)
+      options = { headers: headers, json: json, form: form }
+      options[:multipart] = multipart if multipart
+      response = @http.public_send(verb, "#{@base}#{path}", **options)
       data = begin
         response.body.to_s.empty? ? {} : JSON.parse(response.body)
       rescue JSON::ParserError
         {}
       end
-      return data if response.success?
+      return(with_status ? [response.status, data] : data) if response.success?
 
       raise error_for(response, data, sent)
     rescue Http::ConnectionFailed

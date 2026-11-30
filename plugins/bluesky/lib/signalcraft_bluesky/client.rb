@@ -33,11 +33,17 @@ module SignalcraftBluesky
       call(:post, "#{@base}/xrpc/#{method}", json: body, token: token, sent: creates)
     end
 
+    # Uploads raw bytes (com.atproto.repo.uploadBlob).
+    def upload(method, bytes, content_type:, token:)
+      call(:post, "#{@base}/xrpc/#{method}", body: bytes, content_type: content_type, token: token, sent: false)
+    end
+
     private
 
-    def call(verb, url, token:, sent:, json: nil)
+    def call(verb, url, token:, sent:, json: nil, body: nil, content_type: nil)
       headers = token ? { "Authorization" => "Bearer #{token}" } : {}
-      response = @http.public_send(verb, url, headers: headers, json: json)
+      headers["Content-Type"] = content_type if content_type
+      response = @http.public_send(verb, url, headers: headers, json: json, body: body)
       data = begin
         response.body.to_s.empty? ? {} : JSON.parse(response.body)
       rescue JSON::ParserError

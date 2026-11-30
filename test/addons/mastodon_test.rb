@@ -100,4 +100,61 @@ class MastodonAddonTest < ActionDispatch::IntegrationTest
     assert target.blocked_by_reauthorization_required?
     assert account.reload.reauthorization_required?
   end
+  def image!(bytes:, type: "image/png", width: 800, height: 600)
+    asset = original_asset(bytes)
+    asset.update!(state: "ready", content_type: type, media_kind: "image", ready_at: Time.current,
+                  metadata: { "width" => width, "height" => height })
+    asset
+  end
+
+  def publish_media!(account, assets, alt:)
+    target = new_target(account: account, body: "Pictures")
+    target.post.update!(body: "Pictures")
+    target.post.update_shared_media!(assets.map { |asset| { media_asset: asset, alt_text: alt } }, by: users(:bob))
+    target.reload.publish_now!(by: users(:bob))
+    4.times do
+      with_addon_http(@http) { perform_enqueued_jobs { Publishing::Dispatcher.new(owner: "test").run } }
+      break if target.reload.published? || target.blocked?
+
+      travel_to [target.retry_at, target.next_poll_at, Time.current].compact.max + 1.second
+    end
+    target
+  end
+
+  test "media is uploaded with its description; large files are polled until processed" do
+    account = connect!
+    small = image!(bytes: Random.bytes(1000))
+    large = image!(bytes: Random.bytes(9000))
+    target = publish_media!(account, [small, large], alt: "Two pictures")
+
+    assert target.published?, target.attributes.slice("state", "blocked_reason").inspect
+    assert_equal [stored_bytes(small), stored_bytes(large)], @server.media.values.map { |m| m[:bytes] }
+    assert_equal ["Two pictures"], @server.media.values.map { |m| m[:description] }.uniq
+    assert_equal @server.media.keys, @server.statuses.sole["media_ids"]
+    assert_includes @server.calls, ["GET", "/api/v1/media/#{@server.media.keys.last}"]
+    assert_equal 0, target.publish_attempts.where(state: "failed").count
+  end
+
+  test "a reused upload gets this post's alt text" do
+    account = connect!
+    picture = image!(bytes: Random.bytes(1000))
+    publish_media!(account, [picture], alt: "First")
+    publish_media!(account, [picture], alt: "Second")
+
+    assert_equal 1, @server.media.size, "the ready upload is reused"
+    assert_equal "Second", @server.media.values.sole[:description]
+  end
+
+  test "an image over the server's limit is sent as an adjusted copy" do
+    @server.image_size_limit = 500
+    account = connect!
+    picture = image!(bytes: Random.bytes(1000), width: 4000, height: 3000)
+    target = new_target(account: account, body: "Big")
+    target.post.update_shared_media!([{ media_asset: picture }], by: users(:bob))
+    target.reload.publish_now!(by: users(:bob))
+    with_addon_http(@http) { perform_enqueued_jobs { Publishing::Dispatcher.new(owner: "test").run } }
+
+    assert target.reload.retry_wait?
+    assert_equal({ "width" => 2560, "height" => 1920, "fit" => "contain", "jpeg_quality" => 85 }, ProcessingRequest.sole.parameters)
+  end
 end

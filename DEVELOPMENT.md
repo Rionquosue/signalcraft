@@ -27,10 +27,11 @@ This is the core Rails application described in `design specifications/02_Rails_
 | Accounts page; connecting through addons with host-owned OAuth state (single-use, session-bound, 10 minutes) and PKCE, or a declarative credential form for app passwords and API keys; reconnect must match the same provider account; disconnect deletes the stored sign-in (`Accounts::Connection`, `/integrations/{plugin_id}/…`) | Done, tested against a fake addon |
 | Credential refresh under the account lease with a version check, before expiry and after `AuthenticationExpired` (`Accounts::CredentialRefresh`); re-encryption after key rotation (`bin/rails signalcraft:reencrypt`) | Done, tested |
 | Host HTTP client for addons (`SignalCraft::HttpClient`): HTTPS, checked destinations without DNS rebinding, revalidated redirects, size and time limits; `outbound_private_hosts` allowlist | Done, tested |
-| Bluesky addon (`plugins/bluesky`, 02-5): app-password sign-in with session refresh and app-password fallback, text posts with link facets and grapheme limits, rate limits, reconciliation after a lost response | Done, tested end to end against a fake PDS; images, video, atproto OAuth and metrics not yet |
+| Bluesky addon (`plugins/bluesky`, 02-5): app-password sign-in with session refresh and app-password fallback, text posts with link facets and grapheme limits, rate limits, reconciliation after a lost response | Done, tested end to end against a fake PDS, including images; video, atproto OAuth and metrics not yet |
 | Settings → Plugins (owner-only): version, compatibility and load problems, affected accounts and pending publications, enable/disable with impact and audit, declarative addon settings with encrypted secrets | Done, tested |
-| Mastodon addon (`plugins/mastodon`, 02-6): one OAuth app per server registered on first connection, PKCE sign-in, per-server character limits, visibility and content-warning settings, idempotent statuses, reconciliation, revocation | Done, tested end to end against a fake server; media and metrics not yet |
-| Per-platform media overrides in the UI, media preparation for providers, signed provider fetches, media garbage collection, Insights, addons, History and Calendar pages | Not started |
+| Mastodon addon (`plugins/mastodon`, 02-6): one OAuth app per server registered on first connection, PKCE sign-in, per-server character limits, visibility and content-warning settings, idempotent statuses, reconciliation, revocation | Done, tested end to end against a fake server, including media; metrics not yet |
+| Media preparation before publishing (`Publishing::MediaPreparation`): addon-requested adjusted copies made with the FFmpeg service, protected images blocked instead of altered, provider uploads through `prepare_media` with encrypted, reused handles and pending polling; waiting is not counted as a retry | Done, tested with Bluesky images and Mastodon images (including 202 processing) |
+| Per-platform media overrides in the UI, signed provider fetches, media garbage collection, Insights, addons, History and Calendar pages | Not started |
 
 ### Media processing
 
@@ -49,7 +50,7 @@ Known limits: there is no overall deadline for a job that stays `processing`; an
 
 ### Known limits of the publishing path
 
-- Targets with media are blocked as `media_unavailable` until media preparation (`prepare_media`, variants, signed fetches) exists.
+- Addons that only fetch media by URL (Instagram, TikTok) need signed fetch URLs, which are not built yet.
 - Addons that register an app per server (Mastodon) need a registration hook before their first connection; other addons use the operator-configured registration.
 - An addon only publishes when its workspace has enabled it in Settings → Plugins.
 - Tracked links are not substituted into snapshots yet (sheet 09).

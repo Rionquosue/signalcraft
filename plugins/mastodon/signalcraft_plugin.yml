@@ -1,6 +1,5 @@
 # Mastodon addon (design specifications/02-6). One OAuth app per server,
-# registered on first connection. Text posts first; media arrives with the
-# host's media preparation.
+# registered on first connection. Text, images, video and audio.
 id: mastodon
 kind: social
 name: Mastodon
@@ -12,10 +11,10 @@ auth:
   scopes: [read:statuses, write:statuses, write:media, read:accounts]
 capabilities:
   text: true
-  images: false
-  video: false
-  audio: false
-  alt_text: false
+  images: true
+  video: true
+  audio: true
+  alt_text: true
   requires_media: false
   media_fetch_by_url: false
   remote_idempotency: true

@@ -23,9 +23,11 @@ module Publishing
 
     # Returns a symbol describing what happened, for logs and tests.
     def run
+      handles = prepare_media
+      return handles if handles.is_a?(Symbol)
       return :stale unless begin_submission!
 
-      record(call_addon)
+      record(call_addon(handles))
     rescue Results::Superseded => e
       Rails.logger.warn("[publishing] #{e.message}")
       :superseded
@@ -63,7 +65,30 @@ module Publishing
       end
     end
 
-    def call_addon
+    # Uploads or reuses the media before anything is sent (04). Returns the
+    # handles, or a symbol when the attempt ended here: waiting for a variant
+    # or a provider upload (not counted as a retry), or blocked.
+    def prepare_media
+      return [] if Array(attempt.snapshot["media"]).empty?
+
+      publisher = Addons.publisher_for(attempt.plugin)
+      return [] unless publisher # call_addon reports the missing addon
+
+      result = MediaPreparation.new(attempt, addon: publisher, context: Context.new(attempt), now: @now).run
+      case result.status
+      when :ready then result.handles
+      when :waiting
+        Results.media_wait!(attempt, token, retry_at: result.wait_until, now: @now)
+        :preparing_media
+      else
+        Results.blocked!(attempt, token, result.reason, error: SP::ValidationError.new(result.message), now: @now)
+        :blocked
+      end
+    rescue SP::Error => e
+      record_error(e)
+    end
+
+    def call_addon(media_handles = [])
       publisher = Addons.publisher_for(attempt.plugin)
       return SP::UnknownOutcome.new("The addon is no longer available") unless publisher
 
@@ -72,7 +97,7 @@ module Publishing
       end
 
       context = Context.new(attempt)
-      publisher.publish(context: context, target: Snapshot.to_dto(attempt.snapshot), media_handles: [],
+      publisher.publish(context: context, target: Snapshot.to_dto(attempt.snapshot), media_handles: media_handles,
                         idempotency_key: attempt.publish_intent.idempotency_key,
                         checkpoint: context.checkpoints.load)
     rescue StandardError => e

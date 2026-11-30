@@ -23,10 +23,6 @@ module Publishing
                                                                       plugin_id: plugin.plugin_id)
       return "validation_failed" if target.scheduling_problem
 
-      # Media preparation (prepare_media, provider variants and signed
-      # fetches) is not built yet, so posts with media cannot be sent.
-      return "media_unavailable" if target.effective_media.any?
-
       nil
     end
   end

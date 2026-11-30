@@ -13,6 +13,9 @@ module SignalcraftMastodon
     URL_LENGTH = 23
     URL = %r{https?://[^\s<>"']+}i
     DEFAULT_LIMIT = 500
+    MEDIA_POLL = 5
+    # Media not attached to a status is removed by the server after about a day.
+    MEDIA_LIFETIME = 20 * 3600
 
     # --- Connecting ----------------------------------------------------------------
 
@@ -71,15 +74,19 @@ module SignalcraftMastodon
     # Per-server limits (02-6, Publishing: GET /api/v2/instance).
     def capabilities(context:)
       configuration = client(context).get("/api/v2/instance").fetch("configuration", {})
+      media = configuration.fetch("media_attachments", {})
       { "max_characters" => configuration.dig("statuses", "max_characters") || DEFAULT_LIMIT,
-        "max_media_attachments" => configuration.dig("statuses", "max_media_attachments") || 4 }
+        "max_media_attachments" => configuration.dig("statuses", "max_media_attachments") || 4,
+        "image_size_limit" => media["image_size_limit"], "video_size_limit" => media["video_size_limit"],
+        "supported_mime_types" => media["supported_mime_types"] }.compact
     end
 
     def validate(context:, target:, limit: nil)
       limit ||= (context.social_account.capabilities || {})["max_characters"] || DEFAULT_LIMIT
       length = self.class.length(target.text.to_s)
       raise SP::ValidationError, "This server allows #{limit} characters per post; this one has #{length}." if length > limit
-      raise SP::ValidationError, "Media is not supported by this version of the Mastodon addon." if target.media.any?
+      max_media = (context.social_account.capabilities || {})["max_media_attachments"] || 4
+      raise SP::ValidationError, "This server allows #{max_media} media files per post." if target.media.size > max_media
 
       true
     end
@@ -89,11 +96,51 @@ module SignalcraftMastodon
       text.gsub(URL, "x" * URL_LENGTH).each_grapheme_cluster.count
     end
 
+    # An adjusted copy when a file is over this server's size limit or of a
+    # type it does not accept (02-6, Limits).
+    def media_variant(context:, media:)
+      limits = context.social_account.capabilities || {}
+      supported = Array(limits["supported_mime_types"])
+      accepted = supported.empty? || supported.include?(media.content_type)
+      case media.media_kind
+      when "image"
+        limit = limits["image_size_limit"]
+        return nil if accepted && (limit.nil? || media.byte_size <= limit)
+
+        width, height = within(media.width.to_i, media.height.to_i, 2560)
+        { operation: "resize", output_format: "jpg", variant_key: "mastodon-#{width}x#{height}-q85",
+          parameters: { "width" => width, "height" => height, "fit" => "contain", "jpeg_quality" => 85 } }
+      when "video"
+        limit = limits["video_size_limit"]
+        return nil if accepted && (limit.nil? || media.byte_size <= limit)
+
+        width, height = within(media.width.to_i, media.height.to_i, 1280).map { |side| side - (side % 2) }
+        { operation: "transcode", output_format: "mp4", variant_key: "mastodon-mp4-#{width}x#{height}",
+          parameters: { "width" => width, "height" => height, "fit" => "contain", "quality" => 28 } }
+      end
+    end
+
+    # Uploads the file with its description. Large files are processed
+    # asynchronously: 202, then polled until the server answers 200.
+    def prepare_media(context:, media:, checkpoint:)
+      return poll_media(context, checkpoint["id"]) if checkpoint && checkpoint["id"]
+
+      code, data = client(context).upload("/api/v2/media", multipart: {
+                                            fields: media.alt_text.to_s.empty? ? {} : { "description" => media.alt_text },
+                                            file: { name: "file", filename: "upload", content_type: media.content_type,
+                                                    size: media.byte_size, open: -> { media.open } }
+                                          })
+      return ready(data, media.alt_text) unless code == 202
+
+      SP::MediaResult.pending(checkpoint: { "id" => data.fetch("id").to_s }, next_poll_at: Time.now.utc + MEDIA_POLL)
+    end
+
     def publish(context:, target:, media_handles:, idempotency_key:, checkpoint:)
       validate(context: context, target: target)
       settings = context.settings
       body = { status: target.text.to_s, visibility: settings["visibility"].presence || "public" }
       body[:spoiler_text] = settings["content_warning"] if settings["content_warning"].present?
+      body[:media_ids] = media_handles.map { |item| describe(context, item) } if media_handles.any?
       receipt = SP::PublishReceipt.new(submission_started_at: Time.now.utc, idempotency_key: idempotency_key,
                                        checkpoint: { "text" => target.text.to_s })
       begin
@@ -125,6 +172,34 @@ module SignalcraftMastodon
     end
 
     private
+
+    def poll_media(context, id)
+      attachment = client(context).get("/api/v1/media/#{id}")
+      return ready(attachment, nil) if attachment["url"]
+
+      SP::MediaResult.pending(checkpoint: { "id" => id }, next_poll_at: Time.now.utc + MEDIA_POLL)
+    end
+
+    def ready(attachment, alt_text)
+      SP::MediaResult.ready({ "id" => attachment.fetch("id").to_s, "description" => attachment["description"] || alt_text },
+                            expires_at: Time.now.utc + MEDIA_LIFETIME)
+    end
+
+    # A reused upload keeps its description; update it when this post's alt text differs.
+    def describe(context, item)
+      id = item["handle"]["id"]
+      if item["alt_text"].to_s != item["handle"]["description"].to_s
+        client(context).put("/api/v1/media/#{id}", json: { description: item["alt_text"].to_s })
+      end
+      id
+    end
+
+    def within(width, height, side)
+      return [side, side] if width <= 0 || height <= 0
+
+      factor = [side.fdiv([width, height].max), 1.0].min
+      [[(width * factor).floor, 16].max, [(height * factor).floor, 16].max]
+    end
 
     def client(context)
       credentials = context.credentials

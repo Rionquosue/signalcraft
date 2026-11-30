@@ -12,6 +12,13 @@ module SignalcraftBluesky
     COLLECTION = "app.bsky.feed.post"
     # How far back reconciliation looks for a post whose response was lost.
     RECONCILE_WINDOW = 50
+    # Image limits (02-5, Images: up to 4, about 1 MB each, verified at implementation).
+    MAX_IMAGES = 4
+    MAX_IMAGE_BYTES = 1_000_000
+    MAX_IMAGE_SIDE = 2000
+    IMAGE_TYPES = %w[image/jpeg image/png image/webp].freeze
+    # Blobs not referenced by a record are garbage-collected after about an hour.
+    BLOB_LIFETIME = 45 * 60
 
     # --- Connecting ----------------------------------------------------------------
 
@@ -79,9 +86,34 @@ module SignalcraftBluesky
     def validate(context:, target:)
       problems = Text.problems(target.text.to_s)
       raise SP::ValidationError, problems.join(" ") if problems.any?
-      raise SP::ValidationError, "Media is not supported by this version of the Bluesky addon." if target.media.any?
+      raise SP::ValidationError, "Bluesky posts can have at most #{MAX_IMAGES} images." if target.media.size > MAX_IMAGES
 
       true
+    end
+
+    # An adjusted JPEG when an image is too large or of a type Bluesky does not
+    # take; videos are refused until video upload is supported.
+    def media_variant(context:, media:)
+      raise SP::ValidationError, "Videos can't be posted to Bluesky yet." unless media.media_kind == "image"
+
+      fits = IMAGE_TYPES.include?(media.content_type) && media.byte_size <= MAX_IMAGE_BYTES &&
+             [media.width.to_i, media.height.to_i].max <= MAX_IMAGE_SIDE
+      return nil if fits
+
+      width, height = scaled(media.width.to_i, media.height.to_i)
+      { operation: "resize", output_format: "jpg", variant_key: "bluesky-#{width}x#{height}-q80",
+        parameters: { "width" => width, "height" => height, "fit" => "contain", "jpeg_quality" => 80 } }
+    end
+
+    # Uploads the image as a blob; the blob reference is the handle.
+    def prepare_media(context:, media:, checkpoint:)
+      credentials = context.credentials
+      bytes = media.read(limit: MAX_IMAGE_BYTES)
+      blob = Client.new(context.http, credentials["pds"]).upload("com.atproto.repo.uploadBlob", bytes,
+                                                                  content_type: media.content_type,
+                                                                  token: credentials["access_jwt"])
+      SP::MediaResult.ready({ "blob" => blob.fetch("blob"), "width" => media.width, "height" => media.height },
+                            expires_at: Time.now.utc + BLOB_LIFETIME)
     end
 
     def publish(context:, target:, media_handles:, idempotency_key:, checkpoint:)
@@ -93,6 +125,9 @@ module SignalcraftBluesky
       record = { "$type" => COLLECTION, "text" => target.text.to_s, "createdAt" => created_at }
       facets = Text.link_facets(target.text.to_s)
       record["facets"] = facets if facets.any?
+      if media_handles.any?
+        record["embed"] = { "$type" => "app.bsky.embed.images", "images" => media_handles.map { |item| image(item) } }
+      end
 
       started = Time.now.utc
       receipt = SP::PublishReceipt.new(submission_started_at: started, idempotency_key: idempotency_key,
@@ -126,6 +161,21 @@ module SignalcraftBluesky
     end
 
     private
+
+    def image(item)
+      handle = item["handle"]
+      entry = { "image" => handle["blob"], "alt" => item["alt_text"].to_s }
+      entry["aspectRatio"] = { "width" => handle["width"], "height" => handle["height"] } if handle["width"].to_i.positive? && handle["height"].to_i.positive?
+      entry
+    end
+
+    # The largest size within the side limit with the same aspect ratio, never larger than the source.
+    def scaled(width, height)
+      return [MAX_IMAGE_SIDE, MAX_IMAGE_SIDE] if width <= 0 || height <= 0
+
+      factor = [MAX_IMAGE_SIDE.fdiv([width, height].max), 1.0].min
+      [[(width * factor).floor, 16].max, [(height * factor).floor, 16].max]
+    end
 
     def published(uri, credentials, receipt, as: SP::PublishResult)
       rkey = uri.to_s.split("/").last

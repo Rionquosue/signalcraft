@@ -12,11 +12,12 @@ class FakePds
   HANDLE = "tester.bsky.social"
   PASSWORD = "abcd-efgh-ijkl-mnop"
 
-  attr_reader :records, :calls
+  attr_reader :records, :calls, :blobs
   attr_accessor :expire_access, :reject_refresh, :drop_next_create, :rate_limit_next
 
   def initialize
     @records = []
+    @blobs = []
     @calls = []
     @generation = 0
     @server = Puma::Server.new(method(:call), nil, min_threads: 0, max_threads: 4, log_writer: Puma::LogWriter.null)
@@ -37,7 +38,8 @@ class FakePds
   def call(env)
     request = Rack::Request.new(env)
     method = request.path.delete_prefix("/xrpc/")
-    body = request.post? ? (JSON.parse(request.body.read.presence || "{}") rescue {}) : {}
+    raw = request.post? ? request.body.read : ""
+    body = env["CONTENT_TYPE"].to_s.include?("json") ? (JSON.parse(raw.presence || "{}") rescue {}) : {}
     auth = env["HTTP_AUTHORIZATION"].to_s.delete_prefix("Bearer ")
     @calls << [method, auth]
 
@@ -54,6 +56,12 @@ class FakePds
     when "com.atproto.server.deleteSession" then json({})
     when "app.bsky.actor.getProfile" then authed(auth) { json("did" => DID, "handle" => HANDLE, "displayName" => "Tester") }
     when "com.atproto.repo.createRecord" then authed(auth) { create(body) }
+    when "com.atproto.repo.uploadBlob"
+      authed(auth) do
+        @blobs << { bytes: raw.b, content_type: env["CONTENT_TYPE"] }
+        json("blob" => { "$type" => "blob", "ref" => { "$link" => "bafk#{@blobs.size}" },
+                         "mimeType" => env["CONTENT_TYPE"], "size" => raw.bytesize })
+      end
     when "com.atproto.repo.listRecords"
       authed(auth) { json("records" => @records.reverse.map { |r| { "uri" => r[:uri], "value" => r[:value] } }) }
     else error(404, "MethodNotImplemented", method)

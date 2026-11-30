@@ -44,13 +44,20 @@ module Publishing
     # Known not to be published: retry under the policy, or fail.
     def retry_or_fail!(attempt, token, error: nil, retry_at: nil, attempt_state: "failed", now: Time.current)
       finish_not_submitted!(attempt, attempt_state, error, now)
-      attempts = attempt.publish_intent.publish_attempts.count
+      attempts = attempt.publish_intent.publish_attempts.where.not(state: "abandoned").count
       if attempts > MAX_RETRIES
         failed!(attempt, token, now: now, update_attempt: false)
       else
         fenced!(attempt.post_target_id, token, now, state: "retry_wait",
                                                   retry_at: retry_at || now + backoff(attempts), next_poll_at: nil)
       end
+    end
+
+    # Media is still being prepared (a variant or a provider upload): look
+    # again at retry_at. Nothing was sent, and this is not a retry.
+    def media_wait!(attempt, token, retry_at:, now: Time.current)
+      attempt.update!(state: "abandoned", delivery_state: "not_submitted", finished_at: now)
+      fenced!(attempt.post_target_id, token, now, state: "retry_wait", retry_at: retry_at, next_poll_at: nil)
     end
 
     def failed!(attempt, token, error: nil, now: Time.current, update_attempt: true)

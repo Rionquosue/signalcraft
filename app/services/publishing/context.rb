@@ -36,6 +36,12 @@ module Publishing
       {}
     end
 
+    # Validated media of this account's workspace (04, Context services).
+    def media_input(asset_id)
+      asset = MediaAsset.find_by!(id: asset_id, workspace_id: social_account.workspace_id, state: "ready")
+      MediaPreparation.input(asset)
+    end
+
     # The host HTTP client: deadlines, TLS verification and blocked private
     # destinations (04, Context services).
     def http

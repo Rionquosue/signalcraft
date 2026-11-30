@@ -113,4 +113,74 @@ class BlueskyAddonTest < ActionDispatch::IntegrationTest
     assert target.blocked_by_validation_failed?
     assert_empty @pds.records
   end
+  def image!(bytes: Random.bytes(4000), width: 800, height: 600, type: "image/png")
+    asset = original_asset(bytes)
+    asset.update!(state: "ready", content_type: type, media_kind: "image", ready_at: Time.current,
+                  metadata: { "width" => width, "height" => height })
+    asset
+  end
+
+  def post_with_media!(account, assets, alt: "A diagram")
+    target = new_target(account: account, body: "With media")
+    target.post.update!(body: "With media")
+    target.post.update_shared_media!(assets.map { |asset| { media_asset: asset, alt_text: alt } }, by: users(:bob))
+    target.reload.publish_now!(by: users(:bob))
+    target
+  end
+
+  def dispatch! = with_pds { perform_enqueued_jobs { Publishing::Dispatcher.new(owner: "test").run } }
+
+  test "images are uploaded as blobs and embedded with alt text and aspect ratio" do
+    account = connect!
+    asset = image!
+    target = post_with_media!(account, [asset])
+    dispatch!
+
+    assert target.reload.published?, target.attributes.slice("state", "blocked_reason").inspect
+    assert_equal stored_bytes(asset), @pds.blobs.sole[:bytes]
+    embed = @pds.records.sole[:value]["embed"]
+    assert_equal "app.bsky.embed.images", embed["$type"]
+    assert_equal [{ "$link" => "bafk1" }, "A diagram", { "width" => 800, "height" => 600 }],
+                 embed["images"].sole.values_at("image", "alt", "aspectRatio").then { |img, alt, ratio| [img["ref"], alt, ratio] }
+    assert RemoteMediaHandle.find_by(media_asset: asset).usable?
+  end
+
+  test "a large image waits for an adjusted copy, which is what gets sent" do
+    account = connect!
+    original = image!(width: 4000, height: 3000)
+    target = post_with_media!(account, [original])
+    dispatch!
+
+    assert target.reload.retry_wait?, target.state
+    request = ProcessingRequest.sole
+    assert_equal ["resize", "jpg", { "width" => 2000, "height" => 1500, "fit" => "contain", "jpeg_quality" => 80 }],
+                 [request.operation, request.output_format, request.parameters]
+    assert_empty @pds.blobs
+
+    variant_bytes = Random.bytes(3000)
+    variant = MediaAsset.create!(workspace: original.workspace, kind: "variant", source_asset: original, variant_key: request.variant_key,
+                                 source_protection_declared: false, state: "uploading", byte_size: variant_bytes.bytesize)
+    MediaChunk.insert!({ media_asset_id: variant.id, seq: 0, data: variant_bytes })
+    variant.update!(state: "ready", sha256: Digest::SHA256.digest(variant_bytes), content_type: "image/jpeg", media_kind: "image",
+                    ready_at: Time.current)
+    request.update!(state: "completed", result_asset: variant, completed_at: Time.current)
+    travel_to target.retry_at + 1.second
+    dispatch!
+
+    assert target.reload.published?, target.state
+    assert_equal [variant_bytes, "image/jpeg"], @pds.blobs.sole.values_at(:bytes, :content_type)
+    assert_equal 0, target.publish_attempts.where(state: "failed").count, "waiting is not a failed attempt"
+  end
+
+  test "a protected image that would need adjusting is blocked, never altered" do
+    account = connect!
+    original = image!(width: 4000, height: 3000)
+    original.declare_protection!(by: users(:bob))
+    target = post_with_media!(account, [original])
+    dispatch!
+
+    assert target.reload.blocked_by_protected_media_incompatible?
+    assert_empty ProcessingRequest.all
+    assert_empty @pds.records
+  end
 end

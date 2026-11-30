@@ -4,6 +4,7 @@ require "ipaddr"
 require "json"
 require "net/http"
 require "resolv"
+require "securerandom"
 require "uri"
 
 module SignalCraft
@@ -65,7 +66,12 @@ module SignalCraft
     # Performs a request, following redirects. `json:` or `form:` encode the
     # body. With a block, the body is streamed to it in segments and the
     # response's body is nil; otherwise it is buffered up to the size limit.
-    def request(method, url, headers: {}, body: nil, json: nil, form: nil, max_body_bytes: @max_body_bytes, &block)
+    #
+    # `multipart:` streams a multipart/form-data body without holding the
+    # file in memory: { fields: { name => value }, file: { name:, filename:,
+    # content_type:, size:, open: -> { enumerator of byte strings } } }.
+    def request(method, url, headers: {}, body: nil, json: nil, form: nil, multipart: nil,
+                max_body_bytes: @max_body_bytes, &block)
       deadline = monotonic + @overall_timeout
       headers = headers.dup
       if json
@@ -74,6 +80,9 @@ module SignalCraft
       elsif form
         body = URI.encode_www_form(form)
         headers["Content-Type"] ||= "application/x-www-form-urlencoded"
+      elsif multipart
+        body = Multipart.new(**multipart)
+        headers["Content-Type"] = body.content_type
       end
       uri = URI(url.to_s)
 
@@ -133,7 +142,12 @@ module SignalCraft
       request["User-Agent"] ||= "SignalCraft"
       # Uncompressed, so the body can be checked against Content-Length.
       request["Accept-Encoding"] = "identity"
-      request.body = body if body
+      if body.is_a?(Multipart)
+        request.body_stream = body.rewind
+        request["Content-Length"] = body.length.to_s
+      elsif body
+        request.body = body
+      end
 
       result = nil
       http.start do
@@ -169,6 +183,62 @@ module SignalCraft
       raise Error, "the response ended after #{size} of #{expected} bytes" if expected && size != expected && !response["content-encoding"]
 
       buffer
+    end
+
+    # A multipart/form-data body read by Net::HTTP as a stream.
+    class Multipart
+      attr_reader :content_type, :length
+
+      def initialize(fields: {}, file: nil)
+        boundary = "signalcraft-#{SecureRandom.hex(16)}"
+        @content_type = "multipart/form-data; boundary=#{boundary}"
+        head = +"".b
+        fields.each do |name, value|
+          head << "--#{boundary}\r\nContent-Disposition: form-data; name=\"#{safe(name)}\"\r\n\r\n#{value}\r\n".b
+        end
+        @tail = "--#{boundary}--\r\n".b
+        if file
+          head << ("--#{boundary}\r\nContent-Disposition: form-data; name=\"#{safe(file[:name])}\"; " \
+                   "filename=\"#{safe(file[:filename] || 'upload')}\"\r\nContent-Type: #{file[:content_type]}\r\n\r\n").b
+          @tail = "\r\n".b + @tail
+        end
+        @head = head
+        @file = file
+        @length = head.bytesize + (file ? file[:size] : 0) + @tail.bytesize
+      end
+
+      def rewind
+        file = @file
+        head = @head
+        tail = @tail
+        @parts = Enumerator.new do |out|
+          out << head
+          file[:open].call.each { |chunk| out << chunk.b } if file
+          out << tail
+        end
+        @buffer = +"".b
+        self
+      end
+
+      def read(length = nil, outbuf = nil)
+        while (length.nil? || @buffer.bytesize < length) && (part = next_part)
+          @buffer << part
+        end
+        data = length ? @buffer.slice!(0, length) : @buffer.slice!(0..)
+        return nil if data.empty? && length&.positive?
+
+        outbuf ? outbuf.replace(data) : data
+      end
+
+      private
+
+      def next_part
+        @parts.next
+      rescue StopIteration
+        nil
+      end
+
+      def safe(value) = value.to_s.gsub(/["\\\r\n]/, "_")[0, 255]
     end
 
     def remaining(deadline)
