@@ -5,7 +5,7 @@
 class StoresController < ApplicationController
   include WorkspaceAccess
 
-  before_action :set_store, only: %i[edit update destroy import]
+  before_action :set_store, only: %i[edit update destroy import webhook codes create_code]
   rescue_from Stores::Connection::Error, SignalCraft::SocialPublisher::Error do |error|
     redirect_to accounts_path(workspace_id: @workspace&.id), alert: error.message
   end
@@ -55,6 +55,41 @@ class StoresController < ApplicationController
     Stores::Connection.disconnect!(@store, by: current_user)
     redirect_to accounts_path(workspace_id: @store.workspace_id), notice: "#{@store.display_name} was disconnected."
   end
+
+# Issues the store's webhook URL and signing secret, shown once (04).
+def webhook
+  addon = Publishing::Addons.commerce_for(@store.plugin)
+  raise Stores::Connection::Error, "#{@store.display_platform} does not send webhooks." unless addon.respond_to?(:verify_webhook)
+
+  WebhookEndpoint.where(store_account: @store, state: "active").update_all(state: "rotating", rotation_ends_at: 1.day.from_now)
+  _endpoint, token, @secret = WebhookEndpoint.issue!(plugin_id: @store.plugin_id, store_account: @store)
+  @url = WebhookEndpoint.url_for(@store.plugin_id, token)
+  response.headers["Cache-Control"] = "no-store"
+  render :webhook
+end
+
+# Attribution codes (02-8, Exact attribution): each tied to one social account.
+def codes
+  @codes = @store.attribution_codes.active.includes(:social_account).order(:created_at)
+  @accounts = @workspace.social_accounts.order(:display_name)
+  @products = @store.store_products.where(active: true).order(:name)
+end
+
+def create_code
+  addon = Publishing::Addons.commerce_for(@store.plugin)
+  raise Stores::Connection::Error, "#{@store.display_platform} can't create codes." unless addon.respond_to?(:create_attribution_code)
+
+  account = @workspace.social_accounts.find(params.require(:social_account_id))
+  label = params.require(:code).to_s.strip.upcase
+  raise Stores::Connection::Error, "Codes use 3 to 32 letters and digits." unless label.match?(/\A[A-Z0-9]{3,32}\z/)
+
+  products = @store.store_products.where(id: Array(params[:product_ids]))
+  created = addon.create_attribution_code(context: Stores::Context.new(store_account: @store), product_ids: products.map(&:provider_product_id),
+                                          label: label, settings: { "discount_percent" => params[:discount_percent].to_i })
+  @store.attribution_codes.create!(workspace: @workspace, social_account: account, provider_code_id: created.provider_code_id,
+                                   code: created.code, kind: created.kind, terms_summary: created.terms_summary, created_by: current_user.id)
+  redirect_to codes_store_path(@store), notice: "#{created.code} now credits #{account.display_name}."
+end
 
   private
 

@@ -47,7 +47,12 @@ Rails.application.routes.draw do
 
   # Accounts and connecting them through addons (design specifications/04).
   resources :stores, only: %i[new create edit update destroy] do
-    post :import, on: :member
+    member do
+      post :import
+      post :webhook
+      get :codes
+      post :codes, action: :create_code
+    end
   end
   resources :accounts, only: %i[index] do
     post :disconnect, on: :member
@@ -59,6 +64,7 @@ Rails.application.routes.draw do
     post "credentials", to: "integrations#create_credentials", as: :credentials
     get "relay/media/:token", to: "relay_media#show", as: :relay_media, constraints: { token: /[A-Za-z0-9_-]{20,100}/ }
     post "relay_links", to: "integrations#create_relay_link", as: :relay_links
+    post "webhooks/:token", to: "webhooks#create", as: :webhook, constraints: { token: /[A-Za-z0-9_-]{20,100}/ }
     # Relay pull mode (design specifications/10): token-authenticated JSON API.
     scope "relay/v1", controller: :relay_pull, defaults: { format: :json } do
       put "destinations/:destination_id", action: :destination, constraints: { destination_id: /[\w.-]{1,128}/ }

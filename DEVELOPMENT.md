@@ -47,7 +47,9 @@ This is the core Rails application described in `design specifications/02_Rails_
 | Insights page, Post performance: latest metric per key under the provider's names, "not reported" rather than zero, tracked-link clicks per post | Done, tested |
 | Stores (04 commerce contract, 09): Accounts → Stores to connect, set fee estimates and import; `StoreImportJob` imports products every 6 hours and orders every `store_poll_minutes`, deduplicated with refunds updated, estimated fees marked, import problems listed; links to store product pages are tracked and tied to the product | Done, tested with itch.io |
 | itch.io addon (`plugins/itch_io`, 02-7): API key with an unscoped-key warning, games as products, purchases with price parsing per currency, quantity, buyer data discarded, per-game cursor with a one-hour overlap | Done, tested against a fake API |
-| Per-platform media overrides in the UI, media garbage collection, Jinxxy addon and webhooks, FX rates, attribution, Revenue by source | Not started |
+| Store webhooks (`/integrations/{plugin_id}/webhooks/{token}`, 04): URL and signing secret issued per store and shown once, digest-only tokens, rotation with a one-day overlap, the addon verifies signatures over the raw body, events deduplicated per store | Done, tested with Jinxxy |
+| Jinxxy addon (`plugins/jinxxy`, 02-8): API key, products, orders updated since a cursor (refunds update orders), customer and license data discarded, signed webhooks rejecting stale events, discount attribution codes linked to a social account | Done, tested against a fake API; endpoint paths and the signature scheme follow the sheet's sources and are to be confirmed against the API reference |
+| Per-platform media overrides in the UI, media garbage collection, FX rates, attribution, Revenue by source | Not started |
 
 ### Media processing
 

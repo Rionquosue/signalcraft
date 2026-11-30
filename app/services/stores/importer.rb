@@ -82,6 +82,10 @@ module Stores
       count
     end
 
+    public
+
+    # Creates or updates one order; true when anything changed. Also used for
+    # orders arriving by webhook.
     def upsert_order(order)
       gross = Integer(order.gross_minor)
       refunded = order.refunded_minor.to_i

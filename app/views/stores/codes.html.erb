@@ -1,0 +1,46 @@
+<% content_for :title, "Attribution codes · SignalCraft" %>
+
+<div class="workhead">
+  <div>
+    <h1>Attribution codes</h1>
+    <p class="sub"><%= @store.display_name %> · Orders that use a code are credited to its account exactly; others are estimated from link clicks.</p>
+  </div>
+  <%= link_to "Back to Accounts", accounts_path(workspace_id: @store.workspace_id), class: "button" %>
+</div>
+
+<% if @codes.any? %>
+  <ul class="account-list">
+    <% @codes.each do |code| %>
+      <li class="card account-row">
+        <span><strong><%= code.code %></strong> <span class="sub"><%= code.terms_summary %></span></span>
+        <span>credits <%= code.social_account.display_name %></span>
+      </li>
+    <% end %>
+  </ul>
+<% end %>
+
+<div class="card narrow">
+  <h2>New code</h2>
+  <p class="sub">A discount code lowers the price of each sale that uses it; net revenue in Insights accounts for that.</p>
+  <%= form_with url: codes_store_path(@store), data: { turbo: false } do %>
+    <div class="field">
+      <%= label_tag :social_account_id, "Credit this account", class: "label" %>
+      <%= select_tag :social_account_id, options_from_collection_for_select(@accounts, :id, :display_name), class: "textinput" %>
+    </div>
+    <div class="field">
+      <%= label_tag :code, "Code", class: "label" %>
+      <%= text_field_tag :code, nil, class: "textinput", placeholder: "BSKY10", required: true, pattern: "[A-Za-z0-9]{3,32}" %>
+    </div>
+    <div class="field">
+      <%= label_tag :discount_percent, "Discount (%)", class: "label" %>
+      <%= number_field_tag :discount_percent, 10, min: 1, max: 100, class: "textinput small" %>
+    </div>
+    <fieldset class="field">
+      <legend class="label">Products (none selected: all)</legend>
+      <% @products.each do |product| %>
+        <label class="chip-check"><%= check_box_tag "product_ids[]", product.id, false, id: "product_#{product.id}" %> <%= product.name %></label>
+      <% end %>
+    </fieldset>
+    <%= submit_tag "Create code", class: "button primary" %>
+  <% end %>
+</div>
