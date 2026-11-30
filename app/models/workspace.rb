@@ -10,6 +10,7 @@ class Workspace < ApplicationRecord
   has_many :post_targets, dependent: :restrict_with_error
   has_many :media_assets, dependent: :restrict_with_error
   has_many :approved_link_domains, dependent: :delete_all
+  has_many :store_accounts, dependent: :restrict_with_error
 
   attribute :media_quota_bytes, :integer, default: -> { SignalCraft.settings.workspace_media_quota_bytes }
   attribute :default_timezone, :string, default: -> { SignalCraft.settings.default_timezone }

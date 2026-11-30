@@ -17,6 +17,16 @@ module Publishing
       entrypoint.safe_constantize&.new
     end
 
+    # A commerce addon (04, Commerce addon contract), by the same rules.
+    def commerce_for(plugin)
+      return nil unless plugin&.usable? && plugin.commerce?
+
+      entrypoint = plugin.manifest["entrypoint"].to_s
+      return nil unless entrypoint.match?(SignalCraft::Plugins::Manifest::CONSTANT_PATTERN)
+
+      entrypoint.safe_constantize&.new
+    end
+
     def capability?(plugin, name)
       plugin.manifest.dig("capabilities", name.to_s) == true
     end

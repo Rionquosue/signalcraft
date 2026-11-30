@@ -96,6 +96,22 @@ module SignalCraft
     # reason when the provider no longer returns data; `cost_micros` for paid reads.
     MetricsResult = Struct.new(:posts, :unavailable, :cost_micros, keyword_init: true)
 
+    # --- Commerce (04, Commerce addon contract) --------------------------------------
+    # Amounts are integers in the currency's minor unit. Orders carry no buyer
+    # personal data: addons discard it before returning.
+
+    StoreIdentity = Struct.new(:provider_store_id, :display_name, :store_url, keyword_init: true)
+    Product = Struct.new(:provider_product_id, :name, :url, :currency, :list_price_minor, :active, keyword_init: true)
+    # `state` is the addon's new import state (cursors), saved by the host.
+    ProductPage = Struct.new(:products, :next_cursor, keyword_init: true)
+    OrderItem = Struct.new(:provider_product_id, :quantity, :gross_minor, keyword_init: true)
+    Order = Struct.new(:provider_order_id, :ordered_at, :status, :currency, :gross_minor, :fee_minor, :refunded_minor,
+                       :codes, :items, keyword_init: true)
+    # `problems`: provider order IDs skipped with a reason (for example an
+    # unparseable price), shown to the owner as import problems.
+    OrderPage = Struct.new(:orders, :next_cursor, :state, :problems, keyword_init: true)
+    AttributionCode = Struct.new(:provider_code_id, :code, :kind, :terms_summary, keyword_init: true)
+
     # One field of a declarative credential form (app password, API key).
     # `type` is "string" or "secret"; secrets are never shown again.
     CredentialField = Struct.new(:key, :label, :type, :help, :required, keyword_init: true)

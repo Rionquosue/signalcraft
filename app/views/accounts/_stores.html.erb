@@ -1,0 +1,36 @@
+<%# Accounts → Stores (design specifications/05). %>
+<h2>Stores</h2>
+<% stores = @workspace.store_accounts.includes(:plugin).order(:display_name) %>
+<% commerce = Plugin.where(kind: "commerce", load_status: "loaded").where(plugin_id: @workspace.workspace_plugins.enabled.select(:plugin_id)) %>
+<% if stores.any? %>
+  <ul class="account-list">
+    <% stores.each do |store| %>
+      <li class="card account-row" id="<%= dom_id(store) %>">
+        <div>
+          <p class="name"><%= store.display_name %> <span class="sub"><%= store.display_platform %></span></p>
+          <p class="sub"><%= store.connected? ? "Connected" : account_status(store) %> ·
+            <%= pluralize(store.store_products.where(active: true).count, "product") %> ·
+            <%= store.last_import_at ? "imported #{display_time(store.last_import_at, @workspace.default_timezone)}" : "not imported yet" %></p>
+          <% if store.last_import_error.present? %><p class="error-text">Import problems: <%= store.last_import_error %></p><% end %>
+        </div>
+        <% if @can_publish %>
+          <div class="actions">
+            <%= link_to "Fees", edit_store_path(store), class: "button" %>
+            <% if store.connected? %><%= button_to "Import now", import_store_path(store), class: "button" %><% end %>
+            <%= button_to "Disconnect", store_path(store), method: :delete, class: "button",
+                          form: { data: { turbo_confirm: "Disconnect #{store.display_name}? Imported orders stay for Insights." } } %>
+          </div>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+<% end %>
+<% if @can_publish && commerce.any? %>
+  <div class="actions">
+    <% commerce.each do |plugin| %>
+      <%= link_to "Connect #{plugin.manifest['name'] || plugin.plugin_id}", new_store_path(workspace_id: @workspace.id, plugin_id: plugin.plugin_id), class: "button" %>
+    <% end %>
+  </div>
+<% elsif stores.empty? %>
+  <p class="sub">No store addons are enabled. A workspace owner can enable itch.io or Jinxxy in Settings → Plugins.</p>
+<% end %>

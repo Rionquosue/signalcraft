@@ -1,17 +1,17 @@
 PATH
-  remote: plugins/discord_yagpdb
+  remote: plugins/itch_io
   specs:
-    discord_yagpdb (1.0.0)
-
-PATH
-  remote: plugins/telegram_bot
-  specs:
-    telegram_bot (1.0.0)
+    itch_io (1.0.0)
 
 PATH
   remote: plugins/bluesky
   specs:
     bluesky (1.0.0)
+
+PATH
+  remote: plugins/discord_yagpdb
+  specs:
+    discord_yagpdb (1.0.0)
 
 PATH
   remote: plugins/instagram
@@ -22,6 +22,11 @@ PATH
   remote: plugins/mastodon
   specs:
     mastodon (1.0.0)
+
+PATH
+  remote: plugins/telegram_bot
+  specs:
+    telegram_bot (1.0.0)
 
 PATH
   remote: plugins/tiktok
@@ -336,6 +341,7 @@ DEPENDENCIES
   discord_yagpdb!
   importmap-rails
   instagram!
+  itch_io!
   mastodon!
   pg (~> 1.1)
   propshaft
@@ -393,6 +399,7 @@ CHECKSUMS
   instagram (1.0.0)
   io-console (0.9.4) sha256=a403304f32928ee85e56d457b4612ca43f2703b561a3258844992bd24085fbb1
   irb (1.18.0) sha256=de9454a0703a54704b9811a5ef31a60c86949fbf4013fcf244fabc7c775248e3
+  itch_io (1.0.0)
   json (3.1.0) sha256=3ce7ccf8fde58960177a3a756c31f292a4c1e1dedee884547096a5b0604e3bd8
   language_server-protocol (3.17.0.6) sha256=5ef2c0c138f8267e1bc631d3328347d354f96724b0af22f2c79516120443b7f0
   lint_roller (1.1.0) sha256=2c0c845b632a7d172cb849cc90c1bce937a28c5c8ccccb50dfd46a485003cc87

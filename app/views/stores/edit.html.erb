@@ -1,0 +1,18 @@
+<% content_for :title, "#{@store.display_name} fees · SignalCraft" %>
+
+<div class="card narrow">
+  <h1><%= @store.display_name %> fees</h1>
+  <p class="sub">Used to estimate store fees when <%= @store.display_platform %> does not report them; profit based on them is marked as estimated.</p>
+  <%= form_with url: store_path(@store), method: :patch do %>
+    <% @store.fee_descriptors.each do |field| %>
+      <div class="field">
+        <%= label_tag "fees_#{field['key']}", field["label"] || field["key"].humanize, class: "label" %>
+        <%= number_field_tag "fees[#{field['key']}]", @store.fees[field["key"]], id: "fees_#{field['key']}", class: "textinput",
+                             step: field["type"] == "integer" ? 1 : "any", min: 0 %>
+        <% if field["help"].present? %><p class="sub"><%= field["help"] %></p><% end %>
+      </div>
+    <% end %>
+    <%= submit_tag "Save fees", class: "button primary" %>
+    <%= link_to "Cancel", accounts_path(workspace_id: @store.workspace_id), class: "button" %>
+  <% end %>
+</div>

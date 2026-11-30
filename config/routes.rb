@@ -46,6 +46,9 @@ Rails.application.routes.draw do
   get "fetch/:token" => "media_fetches#show", as: :media_fetch, constraints: { token: /[A-Za-z0-9_-]{20,100}/ }
 
   # Accounts and connecting them through addons (design specifications/04).
+  resources :stores, only: %i[new create edit update destroy] do
+    post :import, on: :member
+  end
   resources :accounts, only: %i[index] do
     post :disconnect, on: :member
   end

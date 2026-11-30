@@ -5,7 +5,7 @@ module AccountsHelper
   def account_status(account)
     case account.connection_status
     when "connected"
-      expiry = account.credentials_expires_at
+      expiry = account.respond_to?(:credentials_expires_at) && account.credentials_expires_at
       expiry ? "Connected · sign-in renews automatically" : "Connected"
     when "reauthorization_required" then "Sign-in expired · Reconnect to keep publishing"
     when "disconnected" then "Disconnected"

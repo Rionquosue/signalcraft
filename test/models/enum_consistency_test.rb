@@ -8,7 +8,7 @@ require "test_helper"
 class EnumConsistencyTest < ActiveSupport::TestCase
   MODELS = [
     Membership, Invitation, Plugin, PluginAppRegistration, SocialAccount, PostTarget, MediaAsset,
-    PublishIntent, PublishAttempt, AuditEvent, LoginThrottle, ProcessHeartbeat, ProviderThrottle, ProcessingRequest, RelayDelivery, LinkClick, PostMetricPoll, PostMetricSnapshot, RemoteMediaHandle
+    PublishIntent, PublishAttempt, AuditEvent, LoginThrottle, ProcessHeartbeat, ProviderThrottle, ProcessingRequest, RelayDelivery, LinkClick, PostMetricPoll, PostMetricSnapshot, RemoteMediaHandle, StoreAccount, StoreOrder, AttributionCode
   ].freeze
 
   def check_values(table, column)

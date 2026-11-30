@@ -1,0 +1,23 @@
+<% content_for :title, "Connect #{@plugin.manifest['name']} · SignalCraft" %>
+
+<div class="card narrow">
+  <h1>Connect <%= @plugin.manifest["name"] || @plugin.plugin_id %></h1>
+  <p class="sub">Products and orders are imported for Insights. No buyer details are stored.</p>
+  <%= form_with url: stores_path, data: { turbo: false } do %>
+    <%= hidden_field_tag :workspace_id, @workspace.id %>
+    <%= hidden_field_tag :plugin_id, @plugin.plugin_id %>
+    <% @fields.each do |field| %>
+      <div class="field">
+        <%= label_tag "credentials_#{field.key}", field.label, class: "label" %>
+        <% if field.type == "secret" %>
+          <%= password_field_tag "credentials[#{field.key}]", nil, id: "credentials_#{field.key}", class: "textinput", autocomplete: "off", required: field.required %>
+        <% else %>
+          <%= text_field_tag "credentials[#{field.key}]", nil, id: "credentials_#{field.key}", class: "textinput", required: field.required %>
+        <% end %>
+        <% if field.help.present? %><p class="sub"><%= field.help %></p><% end %>
+      </div>
+    <% end %>
+    <%= submit_tag "Connect", class: "button primary" %>
+    <%= link_to "Cancel", accounts_path(workspace_id: @workspace.id), class: "button" %>
+  <% end %>
+</div>

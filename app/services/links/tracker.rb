@@ -31,12 +31,20 @@ module Links
     end
 
     def link_for(target, url)
-      return nil unless trackable?(target.workspace_id, url)
+      product = store_product(target.workspace_id, url)
+      return nil unless product || trackable?(target.workspace_id, url)
 
       TrackedLink.active.find_or_create_by!(post_target_id: target.id, destination_url: url) do |link|
         link.assign_attributes(workspace_id: target.workspace_id, social_account_id: target.social_account_id,
-                               created_by: target.updated_by)
+                               store_product_id: product&.id, created_by: target.updated_by)
       end
+    end
+
+    # A connected store's product page, so clicks can be attributed to it (09).
+    def store_product(workspace_id, url)
+      normalized = url.sub(%r{[?#].*\z}, "").chomp("/")
+      StoreProduct.joins(:store_account).where(workspace_id: workspace_id, store_accounts: { connection_status: "connected" })
+                  .where("rtrim(split_part(store_products.url, '?', 1), '/') = :url", url: normalized).first
     end
 
     def trackable?(workspace_id, url)

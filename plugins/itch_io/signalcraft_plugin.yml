@@ -1,0 +1,34 @@
+# itch.io store addon (design specifications/02-7): games and purchases for
+# Insights. No referrers, refunds or fees in the API; fees are estimated.
+id: itch_io
+kind: commerce
+name: itch.io
+version: 1.0.0
+plugin_api: ">= 1.2, < 2.0"
+entrypoint: SignalcraftItchIo::Addon
+auth:
+  strategy: api_key
+  scopes: [profile:games, game:view:purchases]
+capabilities:
+  webhooks: false
+  refunds_visible: false
+  fees_reported: false
+  attribution_codes: none
+settings:
+  - key: revenue_share_percent
+    type: decimal
+    label: itch.io revenue share (%)
+    help: The share you give itch.io, set on your itch.io account; 10% is the usual default
+    default: 10
+  - key: payment_fee_percent
+    type: decimal
+    label: Payment fee (%)
+    help: Estimated payment-processor fee
+    default: 3.5
+  - key: payment_fee_fixed_minor
+    type: integer
+    label: Fixed payment fee (cents)
+    help: Fixed processor fee per order, in cents
+    default: 30
+hosts:
+  - api.itch.io

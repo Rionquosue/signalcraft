@@ -12,6 +12,9 @@ default: &default
   metrics_polling:
     class: MetricsPollingJob
     schedule: every 5 minutes
+  store_import:
+    class: StoreImportJob
+    schedule: every minute
   media_cleanup:
     class: MediaCleanupJob
     schedule: every day at 3:17am
