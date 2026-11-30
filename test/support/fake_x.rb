@@ -60,6 +60,14 @@ class FakeX
       return [200, { "content-length" => "300" }, CutBody.new] if drop_next_post && !(self.drop_next_post = false)
 
       json({ "data" => { "id" => id, "text" => json_body["text"] } }, 201)
+    in ["GET", "/2/tweets"]
+      ids = request.GET["ids"].to_s.split(",")
+      fields = request.GET["tweet.fields"].to_s
+      json("data" => @posts.select { |p| ids.include?(p["id"]) }.map do |p|
+        tweet = { "id" => p["id"], "public_metrics" => { "impression_count" => 120, "like_count" => 4, "reply_count" => 1,
+                                                       "retweet_count" => 2, "quote_count" => 0, "bookmark_count" => 3 } }
+        fields.include?("non_public") ? tweet.merge("non_public_metrics" => { "url_link_clicks" => 9 }) : tweet
+      end)
     in ["GET", %r{\A/2/users/\d+/tweets\z}] then json("data" => @posts.reverse.map { |p| p.slice("id", "text") })
     else json({ "title" => "Not Found" }, 404)
     end

@@ -9,6 +9,9 @@ default: &default
   media_processing:
     class: MediaProcessingJob
     schedule: every 2 seconds
+  metrics_polling:
+    class: MetricsPollingJob
+    schedule: every 5 minutes
   media_cleanup:
     class: MediaCleanupJob
     schedule: every day at 3:17am

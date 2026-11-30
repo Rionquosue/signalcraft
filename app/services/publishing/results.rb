@@ -20,9 +20,11 @@ module Publishing
     def published!(attempt, token, remote_post_id:, remote_url:, published_at:, receipt:, now: Time.current)
       attempt.update!(state: "published", delivery_state: "submitted", finished_at: now,
                       remote_post_id: remote_post_id, remote_url: remote_url, receipt: encode(receipt))
-      fenced!(attempt.post_target_id, token, now, state: "published", published_at: published_at || now,
+      published_at ||= now
+      fenced!(attempt.post_target_id, token, now, state: "published", published_at: published_at,
                                                 remote_post_id: remote_post_id, remote_url: remote_url,
-                                                next_poll_at: nil)
+                                                next_poll_at: nil, metrics_stage: 0,
+                                                metrics_next_poll_at: Metrics::Schedule.poll_at(attempt.plugin, published_at, 0))
       attempt.publish_intent.close!
       # Published targets leave the queue for History (05).
       QueueEntry.where(post_target_id: attempt.post_target_id).delete_all

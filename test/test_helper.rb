@@ -130,3 +130,16 @@ end
 class ActiveSupport::TestCase
   include SettingsHelper
 end
+
+# Runs the metrics poller for a published target once it is due.
+module MetricsHelper
+  def poll_metrics!(target, http)
+    travel_to target.reload.metrics_next_poll_at + 1.second
+    with_addon_http(http) { Metrics::Poller.new.run }
+    PostMetricSnapshot.where(post_target_id: target.id).to_h { |s| [s.metric_key, [s.value.to_f, s.provider_name]] }
+  end
+end
+
+class ActiveSupport::TestCase
+  include MetricsHelper
+end

@@ -25,7 +25,7 @@
           <%= link_to "Drafts", drafts_path, class: class_names("nav", active: controller_name == "drafts"), aria: { current: (controller_name == "drafts" ? "page" : nil) } %>
           <%= link_to "Media", media_assets_path, class: class_names("nav", active: controller_name == "media_assets"), aria: { current: (controller_name == "media_assets" ? "page" : nil) } %>
           <%= link_to "History", history_path, class: class_names("nav", active: controller_name == "history"), aria: { current: (controller_name == "history" ? "page" : nil) } %>
-          <span class="nav disabled" aria-disabled="true">Insights</span>
+          <%= link_to "Insights", insights_path, class: class_names("nav", active: controller_name == "insights"), aria: { current: (controller_name == "insights" ? "page" : nil) } %>
           <p class="rail-heading">Workspace</p>
           <%= link_to "Accounts", accounts_path, class: class_names("nav", active: controller_name.in?(%w[accounts integrations])), aria: { current: (controller_name == "accounts" ? "page" : nil) } %>
           <%= link_to "Settings", settings_plugins_path, class: class_names("nav", active: controller_path.start_with?("settings/")), aria: { current: (controller_path.start_with?("settings/") ? "page" : nil) } %>

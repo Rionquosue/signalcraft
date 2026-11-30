@@ -160,6 +160,29 @@ module SignalcraftBluesky
       SP::ReconcileResult.new(status: "definitively_not_published", receipt: receipt)
     end
 
+    # --- Metrics (09) -----------------------------------------------------------------
+
+    # Metrics from each post view (02-5, Metrics); Bluesky reports no views.
+    def fetch_metrics(context:, published_posts:)
+      credentials = context.credentials
+      client = Client.new(context.http, credentials["pds"])
+      uris = published_posts.to_h { |post| ["at://#{credentials['did']}/#{COLLECTION}/#{post.remote_post_id}", post.remote_post_id] }
+      found = {}
+      uris.keys.each_slice(25) do |batch|
+        query = batch.map { |uri| ["uris", uri] }
+        Array(client.get("app.bsky.feed.getPosts", query, token: credentials["access_jwt"])["posts"]).each do |view|
+          found[uris[view["uri"]]] = { "likes" => ["likeCount", view["likeCount"]], "replies" => ["replyCount", view["replyCount"]],
+                                       "reposts" => ["repostCount", view["repostCount"]], "quotes" => ["quoteCount", view["quoteCount"]] }
+        end
+      end
+      SP::MetricsResult.new(posts: found.transform_values { |m| metric_values(m) },
+                            unavailable: (uris.values - found.keys).to_h { |id| [id, "deleted"] }, cost_micros: 0)
+    end
+
+    def metric_values(metrics)
+      metrics.filter_map { |key, (name, value)| SP::MetricValue.new(key: key, value: value, provider_name: name) unless value.nil? }
+    end
+
     private
 
     def image(item)

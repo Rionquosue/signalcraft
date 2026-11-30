@@ -157,4 +157,11 @@ class MastodonAddonTest < ActionDispatch::IntegrationTest
     assert target.reload.retry_wait?
     assert_equal({ "width" => 2560, "height" => 1920, "fit" => "contain", "jpeg_quality" => 85 }, ProcessingRequest.sole.parameters)
   end
+  test "metrics come from the status, with Mastodon's names" do
+    target = publish!(connect!, "Measured status")
+    metrics = poll_metrics!(target, @http)
+    assert_equal [5.0, "favourites_count"], metrics["likes"]
+    assert_equal [3.0, "reblogs_count"], metrics["reposts"]
+    refute metrics.key?("quotes"), "not reported is not zero"
+  end
 end

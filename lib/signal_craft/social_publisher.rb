@@ -81,6 +81,21 @@ module SignalCraft
       def ready? = status == "ready"
     end
 
+    # --- Metrics (04, Post metrics contract; 09) ------------------------------------
+
+    METRIC_KEYS = %w[views impressions reach likes replies reposts quotes shares saves link_clicks
+                     avg_watch_seconds total_watch_seconds].freeze
+
+    # One published post to fetch metrics for.
+    PublishedPost = Struct.new(:remote_post_id, :published_at, :target_id, keyword_init: true)
+
+    # `key` is normalized (METRIC_KEYS); `provider_name` is the provider's own name.
+    MetricValue = Struct.new(:key, :value, :provider_name, :as_of, keyword_init: true)
+
+    # `posts`: remote_post_id => [MetricValue]; `unavailable`: remote_post_id =>
+    # reason when the provider no longer returns data; `cost_micros` for paid reads.
+    MetricsResult = Struct.new(:posts, :unavailable, :cost_micros, keyword_init: true)
+
     # One field of a declarative credential form (app password, API key).
     # `type` is "string" or "secret"; secrets are never shown again.
     CredentialField = Struct.new(:key, :label, :type, :help, :required, keyword_init: true)

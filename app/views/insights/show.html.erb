@@ -1,0 +1,59 @@
+<% content_for :title, "Insights · SignalCraft" %>
+
+<div class="workhead">
+  <div>
+    <h1>Insights</h1>
+    <% if @workspace %><p class="sub"><%= @workspace.name %> · Post performance over the last <%= @days %> days</p><% end %>
+  </div>
+  <% if @workspace %>
+    <%= form_with url: insights_path, method: :get, class: "filters" do %>
+      <%= hidden_field_tag :workspace_id, @workspace.id %>
+      <%= label_tag :account_id, "Account", class: "visually-hidden" %>
+      <%= select_tag :account_id, options_from_collection_for_select(@accounts, :id, :display_name, params[:account_id]), include_blank: "All accounts", class: "textinput" %>
+      <%= label_tag :days, "Period", class: "visually-hidden" %>
+      <%= select_tag :days, options_for_select([["7 days", "7"], ["30 days", "30"], ["90 days", "90"]], @days.to_s), class: "textinput" %>
+      <%= submit_tag "Show", class: "button", name: nil %>
+    <% end %>
+  <% end %>
+</div>
+
+<% if @workspace.nil? %>
+  <div class="empty"><p>You're not a member of any workspace yet.</p></div>
+<% else %>
+  <section class="card insights-note">
+    <h2>Revenue by source</h2>
+    <p class="sub">Connect an itch.io or Jinxxy store in Accounts to see estimated revenue and profit by platform. Until then, this page shows platform metrics and clicks on your tracked links.</p>
+  </section>
+
+  <h2>Post performance</h2>
+  <p class="sub">Each platform counts differently, so numbers are shown with the platform's own metric name and never added together across platforms. Only video platforms report watch time; no platform reports reading time for text or images.</p>
+  <% if @targets.empty? %>
+    <div class="empty"><p>Nothing was published in this period.</p></div>
+  <% else %>
+    <ul class="account-list">
+      <% @targets.each do |target| %>
+        <% plugin = target.social_account.plugin %>
+        <% reported = @metrics.fetch(target.id, {}) %>
+        <% catalog = Array(plugin.manifest.dig("capabilities", "metrics")) %>
+        <li class="card" id="<%= dom_id(target, :insights) %>">
+          <p class="name"><%= target.social_account.display_name %> <span class="sub"><%= platform_name(target.social_account) %> · <%= display_time(target.published_at, @workspace.default_timezone) %></span></p>
+          <p class="preview-text"><%= truncate(target.effective_body.to_s, length: 140).presence || "(No text)" %></p>
+          <dl class="metrics">
+            <div><dt>Link clicks (tracked)</dt><dd><%= number_with_delimiter(@clicks.fetch(target.id, 0)) %></dd></div>
+            <% if catalog.empty? %>
+              <div><dt>Platform metrics</dt><dd class="sub">This platform reports none</dd></div>
+            <% else %>
+              <% catalog.each do |key| %>
+                <% value, name = reported[key] %>
+                <div>
+                  <dt><%= name || key.humanize %></dt>
+                  <dd><%= value.nil? ? tag.span("not reported", class: "sub") : number_with_delimiter(value.to_f.round(value.to_f % 1 == 0 ? 0 : 1)) %></dd>
+                </div>
+              <% end %>
+            <% end %>
+          </dl>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+<% end %>

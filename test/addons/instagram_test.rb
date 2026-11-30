@@ -117,4 +117,12 @@ class InstagramAddonTest < ActionDispatch::IntegrationTest
     assert target.failed?, target.state
     assert_empty @api.published
   end
+  test "insights are mapped, with reel watch time converted from milliseconds" do
+    account = connect!
+    target = publish!(account, [jpeg!])
+    metrics = poll_metrics!(target, @http)
+    assert_equal [900.0, "views"], metrics["views"]
+    assert_equal [700.0, "reach"], metrics["reach"]
+    assert_equal [4.2, "ig_reels_avg_watch_time"], metrics["avg_watch_seconds"]
+  end
 end

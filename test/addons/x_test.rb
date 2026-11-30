@@ -131,4 +131,17 @@ class XAddonTest < ActionDispatch::IntegrationTest
     assert_equal 23 + 6, SignalcraftX::Text.weighted_length("Hello https://example.com/very/long/path")
     assert_equal 4, SignalcraftX::Text.weighted_length("日本")
   end
+  test "metrics are paid reads at 24 hours and 7 days, with link clicks for recent posts" do
+    account = connect!
+    target = run_until_done(post!(account, "Measured"))
+    assert_equal 24.hours, target.metrics_next_poll_at - target.published_at
+    metrics = poll_metrics!(target, @http)
+    assert_equal [120.0, "impression_count"], metrics["impressions"]
+    assert_equal [9.0, "url_link_clicks"], metrics["link_clicks"]
+    assert_equal 5_000, PostMetricPoll.sole.cost_micros
+    assert_equal 15_000 + 5_000, ProviderUsage.sum(:committed_cost_micros)
+    assert_equal 7.days, target.reload.metrics_next_poll_at - target.published_at
+    poll_metrics!(target, @http)
+    assert_nil target.reload.metrics_next_poll_at, "the schedule ends"
+  end
 end

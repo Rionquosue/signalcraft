@@ -171,6 +171,26 @@ module SignalcraftMastodon
       SP::ReconcileResult.new(status: "definitively_not_published", receipt: receipt)
     end
 
+    # --- Metrics (09) -----------------------------------------------------------------
+
+    # Metrics from each Status (02-6, Metrics); counts come from the home server.
+    def fetch_metrics(context:, published_posts:)
+      api = client(context)
+      posts = {}
+      unavailable = {}
+      published_posts.each do |post|
+        status = api.get("/api/v1/statuses/#{post.remote_post_id}")
+        posts[post.remote_post_id] = { "likes" => ["favourites_count", status["favourites_count"]],
+                                       "replies" => ["replies_count", status["replies_count"]],
+                                       "reposts" => ["reblogs_count", status["reblogs_count"]],
+                                       "quotes" => ["quotes_count", status["quotes_count"]] }
+                                     .filter_map { |key, (name, value)| SP::MetricValue.new(key: key, value: value, provider_name: name) unless value.nil? }
+      rescue SP::PermanentFailure, SP::ValidationError
+        unavailable[post.remote_post_id] = "deleted"
+      end
+      SP::MetricsResult.new(posts: posts, unavailable: unavailable, cost_micros: 0)
+    end
+
     private
 
     def poll_media(context, id)

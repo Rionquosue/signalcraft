@@ -58,6 +58,15 @@ module Publishing
       end
     end
 
+    # Spending that needed no reservation, such as paid metric reads.
+    def record_spend!(plugin_id, micros, now: Time.current)
+      ProviderUsage.transaction do
+        usage = locked_usage(plugin_id, now)
+        usage.update!(committed_cost_micros: usage.committed_cost_micros + micros,
+                      billable_requests: usage.billable_requests + 1, updated_at: now)
+      end
+    end
+
     def locked_usage(plugin_id, now)
       ProviderUsage.insert_all([{ plugin_id: plugin_id, period_start: period_start(now) }],
                                unique_by: %i[plugin_id period_start])

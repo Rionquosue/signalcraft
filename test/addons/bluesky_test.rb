@@ -183,4 +183,12 @@ class BlueskyAddonTest < ActionDispatch::IntegrationTest
     assert_empty ProcessingRequest.all
     assert_empty @pds.records
   end
+  test "metrics come from the post view" do
+    target = publish!(connect!, "Measured post")
+    assert_equal 1.hour, target.metrics_next_poll_at - target.published_at
+    metrics = poll_metrics!(target, @http)
+    assert_equal({ "likes" => [7.0, "likeCount"], "replies" => [2.0, "replyCount"], "reposts" => [1.0, "repostCount"],
+                   "quotes" => [0.0, "quoteCount"] }, metrics)
+    assert_equal 6.hours, target.reload.metrics_next_poll_at - target.published_at
+  end
 end

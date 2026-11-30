@@ -106,4 +106,10 @@ class TiktokAddonTest < ActionDispatch::IntegrationTest
     assert target.blocked_by_validation_failed?
     assert_match(/Photo posts/, target.publish_attempts.last.safe_message)
   end
+  test "video counts are mapped" do
+    target = publish!(connect!, video!(800))
+    metrics = poll_metrics!(target, @http)
+    assert_equal [3000.0, "view_count"], metrics["views"]
+    assert_equal [8.0, "share_count"], metrics["shares"]
+  end
 end

@@ -57,6 +57,8 @@ class FakeTiktok
       @inits << body
       @chunks.clear
       ok("publish_id" => "v_pub_#{@inits.size}", "upload_url" => "#{origin}/upload/#{@inits.size}")
+    when "/v2/video/query/"
+      ok("videos" => Array(body.dig("filters", "video_ids")).map { |id| { "id" => id, "view_count" => 3000, "like_count" => 200, "comment_count" => 12, "share_count" => 8 } })
     when "/v2/post/publish/status/fetch/"
       done = (@status_polls -= 1).negative?
       ok("status" => done ? "PUBLISH_COMPLETE" : "PROCESSING_UPLOAD", "publicaly_available_post_id" => done ? [7_300_000_000_000_000_001] : [])

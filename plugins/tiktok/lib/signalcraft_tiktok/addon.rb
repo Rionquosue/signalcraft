@@ -122,6 +122,23 @@ module SignalcraftTiktok
       end
     end
 
+    # --- Metrics (09) -----------------------------------------------------------------
+
+    # Video object counts (02-2, Metrics), up to 20 videos per query.
+    def fetch_metrics(context:, published_posts:)
+      posts = {}
+      published_posts.map(&:remote_post_id).each_slice(20) do |ids|
+        videos = call(context.http, context.credentials, :post, "/v2/video/query/?fields=id,view_count,like_count,comment_count,share_count",
+                      json: { filters: { video_ids: ids } }).dig("data", "videos") || []
+        videos.each do |video|
+          posts[video["id"].to_s] = { "views" => "view_count", "likes" => "like_count", "replies" => "comment_count", "shares" => "share_count" }
+                                    .filter_map { |key, name| SP::MetricValue.new(key: key, value: video[name], provider_name: name) unless video[name].nil? }
+        end
+      end
+      unavailable = (published_posts.map(&:remote_post_id) - posts.keys).to_h { |id| [id, "deleted"] }
+      SP::MetricsResult.new(posts: posts, unavailable: unavailable, cost_micros: 0)
+    end
+
     private
 
     def origin(context, default)

@@ -31,6 +31,7 @@ Rails.application.routes.draw do
   get "history" => "history#index", as: :history
   get "calendar" => "calendar#show", as: :calendar
   get "drafts" => "drafts#index", as: :drafts
+  get "insights" => "insights#show", as: :insights
 
   # Chunked uploads and validated media (design specifications/02); the
   # proxy may route /uploads/* and /media/* to the media role.

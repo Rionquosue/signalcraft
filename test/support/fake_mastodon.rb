@@ -80,6 +80,9 @@ class FakeMastodon
     in ["GET", %r{\A/api/v1/accounts/\d+/statuses\z}]
       json(@statuses.reverse)
     in ["POST", "/oauth/revoke"] then json({})
+    in ["GET", %r{\A/api/v1/statuses/(\d+)\z}]
+      status = @statuses.find { |s| s["id"] == Regexp.last_match(1) } or return json({ "error" => "Record not found" }, 404)
+      json(status.merge("favourites_count" => 5, "replies_count" => 1, "reblogs_count" => 3))
     else json({ "error" => "Record not found" }, 404)
     end
   end

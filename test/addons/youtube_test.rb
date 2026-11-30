@@ -109,4 +109,11 @@ class YoutubeAddonTest < ActionDispatch::IntegrationTest
     metadata = @api.videos.sole[:metadata]
     assert_equal ["Custom title", "unlisted"], [metadata.dig("snippet", "title"), metadata.dig("status", "privacyStatus")]
   end
+  test "analytics are mapped, with watch minutes converted to seconds" do
+    target = publish!(connect!, video!)
+    metrics = poll_metrics!(target, @http)
+    assert_equal [1500.0, "views"], metrics["views"]
+    assert_equal [6.0, "comments"], metrics["replies"]
+    assert_equal [750.0, "estimatedMinutesWatched"], metrics["total_watch_seconds"]
+  end
 end

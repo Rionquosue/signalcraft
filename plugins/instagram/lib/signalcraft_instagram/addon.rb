@@ -133,6 +133,31 @@ module SignalcraftInstagram
       end
     end
 
+    # --- Metrics (09) -----------------------------------------------------------------
+
+    # Media insights (02-1, Metrics); watch times arrive in milliseconds.
+    INSIGHTS = { "views" => "views", "reach" => "reach", "likes" => "likes", "replies" => "comments", "shares" => "shares",
+                 "saves" => "saved" }.freeze
+    REELS = { "avg_watch_seconds" => "ig_reels_avg_watch_time", "total_watch_seconds" => "ig_reels_video_view_total_time" }.freeze
+
+    def fetch_metrics(context:, published_posts:)
+      api = client(context)
+      posts = {}
+      unavailable = {}
+      published_posts.each do |post|
+        data = api.get("/#{VERSION}/#{post.remote_post_id}/insights", metric: (INSIGHTS.values + REELS.values).join(",")).fetch("data", [])
+        by_name = data.to_h { |item| [item["name"], item.dig("total_value", "value") || item.dig("values", 0, "value")] }
+        values = INSIGHTS.filter_map { |key, name| SP::MetricValue.new(key: key, value: by_name[name], provider_name: name) unless by_name[name].nil? }
+        REELS.each do |key, name|
+          values << SP::MetricValue.new(key: key, value: by_name[name].to_f / 1000, provider_name: name) unless by_name[name].nil?
+        end
+        posts[post.remote_post_id] = values
+      rescue SP::ValidationError
+        unavailable[post.remote_post_id] = "not_available"
+      end
+      SP::MetricsResult.new(posts: posts, unavailable: unavailable, cost_micros: 0)
+    end
+
     private
 
     def origin(context, default)

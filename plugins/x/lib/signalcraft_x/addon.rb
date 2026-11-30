@@ -151,6 +151,32 @@ module SignalcraftX
       SP::ReconcileResult.new(status: "definitively_not_published", receipt: receipt)
     end
 
+    # --- Metrics (09) -----------------------------------------------------------------
+
+    # Paid reads (02-4, Metrics): public metrics for every post, link clicks
+    # (non-public, user context) only for posts from the last 30 days.
+    READ_COST_MICROS = 5_000
+    PUBLIC = { "impressions" => "impression_count", "likes" => "like_count", "replies" => "reply_count",
+               "reposts" => "retweet_count", "quotes" => "quote_count", "saves" => "bookmark_count" }.freeze
+
+    def fetch_metrics(context:, published_posts:)
+      api = client(context)
+      recent = published_posts.select { |post| post.published_at && post.published_at > Time.now.utc - (30 * 86_400) }.map(&:remote_post_id)
+      posts = {}
+      published_posts.map(&:remote_post_id).each_slice(100) do |ids|
+        fields = ids.all? { |id| recent.include?(id) } ? "public_metrics,non_public_metrics" : "public_metrics"
+        Array(api.get("/2/tweets", ids: ids.join(","), "tweet.fields": fields)["data"]).each do |tweet|
+          public_metrics = tweet["public_metrics"] || {}
+          values = PUBLIC.filter_map { |key, name| SP::MetricValue.new(key: key, value: public_metrics[name], provider_name: name) if public_metrics.key?(name) }
+          clicks = tweet.dig("non_public_metrics", "url_link_clicks")
+          values << SP::MetricValue.new(key: "link_clicks", value: clicks, provider_name: "url_link_clicks") unless clicks.nil?
+          posts[tweet["id"]] = values
+        end
+      end
+      unavailable = (published_posts.map(&:remote_post_id) - posts.keys).to_h { |id| [id, "deleted"] }
+      SP::MetricsResult.new(posts: posts, unavailable: unavailable, cost_micros: published_posts.size * READ_COST_MICROS)
+    end
+
     private
 
     def api_host(context) = context.respond_to?(:instance_host) ? context.instance_host : context.credentials["api_host"] || API_HOST

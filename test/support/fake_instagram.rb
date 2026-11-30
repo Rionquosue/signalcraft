@@ -62,6 +62,9 @@ class FakeInstagram
       @published << { "id" => id, "container" => params["creation_id"] }
       @containers[params["creation_id"]]["published"] = true
       json("id" => id)
+    in ["GET", %r{\A/v23\.0/(\d+)/insights\z}]
+      json("data" => [{ "name" => "views", "values" => [{ "value" => 900 }] }, { "name" => "reach", "total_value" => { "value" => 700 } },
+                       { "name" => "likes", "values" => [{ "value" => 50 }] }, { "name" => "ig_reels_avg_watch_time", "values" => [{ "value" => 4200 }] }])
     in ["GET", %r{\A/v23\.0/(\d+)\z}]
       id = Regexp.last_match(1)
       if (container = @containers[id])

@@ -118,6 +118,29 @@ module SignalcraftYoutube
       SP::ReconcileResult.new(status: "definitively_not_published", receipt: receipt)
     end
 
+    # --- Metrics (09) -----------------------------------------------------------------
+
+    # Analytics per video (02-3, Metrics); total watch time is minutes x 60.
+    ANALYTICS = "https://youtubeanalytics.googleapis.com"
+
+    def fetch_metrics(context:, published_posts:)
+      credentials = context.credentials
+      analytics = credentials["api"] == API ? ANALYTICS : credentials["api"]
+      first_day = published_posts.filter_map(&:published_at).min || Time.now.utc
+      query = URI.encode_www_form(ids: "channel==MINE", startDate: first_day.utc.to_date.iso8601, endDate: Time.now.utc.to_date.iso8601,
+                                  metrics: "views,likes,comments,averageViewDuration,estimatedMinutesWatched",
+                                  dimensions: "video", filters: "video==#{published_posts.map(&:remote_post_id).join(',')}")
+      rows = request(context.http, credentials, :get, "#{analytics}/v2/reports?#{query}").fetch("rows", [])
+      posts = rows.to_h do |video, views, likes, comments, average, minutes|
+        [video, [SP::MetricValue.new(key: "views", value: views, provider_name: "views"),
+                 SP::MetricValue.new(key: "likes", value: likes, provider_name: "likes"),
+                 SP::MetricValue.new(key: "replies", value: comments, provider_name: "comments"),
+                 SP::MetricValue.new(key: "avg_watch_seconds", value: average, provider_name: "averageViewDuration"),
+                 SP::MetricValue.new(key: "total_watch_seconds", value: minutes.to_f * 60, provider_name: "estimatedMinutesWatched")]]
+      end
+      SP::MetricsResult.new(posts: posts, unavailable: {}, cost_micros: 0)
+    end
+
     private
 
     def origin(context, default)

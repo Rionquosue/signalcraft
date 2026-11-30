@@ -283,3 +283,10 @@ tr.invalid { background: var(--error-surface); }
   .calendar { grid-template-columns: 1fr; }
   .calendar .day.outside .empty-day, .calendar .day:not(:has(ul)) { display: none; }
 }
+
+/* Insights (design specifications/05, 09) */
+.insights-note { margin-bottom: 16px; }
+.metrics { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 8px 0 0; }
+.metrics div { min-width: 0; }
+.metrics dt { font-size: 0.8em; color: var(--text-secondary); }
+.metrics dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 600; }

@@ -40,6 +40,9 @@ class FakeYoutube
     in ["GET", "/youtube/v3/channels"]
       json("items" => [{ "id" => CHANNEL_ID, "snippet" => { "title" => "Studio Channel", "customUrl" => "@studio" },
                          "contentDetails" => { "relatedPlaylists" => { "uploads" => "UU_test" } } }])
+    in ["GET", "/v2/reports"]
+      ids = request.GET["filters"].to_s.delete_prefix("video==").split(",")
+      json("rows" => ids.map { |id| [id, 1500, 40, 6, 31.5, 12.5] })
     in ["GET", "/youtube/v3/playlistItems"]
       json("items" => @videos.reverse.map do |v|
         { "snippet" => { "title" => v[:metadata].dig("snippet", "title"), "publishedAt" => v[:at],

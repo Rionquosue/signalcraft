@@ -62,6 +62,14 @@ class FakePds
         json("blob" => { "$type" => "blob", "ref" => { "$link" => "bafk#{@blobs.size}" },
                          "mimeType" => env["CONTENT_TYPE"], "size" => raw.bytesize })
       end
+    when "app.bsky.feed.getPosts"
+      uris = Rack::Utils.parse_query(env["QUERY_STRING"])["uris"]
+      wanted = Array(uris)
+      authed(auth) do
+        json("posts" => @records.select { |rec| wanted.include?(rec[:uri]) }.map do |rec|
+          { "uri" => rec[:uri], "likeCount" => 7, "replyCount" => 2, "repostCount" => 1, "quoteCount" => 0 }
+        end)
+      end
     when "com.atproto.repo.listRecords"
       authed(auth) { json("records" => @records.reverse.map { |r| { "uri" => r[:uri], "value" => r[:value] } }) }
     else error(404, "MethodNotImplemented", method)
