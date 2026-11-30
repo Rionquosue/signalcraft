@@ -36,10 +36,10 @@ module Publishing
       {}
     end
 
-    # The host HTTP client (deadlines, TLS verification, blocked private
-    # destinations) is built together with the first addon.
+    # The host HTTP client: deadlines, TLS verification and blocked private
+    # destinations (04, Context services).
     def http
-      raise NotImplementedError, "the host HTTP client is not available yet"
+      @http ||= SignalCraft::HttpClient.new(allowed_private_hosts: Array(SignalCraft.settings.outbound_private_hosts))
     end
   end
 end

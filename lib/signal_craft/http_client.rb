@@ -1,0 +1,172 @@
+# frozen_string_literal: true
+
+require "ipaddr"
+require "json"
+require "net/http"
+require "resolv"
+require "uri"
+
+module SignalCraft
+  # The host HTTP client handed to addons as `context.http` (design
+  # specifications/02, Security and operations; 04, Context services).
+  #
+  # - HTTPS only, with certificate verification. Plain HTTP is allowed only
+  #   for hosts the operator allowlisted (private federated instances).
+  # - Every destination, including each redirect, is resolved once and the
+  #   connection is made to that checked address, so a DNS answer that
+  #   changes between check and connect (rebinding) cannot reach a private,
+  #   loopback, link-local or metadata address.
+  # - Bounded redirects, response size and time: 5 s connect, 30 s per read,
+  #   120 s overall by default.
+  class HttpClient
+    class Error < StandardError; end
+    class BlockedDestination < Error; end
+    class ResponseTooLarge < Error; end
+    class Timeout < Error; end
+
+    Response = Struct.new(:status, :headers, :body, :url, keyword_init: true) do
+      def success? = status.between?(200, 299)
+
+      def json
+        JSON.parse(body)
+      end
+    end
+
+    REDIRECTS = [301, 302, 303, 307, 308].freeze
+    # Ranges never reachable from addons unless the host is allowlisted.
+    BLOCKED_RANGES = %w[
+      0.0.0.0/8 10.0.0.0/8 100.64.0.0/10 127.0.0.0/8 169.254.0.0/16 172.16.0.0/12 192.0.0.0/24 192.0.2.0/24
+      192.168.0.0/16 198.18.0.0/15 198.51.100.0/24 203.0.113.0/24 224.0.0.0/4 240.0.0.0/4
+      ::/128 ::1/128 64:ff9b::/96 100::/64 2001:db8::/32 fc00::/7 fe80::/10 ff00::/8
+    ].map { |range| IPAddr.new(range) }.freeze
+
+    def initialize(allowed_private_hosts: [], connect_timeout: 5, read_timeout: 30, overall_timeout: 120,
+                   max_body_bytes: 10 * 1024 * 1024, max_redirects: 5, resolver: Resolv)
+      @allowed = allowed_private_hosts.map { |host| host.to_s.downcase }.to_set
+      @connect_timeout = connect_timeout
+      @read_timeout = read_timeout
+      @overall_timeout = overall_timeout
+      @max_body_bytes = max_body_bytes
+      @max_redirects = max_redirects
+      @resolver = resolver
+    end
+
+    %w[get post put patch delete head].each do |verb|
+      define_method(verb) { |url, **options, &block| request(verb.upcase, url, **options, &block) }
+    end
+
+    # Performs a request, following redirects. `json:` or `form:` encode the
+    # body. With a block, the body is streamed to it in segments and the
+    # response's body is nil; otherwise it is buffered up to the size limit.
+    def request(method, url, headers: {}, body: nil, json: nil, form: nil, max_body_bytes: @max_body_bytes, &block)
+      deadline = monotonic + @overall_timeout
+      headers = headers.dup
+      if json
+        body = JSON.generate(json)
+        headers["Content-Type"] ||= "application/json"
+      elsif form
+        body = URI.encode_www_form(form)
+        headers["Content-Type"] ||= "application/x-www-form-urlencoded"
+      end
+      uri = URI(url.to_s)
+
+      (@max_redirects + 1).times do
+        response = perform(method, uri, headers, body, max_body_bytes, deadline, &block)
+        location = response.headers["location"]
+        return response unless REDIRECTS.include?(response.status) && location
+
+        next_uri = uri + location
+        headers = headers.reject { |name, _| name.casecmp?("authorization") || name.casecmp?("cookie") } if next_uri.host != uri.host
+        if response.status == 303 || (response.status != 307 && response.status != 308 && method == "POST")
+          method = "GET"
+          body = nil
+          headers = headers.reject { |name, _| name.casecmp?("content-type") }
+        end
+        uri = next_uri
+      end
+      raise Error, "too many redirects"
+    end
+
+    # The address to connect to for `uri`, after the destination checks.
+    def checked_address(uri)
+      host = uri.host.to_s.downcase.delete_prefix("[").delete_suffix("]")
+      raise BlockedDestination, "URL has no host" if host.empty?
+      raise BlockedDestination, "only HTTPS is allowed" unless uri.scheme == "https" || (uri.scheme == "http" && @allowed.include?(host))
+      raise BlockedDestination, "credentials in URLs are not allowed" if uri.userinfo
+
+      addresses = ip_literal?(host) ? [host] : @resolver.getaddresses(host).map(&:to_s)
+      raise Error, "could not resolve #{host}" if addresses.empty?
+      return addresses.first if @allowed.include?(host)
+
+      addresses.each do |address|
+        ip = IPAddr.new(address)
+        ip = ip.native if ip.ipv4_mapped? || ip.ipv4_compat?
+        raise BlockedDestination, "#{host} resolves to a private or reserved address" if BLOCKED_RANGES.any? { |r| r.include?(ip) }
+      end
+      addresses.first
+    end
+
+    private
+
+    def perform(method, uri, headers, body, max_body_bytes, deadline, &block)
+      address = checked_address(uri)
+      http = Net::HTTP.new(uri.host, uri.port)
+      http.ipaddr = address
+      http.use_ssl = uri.scheme == "https"
+      http.verify_mode = OpenSSL::SSL::VERIFY_PEER
+      http.open_timeout = @connect_timeout
+      http.read_timeout = [@read_timeout, remaining(deadline)].min
+      http.write_timeout = [@read_timeout, remaining(deadline)].min
+
+      request = Net::HTTPGenericRequest.new(method, !body.nil?, method != "HEAD", uri.request_uri)
+      headers.each { |name, value| request[name] = value }
+      request["User-Agent"] ||= "SignalCraft"
+      request.body = body if body
+
+      result = nil
+      http.start do
+        http.request(request) do |response|
+          result = Response.new(status: response.code.to_i, url: uri.to_s,
+                                headers: response.each_header.to_h { |name, value| [name.downcase, value] })
+          next if REDIRECTS.include?(result.status) && response["location"]
+
+          result.body = read(response, max_body_bytes, deadline, &block)
+        end
+      end
+      result
+    rescue Net::OpenTimeout, Net::ReadTimeout, Net::WriteTimeout
+      raise Timeout, "#{uri.host} did not respond in time"
+    rescue OpenSSL::SSL::SSLError, SocketError, SystemCallError, IOError, EOFError => e
+      raise Error, "#{uri.host}: #{e.class}"
+    end
+
+    def read(response, max_body_bytes, deadline)
+      buffer = block_given? ? nil : +"".b
+      size = 0
+      response.read_body do |segment|
+        size += segment.bytesize
+        raise ResponseTooLarge, "response exceeded #{max_body_bytes} bytes" if size > max_body_bytes
+        raise Timeout, "the request took longer than #{@overall_timeout} seconds" if monotonic > deadline
+
+        block_given? ? yield(segment) : buffer << segment
+      end
+      buffer
+    end
+
+    def remaining(deadline)
+      left = deadline - monotonic
+      raise Timeout, "the request took longer than #{@overall_timeout} seconds" if left <= 0
+
+      left
+    end
+
+    def ip_literal?(host)
+      IPAddr.new(host)
+      true
+    rescue IPAddr::InvalidAddressError
+      false
+    end
+
+    def monotonic = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+  end
+end

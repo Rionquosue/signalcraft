@@ -46,3 +46,7 @@ missed_schedule_grace_seconds: 900
 
 # Paid provider budgets in US dollars per month, e.g. { x: 25 }
 provider_budgets: {}
+
+# Private hosts addons may reach (for example a LAN-only Mastodon instance).
+# outbound_private_hosts:
+#   - mastodon.lan
