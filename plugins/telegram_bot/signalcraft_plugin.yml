@@ -1,5 +1,5 @@
-# Telegram through your own bot (design specifications/02-10 and 10). Push
-# mode; pull mode for bots that cannot accept connections follows.
+# Telegram through your own bot (design specifications/02-10 and 10), in push
+# mode or, for a bot that cannot accept connections, pull mode.
 id: telegram_bot
 kind: social
 name: Telegram (your bot)

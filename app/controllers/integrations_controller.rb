@@ -44,6 +44,27 @@ class IntegrationsController < ApplicationController
     redirect_to accounts_path(workspace_id: @workspace.id), notice: "#{account.display_name} is connected."
   end
 
+# Relay pull mode (10): issues a link token for a relay that will poll
+# Rails, shown once. Its destinations appear as accounts when the relay
+# reports them.
+def create_relay_link
+  @workspace = current_user.workspaces.active.find(params.require(:workspace_id))
+  require_publisher!(@workspace.id)
+  @plugin = Plugin.find(params[:plugin_id])
+  addon = Publishing::Addons.publisher_for(@plugin)
+  unless addon.respond_to?(:pull_mode?) && addon.pull_mode? && @workspace.workspace_plugins.enabled.exists?(plugin_id: @plugin.plugin_id)
+    raise Accounts::Connection::Error, "This provider can't be connected in pull mode."
+  end
+
+  @token = IntegrationToken.generate_token
+  IntegrationToken.create!(plugin_id: @plugin.plugin_id, link_id: SecureRandom.uuid, purpose: "relay_pull",
+                           token_digest: IntegrationToken.digest(@token), workspace: @workspace, creator: current_user)
+  AuditEvent.record!(action: "relay_link.created", workspace: @workspace, details: { plugin_id: @plugin.plugin_id })
+  @endpoint = "#{SignalCraft.settings.public_base_url}/integrations/#{@plugin.plugin_id}/relay/v1"
+  response.headers["Cache-Control"] = "no-store"
+  render :relay_link
+end
+
   private
 
   def set_registration

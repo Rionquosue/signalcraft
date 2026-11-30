@@ -47,6 +47,14 @@ Rails.application.routes.draw do
     get "credentials/new", to: "integrations#new_credentials", as: :new_credentials
     post "credentials", to: "integrations#create_credentials", as: :credentials
     get "relay/media/:token", to: "relay_media#show", as: :relay_media, constraints: { token: /[A-Za-z0-9_-]{20,100}/ }
+    post "relay_links", to: "integrations#create_relay_link", as: :relay_links
+    # Relay pull mode (design specifications/10): token-authenticated JSON API.
+    scope "relay/v1", controller: :relay_pull, defaults: { format: :json } do
+      put "destinations/:destination_id", action: :destination, constraints: { destination_id: /[\w.-]{1,128}/ }
+      get "deliveries", action: :deliveries
+      post "deliveries/:idempotency_key/result", action: :result
+      post "deliveries/:idempotency_key/extend", action: :extend_lease
+    end
   end
 
   # Settings → Plugins (design specifications/05): owner-only.

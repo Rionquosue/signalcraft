@@ -57,6 +57,11 @@
             <% end %>
             <%= submit_tag "Connect", class: "button primary" %>
           <% end %>
+          <% addon = Publishing::Addons.publisher_for(plugin) %>
+          <% if addon.respond_to?(:pull_mode?) && addon.pull_mode? %>
+            <%= button_to "Create pull link", integration_relay_links_path(plugin.plugin_id), params: { workspace_id: @workspace.id },
+                          class: "button", form: { data: { turbo: false } } %>
+          <% end %>
         </li>
       <% end %>
     </ul>

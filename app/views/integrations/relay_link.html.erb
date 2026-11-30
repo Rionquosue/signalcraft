@@ -1,0 +1,16 @@
+<% content_for :title, "Relay link · SignalCraft" %>
+
+<div class="card narrow">
+  <h1>Pull link for <%= @plugin.manifest["name"] || @plugin.plugin_id %></h1>
+  <p>Configure your bot with these two values. The token is shown only now; if you lose it, create a new link.</p>
+  <div class="field">
+    <%= label_tag "relay_endpoint", "Endpoint", class: "label" %>
+    <%= text_field_tag "relay_endpoint", @endpoint, readonly: true, class: "textinput" %>
+  </div>
+  <div class="field">
+    <%= label_tag "relay_token", "Link token", class: "label" %>
+    <%= text_field_tag "relay_token", @token, readonly: true, class: "textinput", autocomplete: "off" %>
+  </div>
+  <p class="sub">Each chat the bot reports appears in Accounts as its own destination with its own queue.</p>
+  <%= link_to "Back to Accounts", accounts_path(workspace_id: @workspace.id), class: "button primary" %>
+</div>

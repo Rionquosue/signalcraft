@@ -103,6 +103,7 @@ module SignalCraft
       validate(context: context, target: target)
       credentials = context.credentials
       raise SP::ReauthorizationRequired, problem_message(context) unless (context.social_account.capabilities || {}).fetch("can_post", true)
+      return publish_pull(context, media_handles, idempotency_key) if credentials["mode"] == "pull"
 
       delivery = ::RelayDelivery.find_or_create_by!(idempotency_key: idempotency_key) do |record|
         record.assign_attributes(publish_attempt: context.attempt, social_account: context.social_account,
@@ -119,6 +120,8 @@ module SignalCraft
     def reconcile(context:, receipt:)
       credentials = context.credentials
       delivery = ::RelayDelivery.find_by(idempotency_key: receipt.idempotency_key)
+      return reconcile_pull(delivery, receipt) if credentials["mode"] == "pull"
+
       _code, data = call(context.http, credentials, :get, "/deliveries/#{receipt.idempotency_key}")
       result(data, delivery, receipt, SP::ReconcileResult)
     end
@@ -130,6 +133,27 @@ module SignalCraft
     def problem_message(context)
       problem = (context.social_account.capabilities || {})["problem"]
       "The relay can't post to this destination#{" (#{problem})" if problem}. Fix it in the relay, then reconnect."
+    end
+
+    # Pull mode (10): the delivery becomes due and the relay collects it on its
+    # next poll; the body is built then, so media URLs are fresh. The prepared
+    # media handles are kept in the attempt's checkpoint for that.
+    def publish_pull(context, media_handles, idempotency_key)
+      context.checkpoints.save!({ "media_handles" => media_handles })
+      ::RelayDelivery.find_or_create_by!(idempotency_key: idempotency_key) do |record|
+        record.assign_attributes(publish_attempt: context.attempt, social_account: context.social_account,
+                                 link_id: context.credentials["link_id"], mode: "pull", status: "due")
+      end
+      SP::PublishResult.pending(next_poll_at: Time.now.utc + POLL,
+                                receipt: SP::PublishReceipt.new(submission_started_at: Time.now.utc, idempotency_key: idempotency_key))
+    end
+
+    # Reads what the relay reported; a lease that ran out is unknown (10).
+    def reconcile_pull(delivery, receipt)
+      return SP::ReconcileResult.new(status: "unknown", receipt: receipt) unless delivery
+      return SP::ReconcileResult.new(status: "pending", receipt: receipt, next_poll_at: Time.now.utc + POLL) if %w[due leased queued sending].include?(delivery.status)
+
+      result(delivery.result || { "status" => delivery.status }, delivery, receipt, SP::ReconcileResult)
     end
 
     def delivery_body(context, target, media_handles, key, delivery, credentials)
