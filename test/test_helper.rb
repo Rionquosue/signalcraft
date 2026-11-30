@@ -39,7 +39,9 @@ module PublishingHelper
     FakeSocialAddon.reset!
     plugin = plugins(:bluesky)
     plugin.update!(manifest: plugin.manifest.merge("entrypoint" => entrypoint))
-    WorkspacePlugin.create!(workspace: workspaces(:studio), plugin: plugin, enabled: true, settings_schema_version: 1)
+    WorkspacePlugin.find_or_create_by!(workspace: workspaces(:studio), plugin: plugin) do |enablement|
+      enablement.assign_attributes(enabled: true, settings_schema_version: 1)
+    end
   end
 end
 

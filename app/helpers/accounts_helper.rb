@@ -1,0 +1,21 @@
+# frozen_string_literal: true
+
+# Account status language (design specifications/05, Status language).
+module AccountsHelper
+  def account_status(account)
+    case account.connection_status
+    when "connected"
+      expiry = account.credentials_expires_at
+      expiry ? "Connected · sign-in renews automatically" : "Connected"
+    when "reauthorization_required" then "Sign-in expired · Reconnect to keep publishing"
+    when "disconnected" then "Disconnected"
+    when "plugin_unavailable" then "Provider addon unavailable"
+    end
+  end
+
+  def provider_summary(plugin)
+    capabilities = plugin.manifest.fetch("capabilities", {})
+    kinds = %w[text images video audio].select { |kind| capabilities[kind] == true }
+    kinds.any? ? "Publishes #{kinds.to_sentence}" : "Publishing provider"
+  end
+end

@@ -255,3 +255,10 @@ tr.invalid { background: var(--error-surface); }
 .media-item .thumb { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-control); display: block; background: var(--border); }
 .media-item audio { width: 100%; }
 .textinput.small { width: 5em; }
+
+/* Accounts (design specifications/05, Plugin-driven UI) */
+.account-list { list-style: none; padding: 0; margin: 0 0 24px; display: grid; gap: 12px; }
+.account-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding: 16px; }
+.account-row .name { margin: 0; }
+.account-row .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.card.narrow { max-width: 520px; }

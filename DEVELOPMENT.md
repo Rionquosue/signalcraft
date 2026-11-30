@@ -24,7 +24,10 @@ This is the core Rails application described in `design specifications/02_Rails_
 | FFmpeg client: streamed multipart uploads from PostgreSQL chunks, polling, resumable verified downloads, retries, restart recovery, remote cleanup (`SignalCraft::FfmpegClient`, `app/services/media`, `MediaProcessingJob` every 2 seconds) | Done, tested against a fake service and the real FFmpeg service |
 | Chunked, resumable uploads (`/uploads`, `Media::Uploads`, upload Stimulus controller) with size, per-user and workspace quota limits, 24-hour expiry and automatic validation; Media page; ranged previews of validated media with safety headers (`/media/:id`, `Media::Preview`) | Done, tested (including a browser upload) |
 | Shared media in the composer: pick ready uploads, order and alt text; shown in the per-account preview | Done, tested |
-| Per-platform media overrides in the UI, media preparation for providers, signed provider fetches, media garbage collection, credential refresh, host HTTP client, Insights, addons, History and Calendar pages | Not started |
+| Accounts page; connecting through addons with host-owned OAuth state (single-use, session-bound, 10 minutes) and PKCE, or a declarative credential form for app passwords and API keys; reconnect must match the same provider account; disconnect deletes the stored sign-in (`Accounts::Connection`, `/integrations/{plugin_id}/…`) | Done, tested against a fake addon |
+| Credential refresh under the account lease with a version check, before expiry and after `AuthenticationExpired` (`Accounts::CredentialRefresh`); re-encryption after key rotation (`bin/rails signalcraft:reencrypt`) | Done, tested |
+| Host HTTP client for addons (`SignalCraft::HttpClient`): HTTPS, checked destinations without DNS rebinding, revalidated redirects, size and time limits; `outbound_private_hosts` allowlist | Done, tested |
+| Per-platform media overrides in the UI, media preparation for providers, signed provider fetches, media garbage collection, Insights, addons, History and Calendar pages | Not started |
 
 ### Media processing
 
@@ -44,7 +47,7 @@ Known limits: there is no overall deadline for a job that stays `processing`; an
 ### Known limits of the publishing path
 
 - Targets with media are blocked as `media_unavailable` until media preparation (`prepare_media`, variants, signed fetches) exists.
-- `AuthenticationExpired` blocks the target as `reauthorization_required`; the credential refresh lease comes with account connections.
+- Addons that register an app per server (Mastodon) need a registration hook before their first connection; other addons use the operator-configured registration.
 - An addon only publishes when its workspace has enabled it (`workspace_plugins.enabled`); there is no Settings → Plugins page yet, so enable it from the console.
 - Tracked links are not substituted into snapshots yet (sheet 09).
 - The composer has no autosave; "Save draft" saves text and schedule choices.

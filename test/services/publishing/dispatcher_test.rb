@@ -428,4 +428,37 @@ class DispatcherTest < ActiveSupport::TestCase
 
     assert target.reload.published?
   end
+  test "an expired login is renewed under the lease and the post retried" do
+    use_fake_addon!("FakeAuthAddon")
+    FakeAuthAddon.reset_auth!
+    social_accounts(:studio_bluesky).update!(credentials: '{"token":"old"}')
+    target = due_target
+    calls = 0
+    FakeSocialAddon.publish_behaviour = lambda do |context:, **|
+      calls += 1
+      next SP::PublishResult.published(remote_post_id: "r1") if context.credentials["token"] == "refreshed-old"
+
+      raise SP::AuthenticationExpired.new("expired", delivery_state: "not_submitted")
+    end
+
+    run_attempt(claim(target))
+    assert target.reload.retry_wait?
+    travel_to target.retry_at + 1.second
+    run_attempt(claim(target))
+    assert target.reload.published?
+    assert_equal 2, calls
+  end
+
+  test "credentials about to expire are refreshed before publishing; a refused refresh blocks the target" do
+    use_fake_addon!("FakeAuthAddon")
+    FakeAuthAddon.reset_auth!
+    FakeAuthAddon.refresh_behaviour = ->(_) { raise SP::ReauthorizationRequired, "revoked" }
+    social_accounts(:studio_bluesky).update!(credentials: '{"token":"old"}', credentials_expires_at: NOW + 1.minute)
+    target = due_target
+
+    run_attempt(claim(target))
+    assert target.reload.blocked_by_reauthorization_required?
+    assert social_accounts(:studio_bluesky).reload.reauthorization_required?
+    assert_equal 0, publish_calls
+  end
 end

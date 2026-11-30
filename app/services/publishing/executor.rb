@@ -67,6 +67,10 @@ module Publishing
       publisher = Addons.publisher_for(attempt.plugin)
       return SP::UnknownOutcome.new("The addon is no longer available") unless publisher
 
+      if Accounts::CredentialRefresh.due?(attempt.post_target.social_account, now: @now) && (error = refresh_credentials)
+        return error
+      end
+
       context = Context.new(attempt)
       publisher.publish(context: context, target: Snapshot.to_dto(attempt.snapshot), media_handles: [],
                         idempotency_key: attempt.publish_intent.idempotency_key,
@@ -107,12 +111,12 @@ module Publishing
       when SP::ValidationError, SP::UnsupportedCapability
         Results.blocked!(attempt, token, "validation_failed", error: error, now: @now)
         :blocked
-      when SP::ReauthorizationRequired, SP::AuthenticationExpired
-        # Credential refresh under the account lease arrives with account
-        # connections; until then an expired login needs reconnecting.
-        if error.is_a?(SP::ReauthorizationRequired)
-          attempt.post_target.social_account.update!(connection_status: "reauthorization_required")
-        end
+      when SP::AuthenticationExpired
+        # Renew the sign-in under the account lease, then try again shortly.
+        refresh_error = refresh_credentials
+        refresh_error ? record_error(refresh_error) : retry_if_not_submitted(error, retry_at: @now + 5.seconds)
+      when SP::ReauthorizationRequired
+        attempt.post_target.social_account.update!(connection_status: "reauthorization_required")
         Results.blocked!(attempt, token, "reauthorization_required", error: error, now: @now)
         :blocked
       when SP::RateLimited
@@ -138,7 +142,20 @@ module Publishing
       end
     end
 
-    # Retry only when the addon knows nothing reached the provider.
+# Refreshes the account's credentials (02, Credential refresh). Nil on
+# success, otherwise the error to record; nothing was sent either way.
+def refresh_credentials
+  Accounts::CredentialRefresh.new(attempt.post_target.social_account, now: @now).run
+  nil
+rescue SP::ReauthorizationRequired => e
+  e
+rescue Accounts::CredentialRefresh::Busy, Accounts::CredentialRefresh::Lost, SP::Error,
+       SignalCraft::HttpClient::Error => e
+  SP::TransientFailure.new("The sign-in could not be renewed yet: #{e.class.name.demodulize}",
+                           delivery_state: "not_submitted", retry_at: @now + 30.seconds)
+end
+
+# Retry only when the addon knows nothing reached the provider.
     def retry_if_not_submitted(error, retry_at: nil)
       if error.delivery_state == "not_submitted"
         Results.retry_or_fail!(attempt, token, error: error, retry_at: retry_at, now: @now)

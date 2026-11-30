@@ -27,7 +27,7 @@
           <span class="nav disabled" aria-disabled="true">History</span>
           <span class="nav disabled" aria-disabled="true">Insights</span>
           <p class="rail-heading">Workspace</p>
-          <span class="nav disabled" aria-disabled="true">Accounts</span>
+          <%= link_to "Accounts", accounts_path, class: class_names("nav", active: controller_name.in?(%w[accounts integrations])), aria: { current: (controller_name == "accounts" ? "page" : nil) } %>
           <span class="nav disabled" aria-disabled="true">Settings</span>
         </nav>
         <main class="work" id="main">

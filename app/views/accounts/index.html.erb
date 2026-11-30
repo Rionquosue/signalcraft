@@ -1,0 +1,64 @@
+<% content_for :title, "Accounts · SignalCraft" %>
+
+<div class="workhead">
+  <div>
+    <h1>Accounts</h1>
+    <% if @workspace %><p class="sub"><%= @workspace.name %></p><% end %>
+  </div>
+</div>
+
+<% if @workspace.nil? %>
+  <div class="empty"><p>You're not a member of any workspace yet.</p></div>
+<% else %>
+  <% if @accounts.any? %>
+    <ul class="account-list">
+      <% @accounts.each do |account| %>
+        <li class="card account-row" id="<%= dom_id(account) %>">
+          <div>
+            <p class="name"><%= account.display_name %> <span class="sub"><%= platform_name(account) %><%= " · @#{account.handle}" if account.handle.present? %></span></p>
+            <p class="sub"><%= account_status(account) %></p>
+          </div>
+          <% if @can_publish %>
+            <div class="actions">
+              <% if account.reauthorization_required? || account.disconnected? %>
+                <%= button_to "Reconnect", integration_connect_path(account.plugin_id),
+                              params: { workspace_id: @workspace.id, registration_id: account.plugin_app_registration_id,
+                                        reauthorize: account.id }, class: "button primary", form: { data: { turbo: false } } %>
+              <% end %>
+              <% unless account.disconnected? %>
+                <%= button_to "Disconnect", disconnect_account_path(account), class: "button",
+                              form: { data: { turbo_confirm: "Disconnect #{account.display_name}? Its saved sign-in is deleted and scheduled posts to it will wait until it is reconnected." } } %>
+              <% end %>
+            </div>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  <% else %>
+    <div class="empty"><p>No accounts connected yet.</p></div>
+  <% end %>
+
+  <h2>Connect an account</h2>
+  <% if @providers.empty? %>
+    <p class="sub">No providers are enabled for this workspace. A workspace owner can enable them in Settings → Plugins.</p>
+  <% elsif @can_publish %>
+    <ul class="account-list">
+      <% @providers.each do |plugin| %>
+        <li class="card account-row">
+          <div>
+            <p class="name"><%= plugin.manifest["name"] || plugin.plugin_id %></p>
+            <p class="sub"><%= provider_summary(plugin) %></p>
+          </div>
+          <%= form_with url: integration_connect_path(plugin.plugin_id), class: "actions", data: { turbo: false } do %>
+            <%= hidden_field_tag :workspace_id, @workspace.id %>
+            <% if plugin.plugin_app_registrations.size > 1 %>
+              <%= label_tag "instance_#{plugin.plugin_id}", "Server", class: "sub" %>
+              <%= text_field_tag :instance_host, nil, id: "instance_#{plugin.plugin_id}", class: "textinput", placeholder: "example.social" %>
+            <% end %>
+            <%= submit_tag "Connect", class: "button primary" %>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+<% end %>

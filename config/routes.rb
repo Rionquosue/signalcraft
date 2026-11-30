@@ -25,18 +25,29 @@ Rails.application.routes.draw do
     resources :moves, only: %i[new create], controller: "queue_moves"
   end
 
-  # Health checks (design specifications/02). /up is Rails' default.
-# Chunked uploads and validated media (design specifications/02); the
-# proxy may route /uploads/* and /media/* to the media role.
-resources :uploads, only: %i[create show] do
-  member do
-    put "chunks/:sequence", action: :chunk, as: :chunk, constraints: { sequence: /\d+/ }
-    post :complete
+  # Chunked uploads and validated media (design specifications/02); the
+  # proxy may route /uploads/* and /media/* to the media role.
+  resources :uploads, only: %i[create show] do
+    member do
+      put "chunks/:sequence", action: :chunk, as: :chunk, constraints: { sequence: /\d+/ }
+      post :complete
+    end
   end
-end
-get "media" => "media_assets#index", as: :media_assets
-get "media/:id" => "media_assets#show", as: :media_asset
+  get "media" => "media_assets#index", as: :media_assets
+  get "media/:id" => "media_assets#show", as: :media_asset
 
+  # Accounts and connecting them through addons (design specifications/04).
+  resources :accounts, only: %i[index] do
+    post :disconnect, on: :member
+  end
+  scope "integrations/:plugin_id", as: :integration, constraints: { plugin_id: /[a-z0-9_-]+/ } do
+    post "connect", to: "integrations#connect", as: :connect
+    get "callback", to: "integrations#callback", as: :callback
+    get "credentials/new", to: "integrations#new_credentials", as: :new_credentials
+    post "credentials", to: "integrations#create_credentials", as: :credentials
+  end
+
+  # Health checks (design specifications/02). /up is Rails' default.
   get "up" => "rails/health#show", as: :rails_health_check
   get "health/live" => "health#live"
   get "health/ready" => "health#ready"

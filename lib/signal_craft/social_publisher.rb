@@ -41,6 +41,23 @@ module SignalCraft
     ReconcileResult = Struct.new(:status, :receipt, :next_poll_at, :published_at, :remote_post_id, :remote_url,
                                  keyword_init: true)
 
+    # --- Connecting accounts (04, OAuth, webhooks and lifecycle) ---------------
+
+    # Where to send the user to sign in to the provider.
+    AuthorizationRequest = Struct.new(:url, keyword_init: true)
+
+    # What the host stores, encrypted. `credentials` is a JSON-compatible
+    # Hash; `expires_at` is when it needs refreshing (nil if it never does).
+    CredentialSet = Struct.new(:credentials, :expires_at, :scopes, keyword_init: true)
+
+    # The provider account the credentials belong to.
+    AccountIdentity = Struct.new(:provider_account_id, :display_name, :handle, :profile_url, :account_type,
+                                 keyword_init: true)
+
+    # One field of a declarative credential form (app password, API key).
+    # `type` is "string" or "secret"; secrets are never shown again.
+    CredentialField = Struct.new(:key, :label, :type, :help, :required, keyword_init: true)
+
     # Base for every normalized addon error. `safe_message` may be shown to
     # users; it never contains credentials or raw provider bodies.
     class Error < StandardError

@@ -34,3 +34,10 @@ namespace :test do
     ruby "-Ilib -Itest -e 'ARGV.each { |f| require f }' #{files.join(' ')}"
   end
 end
+
+namespace :signalcraft do
+  desc "Re-encrypt stored credentials with the newest encryption key (after appending a key)"
+  task reencrypt: :environment do
+    puts "Re-encrypted #{ReencryptCredentialsJob.perform_now} rows."
+  end
+end
