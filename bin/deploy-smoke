@@ -73,4 +73,14 @@ for _ in $(seq 1 60); do
 done
 echo "validated by FFmpeg: $state"
 [[ "$state" == "ready image/png image" ]] || { compose logs worker | tail -30; exit 1; }
+echo "== backup and restore"
+runner 'StoreAccount.create!(workspace: Workspace.find_by!(name: "Smoke"), plugin_id: "itch_io", provider_store_id: "backup", display_name: "Backup check", credentials: %({"api_key":"restore-me"}), connection_status: "connected")'
+compose exec -T postgres pg_dump -U signalcraft_migrator -Fc signalcraft > "$dir/backup.dump"
+compose exec -T postgres createdb -U signalcraft_migrator restore_check
+compose exec -T postgres pg_restore -U signalcraft_migrator -d restore_check --no-owner < "$dir/backup.dump"
+restored="$(compose exec -T -e DATABASE_NAME=restore_check -e DATABASE_USER=signalcraft_migrator \
+  -e DATABASE_PASSWORD_FILE=/var/www/signalcraft/config/secrets/database_migrator_password web \
+  ./bin/rails runner 'print [MediaChunk.count, StoreAccount.find_by!(provider_store_id: "backup").credentials].join(" ")' 2>/dev/null)"
+[[ "$restored" == '1 {"api_key":"restore-me"}' ]] || { echo "FAIL restore: $restored"; exit 1; }
+echo "restored dump has the media chunks and decrypts credentials with the deployment's keys"
 echo "DEPLOY SMOKE PASSED"
