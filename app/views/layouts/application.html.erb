@@ -6,6 +6,7 @@
     <meta name="application-name" content="SignalCraft">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
+    <%= csp_meta_tag %>
     <%= stylesheet_link_tag :app, "data-turbo-track": "reload" %>
     <%= javascript_importmap_tags %>
   </head>
@@ -19,10 +20,10 @@
       </header>
       <div class="layout">
         <nav class="rail" aria-label="Main">
-          <%= link_to "Queue", root_path, class: "nav active", aria: { current: "page" } %>
+          <%= link_to "Queue", root_path, class: class_names("nav", active: current_page?(root_path)), aria: { current: (current_page?(root_path) ? "page" : nil) } %>
           <span class="nav disabled" aria-disabled="true">Calendar</span>
           <span class="nav disabled" aria-disabled="true">Drafts</span>
-          <span class="nav disabled" aria-disabled="true">Media</span>
+          <%= link_to "Media", media_assets_path, class: class_names("nav", active: controller_name == "media_assets"), aria: { current: (controller_name == "media_assets" ? "page" : nil) } %>
           <span class="nav disabled" aria-disabled="true">History</span>
           <span class="nav disabled" aria-disabled="true">Insights</span>
           <p class="rail-heading">Workspace</p>

@@ -244,3 +244,13 @@ tr.invalid { background: var(--error-surface); }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; animation: none !important; }
 }
+
+/* Media page (design specifications/05, Media upload) */
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.upload { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.upload progress { width: 200px; }
+.media-grid { list-style: none; padding: 0; margin: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+.media-item { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: 12px; min-width: 0; }
+.media-item .name { margin: 8px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.media-item .thumb { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-control); display: block; background: var(--border); }
+.media-item audio { width: 100%; }

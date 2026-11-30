@@ -18,7 +18,8 @@ Rails.application.configure do
     policy.form_action :self
   end
 
-  # Generate session nonces for permitted importmap and inline scripts.
-  config.content_security_policy_nonce_generator = ->(request) { request.session.id.to_s }
-  config.content_security_policy_nonce_directives = %w[script-src]
+  # A fresh random nonce per response for the importmap and Turbo's inline
+  # script and progress-bar style (read from csp_meta_tag).
+  config.content_security_policy_nonce_generator = ->(_request) { SecureRandom.base64(16) }
+  config.content_security_policy_nonce_directives = %w[script-src style-src]
 end

@@ -1,0 +1,102 @@
+# frozen_string_literal: true
+
+module Media
+  # Browser-side chunked uploads into PostgreSQL (design specifications/02,
+  # Chunked upload protocol). Each chunk is stored in one short transaction;
+  # completion verifies the byte count and contiguous chunks, hashes the
+  # stored bytes and queues validation.
+  module Uploads
+    SESSION_LIFETIME = 24.hours
+
+    class Error < StandardError
+      attr_reader :status
+
+      def initialize(message, status: :unprocessable_entity)
+        super(message)
+        @status = status
+      end
+    end
+
+    module_function
+
+    # Creates an incomplete original and its upload session.
+    def start!(workspace:, user:, byte_size:, content_type: nil, filename: nil, now: Time.current)
+      settings = SignalCraft.settings
+      byte_size = Integer(byte_size, exception: false)
+      unless byte_size&.between?(1, settings.max_upload_bytes)
+        raise Error.new("Files can be at most #{settings.max_upload_bytes} bytes.", status: :content_too_large)
+      end
+      if UploadSession.in_progress.where(user: user).count >= settings.max_uploads_per_user
+        raise Error.new("Finish or cancel your other uploads first.", status: :too_many_requests)
+      end
+      if workspace_usage(workspace) + byte_size > settings.workspace_media_quota_bytes
+        raise Error.new("This workspace has used its media storage.", status: :content_too_large)
+      end
+
+      MediaAsset.transaction do
+        asset = MediaAsset.create!(workspace: workspace, kind: "original", state: "uploading", byte_size: byte_size,
+                                   declared_content_type: content_type.to_s[0, 255].presence,
+                                   original_filename: File.basename(filename.to_s)[0, 255].presence, uploader: user)
+        UploadSession.create!(workspace: workspace, media_asset: asset, user: user, expected_size: byte_size,
+                              chunk_size: settings.media_chunk_bytes, expires_at: now + SESSION_LIFETIME)
+      end
+    end
+
+    # Bytes held by the workspace's stored assets, for the quota.
+    def workspace_usage(workspace)
+      MediaAsset.where(workspace: workspace).where.not(state: %w[failed expired rejected]).sum(:byte_size)
+    end
+
+    # Stores chunk `seq`. Re-sending identical bytes is a no-op; different
+    # bytes for a stored sequence are a conflict.
+    def store_chunk!(session, seq, data)
+      seq = Integer(seq, exception: false)
+      raise Error.new("No such chunk.", status: :not_found) unless seq&.between?(0, session.expected_chunks - 1)
+
+      expected = seq == session.expected_chunks - 1 ? session.expected_size - (seq * session.chunk_size) : session.chunk_size
+      raise Error.new("Chunk #{seq} must be #{expected} bytes.", status: :bad_request) unless data.bytesize == expected
+
+      inserted = MediaChunk.insert_all([{ media_asset_id: session.media_asset_id, seq: seq, data: data }],
+                                       unique_by: %i[media_asset_id seq])
+      return :stored if inserted.length == 1
+
+      stored = MediaChunk.where(media_asset_id: session.media_asset_id, seq: seq).pick(:data)
+      raise Error.new("Chunk #{seq} was already stored with different bytes.", status: :conflict) unless stored == data
+
+      :unchanged
+    end
+
+    def received(session)
+      MediaChunk.where(media_asset_id: session.media_asset_id).order(:seq).pluck(:seq)
+    end
+
+    # Verifies the upload, records its checksum and queues validation.
+    def complete!(session, now: Time.current)
+      asset = session.media_asset
+      return asset if session.completed_at
+
+      count, bytes = MediaChunk.where(media_asset_id: asset.id).pick(Arel.sql("count(*), coalesce(sum(octet_length(data)), 0)"))
+      unless count == session.expected_chunks && bytes == session.expected_size &&
+             received(session) == (0...session.expected_chunks).to_a
+        raise Error.new("Some chunks are missing.", status: :conflict)
+      end
+
+      _size, sha256 = Chunks.digest(asset)
+      MediaAsset.transaction do
+        session.lock!
+        next if session.completed_at
+
+        asset.update!(state: "uploaded", sha256: [sha256].pack("H*"))
+        session.update!(completed_at: now)
+        Media.validate!(asset)
+      end
+      asset.reload
+    end
+
+    # Removes abandoned uploads and their chunks (02: after 24 hours).
+    def expire!(now: Time.current)
+      ids = UploadSession.where(completed_at: nil).where("expires_at <= ?", now).pluck(:media_asset_id)
+      ids.each_slice(100).sum { |slice| MediaAsset.where(id: slice, state: "uploading").destroy_all.size }
+    end
+  end
+end

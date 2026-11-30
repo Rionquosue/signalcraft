@@ -1,0 +1,12 @@
+<% if asset.ready? %>
+  <% case asset.media_kind %>
+  <% when "image" %>
+    <%= image_tag media_asset_path(asset), alt: asset.original_filename.to_s, class: "thumb", loading: "lazy" %>
+  <% when "video" %>
+    <video class="thumb" src="<%= media_asset_path(asset) %>" controls preload="metadata"></video>
+  <% else %>
+    <audio src="<%= media_asset_path(asset) %>" controls preload="none"></audio>
+  <% end %>
+<% else %>
+  <div class="thumb placeholder" aria-hidden="true"></div>
+<% end %>

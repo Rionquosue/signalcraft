@@ -26,6 +26,17 @@ Rails.application.routes.draw do
   end
 
   # Health checks (design specifications/02). /up is Rails' default.
+# Chunked uploads and validated media (design specifications/02); the
+# proxy may route /uploads/* and /media/* to the media role.
+resources :uploads, only: %i[create show] do
+  member do
+    put "chunks/:sequence", action: :chunk, as: :chunk, constraints: { sequence: /\d+/ }
+    post :complete
+  end
+end
+get "media" => "media_assets#index", as: :media_assets
+get "media/:id" => "media_assets#show", as: :media_asset
+
   get "up" => "rails/health#show", as: :rails_health_check
   get "health/live" => "health#live"
   get "health/ready" => "health#ready"

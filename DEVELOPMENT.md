@@ -22,7 +22,8 @@ This is the core Rails application described in `design specifications/02_Rails_
 | Health endpoints `/health/live` and `/health/ready` | Done |
 | Docker image, entrypoint and example compose file | Built and smoke-tested (read-only root, UID 10001, health checks) |
 | FFmpeg client: streamed multipart uploads from PostgreSQL chunks, polling, resumable verified downloads, retries, restart recovery, remote cleanup (`SignalCraft::FfmpegClient`, `app/services/media`, `MediaProcessingJob` every 2 seconds) | Done, tested against a fake service and the real FFmpeg service |
-| Media uploads, credential refresh, host HTTP client, Insights, addons, History and Calendar pages | Not started |
+| Chunked, resumable uploads (`/uploads`, `Media::Uploads`, upload Stimulus controller) with size, per-user and workspace quota limits, 24-hour expiry and automatic validation; Media page; ranged previews of validated media with safety headers (`/media/:id`, `Media::Preview`) | Done, tested (including a browser upload) |
+| Media in the composer, signed provider fetches, media garbage collection, credential refresh, host HTTP client, Insights, addons, History and Calendar pages | Not started |
 
 ### Media processing
 
@@ -37,7 +38,7 @@ Retryable failures (network, 429/503, `processing_timeout`, `resource_limit`, `p
 
 Point `ffmpeg_base_url` and `ffmpeg_api_key_file` (in `config/signalcraft.yml`) at a running FFmpeg service. Without a key, media requests wait and nothing else is affected.
 
-Known limits: there are no upload endpoints yet, so call `Media.validate!` from the console; there is no overall deadline for a job that stays `processing`; and an identical copy of a ready original is rejected as `duplicate_media` rather than linked to the existing asset.
+Known limits: there is no overall deadline for a job that stays `processing`; and an identical copy of a ready original is rejected as `duplicate_media` rather than linked to the existing asset.
 
 ### Known limits of the publishing path
 
