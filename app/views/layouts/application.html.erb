@@ -28,7 +28,7 @@
           <span class="nav disabled" aria-disabled="true">Insights</span>
           <p class="rail-heading">Workspace</p>
           <%= link_to "Accounts", accounts_path, class: class_names("nav", active: controller_name.in?(%w[accounts integrations])), aria: { current: (controller_name == "accounts" ? "page" : nil) } %>
-          <span class="nav disabled" aria-disabled="true">Settings</span>
+          <%= link_to "Settings", settings_plugins_path, class: class_names("nav", active: controller_path.start_with?("settings/")), aria: { current: (controller_path.start_with?("settings/") ? "page" : nil) } %>
         </nav>
         <main class="work" id="main">
           <%= render "layouts/flash" %>

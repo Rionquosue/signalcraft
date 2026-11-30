@@ -1,0 +1,46 @@
+<% content_for :title, "Plugins · Settings · SignalCraft" %>
+
+<div class="workhead">
+  <div>
+    <h1>Plugins</h1>
+    <p class="sub"><%= @workspace.name %> · Addons are installed with the server; here you choose which this workspace uses.</p>
+  </div>
+</div>
+
+<% if @plugins.empty? %>
+  <div class="empty"><p>No addons are installed on this server.</p></div>
+<% else %>
+  <ul class="account-list">
+    <% @plugins.each do |plugin| %>
+      <% enablement = @enablements[plugin.plugin_id] %>
+      <% enabled = enablement&.enabled? %>
+      <% accounts = @accounts.fetch(plugin.plugin_id, 0) %>
+      <% pending = @pending.fetch(plugin.plugin_id, 0) %>
+      <li class="card account-row" id="plugin_<%= plugin.plugin_id %>">
+        <div>
+          <p class="name"><%= plugin.manifest["name"] || plugin.plugin_id %>
+            <span class="sub">version <%= plugin.version %> · <%= plugin.kind %></span>
+            <% if enabled %><span class="badge">Enabled</span><% end %>
+          </p>
+          <% if plugin.usable? %>
+            <p class="sub">Compatible with this server (plugin API <%= plugin.plugin_api %>)</p>
+          <% else %>
+            <p class="error-text">Not loaded: <%= plugin_problem(plugin) %></p>
+          <% end %>
+          <p class="sub"><%= pluralize(accounts, "account") %> · <%= pluralize(pending, "pending publication") %></p>
+        </div>
+        <div class="actions">
+          <% if Array(plugin.manifest["settings"]).any? %>
+            <%= link_to "Settings", edit_settings_plugin_path(plugin.plugin_id, workspace_id: @workspace.id), class: "button" %>
+          <% end %>
+          <% if enabled %>
+            <%= button_to "Disable", disable_settings_plugin_path(plugin.plugin_id), params: { workspace_id: @workspace.id }, class: "button",
+                          form: { data: { turbo_confirm: "Disable #{plugin.manifest['name'] || plugin.plugin_id}? #{pluralize(accounts, 'account')} stop publishing and #{pluralize(pending, 'pending publication')} wait until it is enabled again. Publications already sending may finish." } } %>
+          <% elsif plugin.usable? %>
+            <%= button_to "Enable", enable_settings_plugin_path(plugin.plugin_id), params: { workspace_id: @workspace.id }, class: "button primary" %>
+          <% end %>
+        </div>
+      </li>
+    <% end %>
+  </ul>
+<% end %>

@@ -47,6 +47,16 @@ Rails.application.routes.draw do
     post "credentials", to: "integrations#create_credentials", as: :credentials
   end
 
+  # Settings → Plugins (design specifications/05): owner-only.
+  namespace :settings do
+    resources :plugins, only: %i[index edit update] do
+      member do
+        post :enable
+        post :disable
+      end
+    end
+  end
+
   # Health checks (design specifications/02). /up is Rails' default.
   get "up" => "rails/health#show", as: :rails_health_check
   get "health/live" => "health#live"

@@ -1,0 +1,39 @@
+<% content_for :title, "#{@plugin.manifest['name']} settings · SignalCraft" %>
+
+<div class="card narrow">
+  <h1><%= @plugin.manifest["name"] || @plugin.plugin_id %> settings</h1>
+  <p class="sub"><%= @workspace.name %></p>
+  <%= form_with url: settings_plugin_path(@plugin.plugin_id), method: :patch do %>
+    <%= hidden_field_tag :workspace_id, @workspace.id %>
+    <% @enablement.descriptors.each do |field| %>
+      <% key = field["key"] %>
+      <% id = "settings_#{key}" %>
+      <% current = @enablement.settings.fetch(key, field["default"]) %>
+      <div class="field">
+        <% if field["type"] == "boolean" %>
+          <label class="chip-check">
+            <%= hidden_field_tag "settings[#{key}]", "0", id: nil %>
+            <%= check_box_tag "settings[#{key}]", "1", current == true, id: id %>
+            <%= field["label"] || key.humanize %>
+          </label>
+        <% else %>
+          <%= label_tag id, field["label"] || key.humanize, class: "label" %>
+          <% case field["type"] %>
+          <% when "enum" %>
+            <%= select_tag "settings[#{key}]", options_for_select(Array(field["values"]), current), id: id, class: "textinput", include_blank: field["default"].nil? %>
+          <% when "secret" %>
+            <%= password_field_tag "settings[#{key}]", nil, id: id, class: "textinput", autocomplete: "off",
+                                   placeholder: (@enablement.secret_set?(key) ? "Saved · leave blank to keep" : nil) %>
+          <% when "integer", "decimal" %>
+            <%= number_field_tag "settings[#{key}]", current, id: id, class: "textinput", step: (field["type"] == "decimal" ? "any" : 1) %>
+          <% else %>
+            <%= text_field_tag "settings[#{key}]", current, id: id, class: "textinput", maxlength: 2000 %>
+          <% end %>
+        <% end %>
+        <% if field["help"].present? %><p class="sub"><%= field["help"] %></p><% end %>
+      </div>
+    <% end %>
+    <%= submit_tag "Save settings", class: "button primary" %>
+    <%= link_to "Cancel", settings_plugins_path(workspace_id: @workspace.id), class: "button" %>
+  <% end %>
+</div>

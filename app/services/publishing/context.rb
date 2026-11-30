@@ -26,7 +26,7 @@ module Publishing
       @social_account = attempt.post_target.social_account
       @checkpoints = Checkpoints.new(attempt)
       @settings = WorkspacePlugin.find_by(workspace_id: @social_account.workspace_id,
-                                          plugin_id: @social_account.plugin_id)&.settings || {}
+                                          plugin_id: @social_account.plugin_id)&.resolved_settings || {}
     end
 
     # Decrypted only here, inside the addon call that needs them.

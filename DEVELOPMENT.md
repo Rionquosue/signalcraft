@@ -28,6 +28,7 @@ This is the core Rails application described in `design specifications/02_Rails_
 | Credential refresh under the account lease with a version check, before expiry and after `AuthenticationExpired` (`Accounts::CredentialRefresh`); re-encryption after key rotation (`bin/rails signalcraft:reencrypt`) | Done, tested |
 | Host HTTP client for addons (`SignalCraft::HttpClient`): HTTPS, checked destinations without DNS rebinding, revalidated redirects, size and time limits; `outbound_private_hosts` allowlist | Done, tested |
 | Bluesky addon (`plugins/bluesky`, 02-5): app-password sign-in with session refresh and app-password fallback, text posts with link facets and grapheme limits, rate limits, reconciliation after a lost response | Done, tested end to end against a fake PDS; images, video, atproto OAuth and metrics not yet |
+| Settings → Plugins (owner-only): version, compatibility and load problems, affected accounts and pending publications, enable/disable with impact and audit, declarative addon settings with encrypted secrets | Done, tested |
 | Per-platform media overrides in the UI, media preparation for providers, signed provider fetches, media garbage collection, Insights, addons, History and Calendar pages | Not started |
 
 ### Media processing
@@ -49,7 +50,7 @@ Known limits: there is no overall deadline for a job that stays `processing`; an
 
 - Targets with media are blocked as `media_unavailable` until media preparation (`prepare_media`, variants, signed fetches) exists.
 - Addons that register an app per server (Mastodon) need a registration hook before their first connection; other addons use the operator-configured registration.
-- An addon only publishes when its workspace has enabled it (`workspace_plugins.enabled`); there is no Settings → Plugins page yet, so enable it from the console.
+- An addon only publishes when its workspace has enabled it in Settings → Plugins.
 - Tracked links are not substituted into snapshots yet (sheet 09).
 - The composer has no autosave; "Save draft" saves text and schedule choices.
 
