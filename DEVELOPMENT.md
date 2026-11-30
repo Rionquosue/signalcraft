@@ -49,7 +49,8 @@ This is the core Rails application described in `design specifications/02_Rails_
 | itch.io addon (`plugins/itch_io`, 02-7): API key with an unscoped-key warning, games as products, purchases with price parsing per currency, quantity, buyer data discarded, per-game cursor with a one-hour overlap | Done, tested against a fake API |
 | Store webhooks (`/integrations/{plugin_id}/webhooks/{token}`, 04): URL and signing secret issued per store and shown once, digest-only tokens, rotation with a one-day overlap, the addon verifies signatures over the raw body, events deduplicated per store | Done, tested with Jinxxy |
 | Jinxxy addon (`plugins/jinxxy`, 02-8): API key, products, orders updated since a cursor (refunds update orders), customer and license data discarded, signed webhooks rejecting stale events, discount attribution codes linked to a social account | Done, tested against a fake API; endpoint paths and the signature scheme follow the sheet's sources and are to be confirmed against the API reference |
-| Per-platform media overrides in the UI, media garbage collection, FX rates, attribution, Revenue by source | Not started |
+| Revenue by source (09): ECB reference rates (nightly, converted through EUR, up to 7 days stale, otherwise excluded and flagged); attribution model v1 per order line (code 100%, click share by age with the workspace's half-life and window, or unattributed; shares sum to 1), recomputed nightly and when orders arrive; per platform and account posts, human clicks, orders, net revenue in the reporting currency, costs (paid API usage and manual monthly costs), profit and profit per post; "Not enough data" and "Where to focus" | Done, tested |
+| Per-platform media overrides in the UI, media garbage collection, composer "Track clicks" toggle and profile links, calendar drag-to-reschedule, relay long-polling | Not started |
 
 ### Media processing
 

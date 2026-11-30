@@ -20,10 +20,14 @@
 <% if @workspace.nil? %>
   <div class="empty"><p>You're not a member of any workspace yet.</p></div>
 <% else %>
-  <section class="card insights-note">
-    <h2>Revenue by source</h2>
-    <p class="sub">Connect an itch.io or Jinxxy store in Accounts to see estimated revenue and profit by platform. Until then, this page shows platform metrics and clicks on your tracked links.</p>
-  </section>
+  <% if @revenue %>
+    <%= render "revenue", revenue: @revenue %>
+  <% else %>
+    <section class="card insights-note">
+      <h2>Revenue by source</h2>
+      <p class="sub">Connect an itch.io or Jinxxy store in Accounts to see estimated revenue and profit by platform. Until then, this page shows platform metrics and clicks on your tracked links.</p>
+    </section>
+  <% end %>
 
   <h2>Post performance</h2>
   <p class="sub">Each platform counts differently, so numbers are shown with the platform's own metric name and never added together across platforms. Only video platforms report watch time; no platform reports reading time for text or images.</p>

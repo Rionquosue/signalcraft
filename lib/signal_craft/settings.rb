@@ -97,6 +97,8 @@ module SignalCraft
     # --- Tracked links and Insights (09) -------------------------------------------------
     # Off on LAN-only deployments, where PUBLIC_BASE_URL is not reachable from the internet.
     define :tracked_links, :enum, default: "on", values: %w[on off]
+    define :insights_min_posts, :integer, default: 5, min: 1, max: 1000
+    define :insights_min_orders, :integer, default: 5, min: 1, max: 1000
     define :store_poll_minutes, :integer, default: 15, min: 5, max: 1440
     define :bot_burst_threshold, :integer, default: 20, min: 2, max: 10_000
     define :click_raw_retention_days, :integer, default: 90, min: 1, max: 3650

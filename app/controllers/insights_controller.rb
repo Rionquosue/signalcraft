@@ -22,6 +22,32 @@ class InsightsController < ApplicationController
     @metrics = latest_metrics(ids)
     @clicks = TrackedLink.where(post_target_id: ids).joins("JOIN link_click_daily d ON d.tracked_link_id = tracked_links.id")
                          .group(:post_target_id).sum("d.human_clicks")
+    @has_stores = @workspace.store_accounts.exists?
+    if @has_stores
+      @revenue = Insights::Revenue.new(@workspace, from: @days.days.ago, min_posts: SignalCraft.settings.insights_min_posts,
+                                                   min_orders: SignalCraft.settings.insights_min_orders)
+    end
+    @owner = membership_for(@workspace.id).owner?
+  end
+
+  # A manual monthly cost (09, Costs per source); owners only.
+  def create_cost
+    workspace = current_user.workspaces.active.find(params.require(:workspace_id))
+    raise WorkspaceAccess::Forbidden unless membership_for(workspace.id).owner?
+
+    scope = params[:scope].to_s
+    account = workspace.social_accounts.find_by(id: scope.delete_prefix("account:")) if scope.start_with?("account:")
+    plugin_id = scope.delete_prefix("platform:") if scope.start_with?("platform:")
+    month = Date.strptime(params[:month].to_s, "%Y-%m") rescue nil
+    amount = (BigDecimal(params[:amount].to_s) * 100).round rescue nil
+    entry = CostEntry.new(workspace: workspace, social_account: account, plugin_id: plugin_id, period_start: month,
+                          amount_minor: amount, currency: params[:currency].to_s.upcase.presence || workspace.reporting_currency,
+                          note: params[:note].to_s[0, 500].presence, creator: current_user)
+    if month && entry.save
+      redirect_to insights_path(workspace_id: workspace.id), notice: "Cost recorded."
+    else
+      redirect_to insights_path(workspace_id: workspace.id), alert: "Enter a month, an amount and a currency."
+    end
   end
 
   private

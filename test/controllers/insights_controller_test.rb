@@ -25,4 +25,36 @@ class InsightsControllerTest < ActionDispatch::IntegrationTest
     assert_match(/Quotes\s*not reported/, row.text.squish)
     assert_match(/Link clicks \(tracked\)\s*4/, row.text.squish)
   end
+  test "revenue by source shows attributed revenue, costs and the not-enough-data mark" do
+    install_addon!("itch_io")
+    workspace = workspaces(:studio)
+    store = StoreAccount.create!(workspace: workspace, plugin_id: "itch_io", provider_store_id: "s1", display_name: "Store",
+                                 credentials: "{}", connection_status: "connected")
+    product = store.store_products.create!(workspace: workspace, provider_product_id: "g1", name: "Game")
+    order = store.store_orders.create!(workspace: workspace, provider_order_id: "o1", ordered_at: 1.day.ago, status: "completed",
+                                       currency: "USD", gross_minor: 2000, fee_minor: 200, fee_estimated: true)
+    order.store_order_items.create!(store_product: product, quantity: 1, gross_minor: 2000)
+    code = store.attribution_codes.create!(workspace: workspace, social_account: social_accounts(:studio_bluesky), code: "X1", kind: "discount")
+    order.update!(codes: ["X1"])
+    Insights::Attribution.new(workspace).allocate(order)
+    CostEntry.create!(workspace: workspace, social_account: social_accounts(:studio_bluesky), period_start: Date.current.beginning_of_month,
+                      amount_minor: 500, currency: "USD")
+    assert code
+
+    get insights_path
+    assert_response :success
+    table = css_select("table.revenue").last.text.squish
+    assert_match(/18\.00 USD/, table)
+    assert_match(/5\.00 USD/, table)
+    assert_match(/13\.00 USD/, table)
+    assert_select ".badge", text: "Not enough data"
+  end
+
+  test "owners add monthly costs" do
+    sign_in_as users(:alice)
+    post insights_costs_path, params: { workspace_id: workspaces(:studio).id, scope: "account:#{social_accounts(:studio_bluesky).id}",
+                                        month: "2026-11", amount: "12.50", currency: "usd", note: "Boost" }
+    entry = CostEntry.sole
+    assert_equal [1250, "USD", Date.new(2026, 11, 1), social_accounts(:studio_bluesky)], [entry.amount_minor, entry.currency, entry.period_start, entry.social_account]
+  end
 end

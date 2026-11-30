@@ -15,6 +15,9 @@ default: &default
   store_import:
     class: StoreImportJob
     schedule: every minute
+  insights_nightly:
+    class: InsightsJob
+    schedule: every day at 2:41am
   media_cleanup:
     class: MediaCleanupJob
     schedule: every day at 3:17am

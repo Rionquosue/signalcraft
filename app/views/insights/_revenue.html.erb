@@ -1,0 +1,66 @@
+<%# Revenue by source (design specifications/09, Comparison and guidance). %>
+<% money = ->(minor) { number_to_currency(minor.to_d / 100, unit: "", precision: 2) + " #{revenue.currency}" } %>
+<section class="card insights-note">
+  <h2>Revenue by source</h2>
+  <p class="sub">Estimated: sales are linked to posts by code where an order used one, otherwise by recent clicks on tracked links. Platform totals are upper estimates (buyers who would have bought anyway are still credited); comparing platforms is more reliable than the absolute numbers. Buyers who saw a post but went to the store directly appear as Unattributed.</p>
+
+  <% focus = revenue.focus %>
+  <% if focus.any? %>
+    <p><strong>Where to focus:</strong>
+      <%= safe_join(focus.map { |row| "#{row.label} (#{row.platform}): #{money.call(row.profit_per_post)} per post from #{pluralize(row.posts, 'post')} and #{pluralize(row.orders, 'order')}" }, "; ") %>.
+      These are estimates.</p>
+  <% else %>
+    <p class="sub">Not enough data yet to suggest where to focus (at least <%= SignalCraft.settings.insights_min_posts %> posts and <%= SignalCraft.settings.insights_min_orders %> attributed orders per source).</p>
+  <% end %>
+
+  <% [["Platforms", revenue.platforms], ["Accounts", revenue.accounts]].each do |title, rows| %>
+    <h3><%= title %></h3>
+    <div class="table-scroll">
+      <table class="attempts revenue">
+        <thead><tr><th>Source</th><th>Posts</th><th>Clicks</th><th>Clicks/post</th><th>Orders</th><th>Net revenue</th><th>Costs</th><th>Profit</th><th>Profit/post</th></tr></thead>
+        <tbody>
+          <% rows.sort_by { |row| -row.profit_per_post.to_d }.each do |row| %>
+            <tr>
+              <td><%= row.label %><%= tag.span(" · #{row.platform}", class: "sub") if title == "Accounts" %>
+                <% unless revenue.enough_data?(row) %><span class="badge">Not enough data</span><% end %></td>
+              <td><%= row.posts %></td>
+              <td><%= row.clicks %></td>
+              <td><%= row.clicks_per_post ? row.clicks_per_post.round(1) : "—" %></td>
+              <td><%= row.orders %></td>
+              <td><%= money.call(row.revenue) %></td>
+              <td><%= money.call(row.costs) %></td>
+              <td><%= money.call(row.profit) %></td>
+              <td><%= row.profit_per_post ? money.call(row.profit_per_post) : "—" %></td>
+            </tr>
+          <% end %>
+          <% if title == "Platforms" %>
+            <tr><td>Unattributed</td><td>—</td><td>—</td><td>—</td><td><%= revenue.unattributed.orders %></td><td><%= money.call(revenue.unattributed.revenue) %></td><td>—</td><td>—</td><td>—</td></tr>
+          <% end %>
+        </tbody>
+      </table>
+    </div>
+  <% end %>
+  <p class="sub">Workspace-wide costs, not charged to any source: <%= money.call(revenue.workspace_costs) %>.
+    <% if revenue.excluded_orders.positive? %><span class="error-text"><%= pluralize(revenue.excluded_orders, "order line") %> excluded: no exchange rate within 7 days of the order.</span><% end %></p>
+
+  <% if @owner %>
+    <details>
+      <summary>Add a monthly cost</summary>
+      <%= form_with url: insights_costs_path, class: "filters" do %>
+        <%= hidden_field_tag :workspace_id, @workspace.id %>
+        <%= label_tag :scope, "Charged to", class: "visually-hidden" %>
+        <%= select_tag :scope, options_for_select([["Whole workspace", "workspace"]] +
+                       @accounts.map(&:plugin).uniq.map { |p| ["#{p.manifest['name'] || p.plugin_id} (platform)", "platform:#{p.plugin_id}"] } +
+                       @accounts.map { |a| [a.display_name, "account:#{a.id}"] }), class: "textinput" %>
+        <%= label_tag :month, "Month", class: "visually-hidden" %>
+        <%= month_field_tag :month, Date.current.strftime("%Y-%m"), class: "textinput" %>
+        <%= label_tag :amount, "Amount", class: "visually-hidden" %>
+        <%= number_field_tag :amount, nil, step: "0.01", min: 0, placeholder: "Amount", class: "textinput small", required: true %>
+        <%= label_tag :currency, "Currency", class: "visually-hidden" %>
+        <%= text_field_tag :currency, @workspace.reporting_currency, size: 3, maxlength: 3, class: "textinput small" %>
+        <%= text_field_tag :note, nil, placeholder: "Note (promotion, tools…)", class: "textinput", maxlength: 500 %>
+        <%= submit_tag "Add cost", class: "button", name: nil %>
+      <% end %>
+    </details>
+  <% end %>
+</section>

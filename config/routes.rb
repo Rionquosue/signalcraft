@@ -32,6 +32,7 @@ Rails.application.routes.draw do
   get "calendar" => "calendar#show", as: :calendar
   get "drafts" => "drafts#index", as: :drafts
   get "insights" => "insights#show", as: :insights
+  post "insights/costs" => "insights#create_cost", as: :insights_costs
 
   # Chunked uploads and validated media (design specifications/02); the
   # proxy may route /uploads/* and /media/* to the media role.

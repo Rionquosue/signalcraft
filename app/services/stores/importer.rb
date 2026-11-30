@@ -109,6 +109,8 @@ module Stores
           record.store_order_items.create!(store_product: product, quantity: items.sum { |i| i.quantity.to_i.clamp(1, 1_000_000) },
                                            gross_minor: items.sum { |i| i.gross_minor.to_i })
         end
+        # Late or changed orders are attributed at once (09, Attribution model).
+        Insights::Attribution.new(@store.workspace, now: @now).allocate(record.reload)
         true
       end
     end

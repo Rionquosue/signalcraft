@@ -290,3 +290,4 @@ tr.invalid { background: var(--error-surface); }
 .metrics div { min-width: 0; }
 .metrics dt { font-size: 0.8em; color: var(--text-secondary); }
 .metrics dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 600; }
+.table-scroll { overflow-x: auto; }
