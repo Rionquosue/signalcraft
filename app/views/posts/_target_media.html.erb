@@ -1,0 +1,33 @@
+<%# This platform's media (05, What can differ per platform: selection, order and alt text). %>
+<% attached = target.effective_media.includes(:media_asset).to_a %>
+<% others = library.reject { |asset| attached.any? { |item| item.media_asset_id == asset.id } } %>
+<fieldset class="field media-picker">
+  <legend class="label">Media for <%= platform %></legend>
+  <% if target.media_overridden? %>
+    <span class="badge neutral">Edited for <%= platform %></span>
+  <% else %>
+    <span class="sub">Following the shared media</span>
+  <% end %>
+  <% if attached.empty? && others.empty? %>
+    <p class="sub">No ready media yet.</p>
+  <% else %>
+    <ul class="media-grid">
+      <% (attached.map { |item| [item.media_asset, item, true] } + others.map { |asset| [asset, nil, false] }).each_with_index do |(asset, item, selected), index| %>
+        <li class="media-item">
+          <%= render "media_assets/preview", asset: asset %>
+          <label class="chip-check">
+            <%= hidden_field_tag "target_media[#{asset.id}][selected]", "0", id: nil %>
+            <%= check_box_tag "target_media[#{asset.id}][selected]", "1", selected, id: "target_media_#{asset.id}" %>
+            <%= asset.original_filename || "Untitled" %>
+          </label>
+          <%= label_tag "target_media_#{asset.id}_position", "Order", class: "sub" %>
+          <%= number_field_tag "target_media[#{asset.id}][position]", index + 1, min: 1, max: 99, id: "target_media_#{asset.id}_position", class: "textinput small" %>
+          <% if asset.media_image? %>
+            <%= label_tag "target_media_#{asset.id}_alt", "Alt text", class: "sub" %>
+            <%= text_area_tag "target_media[#{asset.id}][alt_text]", item&.alt_text, rows: 2, maxlength: 5000, id: "target_media_#{asset.id}_alt", class: "textinput" %>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+</fieldset>

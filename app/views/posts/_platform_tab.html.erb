@@ -23,12 +23,16 @@
                           maxlength: 20_000, class: "textinput" %>
         <p class="sub"><%= target.effective_body.length %> characters. Saving changes only this platform; its time is unchanged.</p>
       </div>
+      <%= render "target_media", target: target, platform: platform, library: @library || [] %>
       <div class="actions">
         <%= form.submit "Save for #{platform}", class: "button" %>
       </div>
     <% end %>
     <% if target.body_overridden? %>
-      <%= button_to "Reset to shared", body_post_target_path(target), method: :delete, class: "button" %>
+      <%= button_to "Reset text to shared", body_post_target_path(target), method: :delete, class: "button" %>
+    <% end %>
+    <% if target.media_overridden? %>
+      <%= button_to "Reset media to shared", media_post_target_path(target), method: :delete, class: "button" %>
     <% end %>
     <% if (problem = target.scheduling_problem) %>
       <p class="error-text" role="alert"><%= problem %></p>

@@ -5,6 +5,7 @@
 # schedule, which is a separate action from content edits.
 class PostTargetsController < ApplicationController
   include WorkspaceAccess
+  include MediaSelection
 
   before_action :set_target
   before_action -> { require_publisher!(@target.workspace_id) }
@@ -16,13 +17,18 @@ class PostTargetsController < ApplicationController
   # Text for this platform only. Submitting the shared text unchanged keeps
   # the field inheriting.
   def update
-    body = params.dig(:post_target, :body).to_s
-    if !@target.body_overridden? && body == @target.post.body
-      redirect_to target_tab_path, notice: "No changes."
-      return
+    changes = {}
+    if params.dig(:post_target, :body)
+      body = params.dig(:post_target, :body).to_s
+      changes[:body] = body if @target.body_overridden? || body != @target.post.body
     end
+    if params.key?(:target_media)
+      media = selected_media(@target.workspace, :target_media)
+      changes[:media] = media unless media == media_list(@target.effective_media)
+    end
+    return redirect_to(target_tab_path, notice: "No changes.") if changes.empty?
 
-    @target.edit_for_platform!(by: current_user, body: body)
+    @target.edit_for_platform!(by: current_user, **changes)
     redirect_to target_tab_path,
                 notice: "Saved for #{@target.social_account.display_name}. Other platforms are unchanged."
   end
@@ -30,6 +36,11 @@ class PostTargetsController < ApplicationController
   def reset_body
     @target.reset_body_to_shared!(by: current_user)
     redirect_to target_tab_path, notice: "Text follows the shared draft again."
+  end
+
+  def reset_media
+    @target.reset_media_to_shared!(by: current_user)
+    redirect_to target_tab_path, notice: "Media follows the shared draft again."
   end
 
   def publish_now

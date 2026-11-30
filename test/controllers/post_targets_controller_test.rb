@@ -73,4 +73,31 @@ class PostTargetsControllerTest < ActionDispatch::IntegrationTest
     patch post_target_path(target), params: { post_target: { body: "nope" } }
     assert_response :not_found
   end
+  test "one platform's media can differ while the others keep the shared media and every target its slot" do
+    asset = lambda do |name|
+      original_asset.tap { |a| a.update!(state: "ready", content_type: "image/png", media_kind: "image", ready_at: Time.current, original_filename: name) }
+    end
+    shared = asset.call("shared.png")
+    own = asset.call("own.png")
+    daily_slots!(channel_queues(:studio_bluesky), "09:00")
+    first = new_target(body: "Shared")
+    second = PostTarget.create!(workspace: first.workspace, post: first.post, social_account: first.social_account, occurrence: 2,
+                                mode: "queue", state: "draft", creator: users(:alice))
+    first.post.update_shared_media!([{ media_asset: shared }], by: users(:bob))
+    first.reload.schedule!(by: users(:alice), mode: "queue")
+    due_before = first.reload.due_at
+
+    patch post_target_path(first), params: { post_target: { body: "Only here" },
+                                             target_media: { own.id => { selected: "1", position: "1", alt_text: "Own" },
+                                                             shared.id => { selected: "0" } } }
+    first.reload
+    assert first.media_overridden?
+    assert_equal [[own.id, "Own"]], first.effective_media.map { |m| [m.media_asset_id, m.alt_text] }
+    assert_equal "Only here", first.effective_body
+    assert_equal due_before, first.due_at
+    assert_equal [shared.id], second.reload.effective_media.map(&:media_asset_id)
+
+    delete media_post_target_path(first)
+    assert_equal [shared.id], first.reload.effective_media.map(&:media_asset_id)
+  end
 end

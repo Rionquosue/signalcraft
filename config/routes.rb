@@ -8,6 +8,7 @@ Rails.application.routes.draw do
   resources :post_targets, only: %i[update] do
     member do
       delete :body, action: :reset_body
+      delete :media, action: :reset_media
       post :publish_now
       post :unschedule
       post :cancel

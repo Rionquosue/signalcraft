@@ -6,6 +6,7 @@
 # PostTargetsController.
 class PostsController < ApplicationController
   include WorkspaceAccess
+  include MediaSelection
 
   before_action :set_post, only: %i[edit update]
   before_action -> { require_publisher!(@post.workspace_id) }, only: :update
@@ -100,22 +101,9 @@ class PostsController < ApplicationController
     @library = @post.workspace.media_assets.where(kind: "original", state: "ready").order(created_at: :desc).limit(60)
   end
 
-  # Selected media in the chosen order: media[ASSET_ID][selected|position|alt_text].
-  def media_params
-    @media_params ||= begin
-      raw = params.fetch(:media, {})
-      chosen = raw.permit(raw.keys.index_with { %i[selected position alt_text] }).to_h
-                  .select { |_id, item| item["selected"] == "1" }
-      assets = @post.workspace.media_assets.where(id: chosen.keys, kind: "original", state: "ready").index_by(&:id)
-      chosen.filter_map { |id, item| assets[id] && [item["position"].to_i, item["alt_text"].to_s.strip, assets[id]] }
-            .sort_by(&:first).map { |_position, alt, asset| { media_asset: asset, alt_text: alt.presence } }
-            .first(Post::MAX_MEDIA)
-    end
-  end
+  def media_params = @media_params ||= selected_media(@post.workspace)
 
-  def current_media
-    @post.post_media.map { |item| { media_asset: item.media_asset, alt_text: item.alt_text } }
-  end
+  def current_media = media_list(@post.post_media)
 
   def schedule_params
     params.fetch(:schedule, {}).permit!.to_h.transform_values do |row|
