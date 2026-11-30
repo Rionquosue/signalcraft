@@ -1,0 +1,48 @@
+<% content_for :title, "Calendar · SignalCraft" %>
+
+<% if @workspace.nil? %>
+  <div class="empty"><p>You're not a member of any workspace yet.</p></div>
+<% else %>
+  <% step = @view == "month" ? 1.month : 1.week %>
+  <div class="workhead">
+    <div>
+      <h1>Calendar</h1>
+      <p class="sub"><%= @workspace.name %> · Display: <%= @workspace.default_timezone %></p>
+    </div>
+    <div class="actions">
+      <%= link_to "Previous", calendar_path(request.query_parameters.merge(date: (@anchor - step).iso8601)), class: "button" %>
+      <%= link_to "Today", calendar_path(request.query_parameters.except("date")), class: "button" %>
+      <%= link_to "Next", calendar_path(request.query_parameters.merge(date: (@anchor + step).iso8601)), class: "button" %>
+      <%= link_to(@view == "month" ? "Week" : "Month", calendar_path(request.query_parameters.merge(view: @view == "month" ? "week" : "month")), class: "button") %>
+    </div>
+  </div>
+
+  <h2 class="sub"><%= @view == "month" ? @anchor.strftime("%B %Y") : "#{@range.first.strftime('%-d %b')} – #{@range.last.strftime('%-d %b %Y')}" %></h2>
+
+  <div class="calendar <%= @view %>" role="list" aria-label="Agenda">
+    <% @range.each do |day| %>
+      <% items = @by_day.fetch(day, []) %>
+      <section class="day<%= ' today' if day == @zone.today %><%= ' outside' if @view == 'month' && day.month != @anchor.month %>" role="listitem"
+               aria-label="<%= day.strftime('%A %-d %B') %>">
+        <h3><%= day.strftime("%a %-d %b") %></h3>
+        <% if items.empty? %>
+          <p class="sub empty-day">Nothing scheduled</p>
+        <% else %>
+          <ul>
+            <% items.each do |target| %>
+              <% time = target.published_at || target.due_at %>
+              <li class="chip-item">
+                <%= link_to edit_post_path(target.post, target: target.id) do %>
+                  <span class="time" title="<%= time_with_offset(time, @workspace.default_timezone) %>"><%= time.in_time_zone(@zone).strftime("%H:%M") %></span>
+                  <span class="account"><%= target.social_account.display_name %></span>
+                  <span class="sub"><%= truncate(target.effective_body.to_s, length: 60) %></span>
+                <% end %>
+                <%= state_badge(target) %>
+              </li>
+            <% end %>
+          </ul>
+        <% end %>
+      </section>
+    <% end %>
+  </div>
+<% end %>

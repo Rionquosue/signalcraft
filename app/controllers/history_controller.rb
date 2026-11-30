@@ -1,0 +1,24 @@
+# frozen_string_literal: true
+
+# History (design specifications/05, Navigation): published, failed,
+# cancelled and uncertain targets, newest first, with their attempts.
+class HistoryController < ApplicationController
+  include WorkspaceAccess
+
+  STATES = %w[published failed cancelled needs_attention].freeze
+  PER_PAGE = 50
+
+  def index
+    @workspace = selected_workspace(params[:workspace_id])
+    return unless @workspace
+
+    @accounts = @workspace.social_accounts.order(:display_name)
+    scope = @workspace.post_targets.where(state: STATES.include?(params[:state]) ? params[:state] : STATES)
+    scope = scope.where(social_account_id: params[:account_id]) if params[:account_id].present?
+    @page = [params[:page].to_i, 1].max
+    @targets = scope.includes(:post, social_account: :plugin, publish_attempts: [])
+                    .order(updated_at: :desc).offset((@page - 1) * PER_PAGE).limit(PER_PAGE + 1).to_a
+    @more = @targets.size > PER_PAGE
+    @targets = @targets.first(PER_PAGE)
+  end
+end

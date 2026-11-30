@@ -41,7 +41,8 @@ This is the core Rails application described in `design specifications/02_Rails_
 | Discord (`plugins/discord_yagpdb`, 02-9) and Telegram (`plugins/telegram_bot`, 02-10) addons on the relay base, push mode | Done |
 | Relay pull mode (`RelayPullController`, `/integrations/{plugin_id}/relay/v1`): link tokens shown once and stored as digests, destinations reported by the relay become accounts, 120-second leases with extend, idempotent results, expired leases become unknown and are never reissued | Done, tested with Telegram; long-polling (waiting up to 25 s when nothing is due) not yet |
 | Paid-API budgets (`Publishing::Budget`, `provider_usage`): estimate reserved under the month's lock before sending, committed after, released when nothing was sent; no budget or not enough left blocks as `budget_exhausted`; composer shows the price | Done, tested with X |
-| Per-platform media overrides in the UI, media garbage collection, Insights, addons, History and Calendar pages | Not started |
+| History (outcomes with attempt details and service links), Calendar (week and month, display timezone, agenda on narrow screens) and Drafts pages | Done, tested; calendar drag-to-reschedule not yet |
+| Per-platform media overrides in the UI, media garbage collection, Insights (tracked links, metrics polling, commerce addons itch.io and Jinxxy, attribution) | Not started |
 
 ### Media processing
 

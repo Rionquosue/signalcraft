@@ -1,0 +1,32 @@
+<% content_for :title, "Drafts · SignalCraft" %>
+
+<div class="workhead">
+  <div>
+    <h1>Drafts</h1>
+    <% if @workspace %><p class="sub"><%= @workspace.name %></p><% end %>
+  </div>
+  <% if @workspace %><%= link_to "New post", new_post_path(workspace_id: @workspace.id), class: "button primary" %><% end %>
+</div>
+
+<% if @workspace.nil? %>
+  <div class="empty"><p>You're not a member of any workspace yet.</p></div>
+<% elsif @posts.empty? %>
+  <div class="empty"><p>No drafts.</p><p class="sub">Posts you save without scheduling every account appear here.</p></div>
+<% else %>
+  <ul class="account-list">
+    <% @posts.each do |post| %>
+      <li class="card account-row">
+        <div>
+          <p class="preview-text"><%= truncate(post.body.to_s, length: 180).presence || "(No text yet)" %></p>
+          <p class="sub">Edited <%= display_time(post.updated_at, @workspace.default_timezone) %> ·
+            <% post.post_targets.each do |target| %>
+              <span class="badge <%= 'warn' if target.draft? && target.scheduling_problem %>"
+                    title="<%= target.scheduling_problem %>"><%= target.social_account.display_name %>: <%= target.draft? ? (target.scheduling_problem ? "Needs changes" : "Ready") : target_state_label(target) %></span>
+            <% end %>
+          </p>
+        </div>
+        <%= link_to "Continue editing", edit_post_path(post), class: "button" %>
+      </li>
+    <% end %>
+  </ul>
+<% end %>

@@ -1,0 +1,74 @@
+<% content_for :title, "History · SignalCraft" %>
+
+<div class="workhead">
+  <div>
+    <h1>History</h1>
+    <% if @workspace %><p class="sub"><%= @workspace.name %> · Display: <%= @workspace.default_timezone %></p><% end %>
+  </div>
+  <% if @workspace %>
+    <%= form_with url: history_path, method: :get, class: "filters" do %>
+      <%= hidden_field_tag :workspace_id, @workspace.id %>
+      <%= label_tag :account_id, "Account", class: "visually-hidden" %>
+      <%= select_tag :account_id, options_from_collection_for_select(@accounts, :id, :display_name, params[:account_id]),
+                     include_blank: "All accounts", class: "textinput" %>
+      <%= label_tag :state, "Status", class: "visually-hidden" %>
+      <%= select_tag :state, options_for_select([["Published", "published"], ["Failed", "failed"], ["Cancelled", "cancelled"],
+                                                 ["Needs attention", "needs_attention"]], params[:state]),
+                     include_blank: "All outcomes", class: "textinput" %>
+      <%= submit_tag "Filter", class: "button", name: nil %>
+    <% end %>
+  <% end %>
+</div>
+
+<% if @workspace.nil? %>
+  <div class="empty"><p>You're not a member of any workspace yet.</p></div>
+<% elsif @targets.empty? %>
+  <div class="empty"><p>Nothing has been published yet.</p><p class="sub">Published, failed and cancelled publications appear here.</p></div>
+<% else %>
+  <ul class="account-list history">
+    <% @targets.each do |target| %>
+      <li class="card" id="<%= dom_id(target) %>">
+        <div class="account-row">
+          <div>
+            <p class="name"><%= target.social_account.display_name %> <span class="sub"><%= platform_name(target.social_account) %></span></p>
+            <p class="preview-text"><%= truncate(target.effective_body.to_s, length: 180).presence || "(No text)" %></p>
+            <p class="sub">
+              <%= state_badge(target) %>
+              <% time = target.published_at || target.updated_at %>
+              <span title="<%= time_with_offset(time, @workspace.default_timezone) %>"><%= display_time(time, @workspace.default_timezone) %></span>
+            </p>
+          </div>
+          <div class="actions">
+            <% if target.published? && target.remote_url.to_s.match?(%r{\Ahttps?://}) %>
+              <%= link_to "View on service", target.remote_url, class: "button", target: "_blank", rel: "noopener noreferrer" %>
+            <% end %>
+            <%= link_to "Open post", edit_post_path(target.post, target: target.id), class: "button" %>
+          </div>
+        </div>
+        <% attempts = target.publish_attempts.sort_by(&:attempt_number) %>
+        <% if attempts.any? %>
+          <details>
+            <summary><%= pluralize(attempts.size, "attempt") %></summary>
+            <table class="attempts">
+              <thead><tr><th>#</th><th>Started</th><th>Outcome</th><th>Details</th></tr></thead>
+              <tbody>
+                <% attempts.each do |attempt| %>
+                  <tr>
+                    <td><%= attempt.attempt_number %></td>
+                    <td><%= display_time(attempt.started_at, @workspace.default_timezone) %></td>
+                    <td><%= attempt.state.humanize %><%= " · #{attempt.delivery_state.humanize.downcase}" if attempt.delivery_state %></td>
+                    <td><%= [attempt.error_class, attempt.safe_message].compact.join(": ").presence || "—" %></td>
+                  </tr>
+                <% end %>
+              </tbody>
+            </table>
+          </details>
+        <% end %>
+      </li>
+    <% end %>
+  </ul>
+  <nav class="pager">
+    <%= link_to "Newer", history_path(request.query_parameters.merge(page: @page - 1)), class: "button" if @page > 1 %>
+    <%= link_to "Older", history_path(request.query_parameters.merge(page: @page + 1)), class: "button" if @more %>
+  </nav>
+<% end %>

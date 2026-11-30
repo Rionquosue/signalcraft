@@ -21,10 +21,10 @@
       <div class="layout">
         <nav class="rail" aria-label="Main">
           <%= link_to "Queue", root_path, class: class_names("nav", active: current_page?(root_path)), aria: { current: (current_page?(root_path) ? "page" : nil) } %>
-          <span class="nav disabled" aria-disabled="true">Calendar</span>
-          <span class="nav disabled" aria-disabled="true">Drafts</span>
+          <%= link_to "Calendar", calendar_path, class: class_names("nav", active: controller_name == "calendar"), aria: { current: (controller_name == "calendar" ? "page" : nil) } %>
+          <%= link_to "Drafts", drafts_path, class: class_names("nav", active: controller_name == "drafts"), aria: { current: (controller_name == "drafts" ? "page" : nil) } %>
           <%= link_to "Media", media_assets_path, class: class_names("nav", active: controller_name == "media_assets"), aria: { current: (controller_name == "media_assets" ? "page" : nil) } %>
-          <span class="nav disabled" aria-disabled="true">History</span>
+          <%= link_to "History", history_path, class: class_names("nav", active: controller_name == "history"), aria: { current: (controller_name == "history" ? "page" : nil) } %>
           <span class="nav disabled" aria-disabled="true">Insights</span>
           <p class="rail-heading">Workspace</p>
           <%= link_to "Accounts", accounts_path, class: class_names("nav", active: controller_name.in?(%w[accounts integrations])), aria: { current: (controller_name == "accounts" ? "page" : nil) } %>
