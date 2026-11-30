@@ -25,6 +25,9 @@ x-signalcraft: &signalcraft
   volumes:
     - ./config/signalcraft.yml:/var/www/signalcraft/config/signalcraft.yml:ro
     - ./config/secrets:/var/www/signalcraft/config/secrets:ro
+    # The pooled media library (design specifications/02, Media library): plain
+    # files, writable by UID 10001. Back it up together with the database.
+    - ${SIGNALCRAFT_MEDIA_LIBRARY:-./medialibrary}:/var/www/signalcraft/medialibrary
   restart: unless-stopped
 
 services:

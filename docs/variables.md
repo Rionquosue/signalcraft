@@ -35,7 +35,8 @@ YAML or `<KEY>_FILE` in the environment.
 | `max_range_response_bytes` / `MAX_RANGE_RESPONSE_BYTES` | integer | Default `8_388_608`. | `app/services/media/preview.rb` |
 | `max_upload_bytes` / `MAX_UPLOAD_BYTES` | integer | Default `268_435_456`. | `app/services/media/uploads.rb` |
 | `max_uploads_per_user` / `MAX_UPLOADS_PER_USER` | integer | Default `2`. | `app/services/media/uploads.rb` |
-| `media_chunk_bytes` / `MEDIA_CHUNK_BYTES` | integer | Default `2_097_152`. | `app/services/media/processor.rb`, `app/services/media/uploads.rb` |
+| `media_chunk_bytes` / `MEDIA_CHUNK_BYTES` | integer | Size of upload chunks, held in PostgreSQL until the upload completes. Default `2_097_152`. | `app/services/media/uploads.rb` |
+| `media_library_path` / `MEDIA_LIBRARY_PATH` | string | The pooled media library (02, Media library); a relative path is taken from the app root. Default `/var/www/signalcraft/medialibrary`. | `app/services/media/library.rb`, `bin/dev-config` |
 | `missed_schedule_grace_seconds` / `MISSED_SCHEDULE_GRACE_SECONDS` | integer | Default `900`. | `app/services/scheduling/lateness.rb`, `app/models/channel_queue.rb` |
 | `outbound_private_hosts` / `OUTBOUND_PRIVATE_HOSTS` | list | Private hosts addons may reach, such as a LAN-only Mastodon instance (02, Security and operations). Everything private is blocked otherwise. | `lib/signal_craft/http_client.rb` |
 | `password_hash_algorithm` / `PASSWORD_HASH_ALGORITHM` | enum | Default `"bcrypt"`. | `config/initializers/passwords.rb` |
@@ -68,6 +69,7 @@ YAML or `<KEY>_FILE` in the environment.
 | `PORT` | Puma listen port. | `config/puma.rb`, `config/puma_media.rb` |
 | `RAILS_ENV` | Rails environment. | `Dockerfile`, `bin/dev-config`, `test/test_helper.rb` |
 | `RAILS_LOG_LEVEL` | Production log level. | `config/environments/production.rb` |
+| `SIGNALCRAFT_MEDIA_LIBRARY` | Compose only: host folder mounted as the media library (default `deploy/medialibrary`). | `deploy/compose.yaml`, `bin/setup-deploy` |
 | `SIGNALCRAFT_RELEASE` | Release label recorded with process heartbeats. | `app/models/process_heartbeat.rb` |
 | `SIGNALCRAFT_ROOT` | Application root outside Rails. | `lib/signal_craft.rb`, `Dockerfile` |
 | `SIGNALCRAFT_VERSION` | Compose only: SignalCraft image tag. | `deploy/compose.yaml` |
@@ -99,6 +101,7 @@ Defined in `config/recurring.yml` (Solid Queue). Overlapping runs are harmless.
 | `dispatch` | Every `dispatch_interval_seconds` | `DispatchJob` |
 | `insights_nightly` | Every day at 2:41am | `InsightsJob` |
 | `media_cleanup` | Every day at 3:17am | `MediaCleanupJob` |
+| `media_library_scan` | Every 10 minutes | `MediaLibraryScanJob` |
 | `media_processing` | Every 2 seconds | `MediaProcessingJob` |
 | `metrics_polling` | Every 5 minutes | `MetricsPollingJob` |
 | `store_import` | Every minute | `StoreImportJob` |

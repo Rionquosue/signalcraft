@@ -76,6 +76,34 @@ test "an identical copy of a ready original is rejected as a duplicate" do
     assert_equal stored_bytes(source).reverse, stored_bytes(variant)
     assert_equal Digest::SHA256.digest(stored_bytes(variant)), variant.sha256
     assert_equal request, transcode(source), "the same variant key returns the existing request"
+    assert_equal "photo_modified_mp4_1280x720.mp4", variant.library_path, "stored beside its source with the modified name"
+    assert_empty Dir.children(Media::Library.root.join(Media::Library::INCOMING)), "no partial file left behind"
+  end
+
+  test "a modified version in a subfolder stays beside its source; a second one with the same name gets _2" do
+    source = original_asset(Random.bytes(5000), name: "food/tortilla.png")
+    source.update!(state: "ready", content_type: "image/png", media_kind: "image", ready_at: Time.current)
+    first = transcode(source)
+    second = transcode(source, variant_key: "mp4-720-trim")
+    process!
+
+    assert_equal ["food/tortilla_modified_mp4_1280x720.mp4", "food/tortilla_modified_mp4_1280x720_2.mp4"],
+                 [first.reload.result_asset.library_path, second.reload.result_asset.library_path]
+  end
+
+  test "another workspace reuses an existing modified version of the same file without processing" do
+    source = original_asset(Random.bytes(5000))
+    source.update!(state: "ready", content_type: "image/png", media_kind: "image", ready_at: Time.current)
+    transcode(source)
+    process!
+    other = MediaAsset.create!(source.attributes.except("id", "workspace_id", "created_at", "updated_at")
+                                     .merge("workspace_id" => workspaces(:other).id))
+
+    request = transcode(other)
+    assert request.completed?
+    assert_equal [other.id, workspaces(:other).id, "photo_modified_mp4_1280x720.mp4"],
+                 [request.result_asset.source_asset_id, request.result_asset.workspace_id, request.result_asset.library_path]
+    assert_equal 1, @ffmpeg.uploads.size, "processed once"
   end
 
   test "a retryable failure is resubmitted under a new idempotency key" do
@@ -179,6 +207,8 @@ end
 #   test "media the service cannot read rejects the original"
 #   test "an identical copy of a ready original is rejected as a duplicate"
 #   test "a variant is streamed into a new verified asset"
+#   test "a modified version in a subfolder stays beside its source; a second one with the same name gets _2"
+#   test "another workspace reuses an existing modified version of the same file without processing"
 #   test "a retryable failure is resubmitted under a new idempotency key"
 #   test "retryable failures stop after the attempt limit"
 #   test "a job lost in a processor restart is resubmitted from the stored original"

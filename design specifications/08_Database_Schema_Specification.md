@@ -1,6 +1,6 @@
 # Database schema — specification sheet
 
-Schema 1.3 • 30 November 2026 • Proposed implementation contract
+Schema 1.4 • 30 November 2026 • Proposed implementation contract
 
 ## Purpose and companions
 
@@ -46,6 +46,7 @@ users ─┬─ sessions ─ oauth_states
                                      │                                                                 ├─ plugin_checkpoints
                                      │                                                                 └─ signed_media_urls
                                      └─ media_assets ─┬─ media_chunks
+                                                      ├─ media_asset_targets
                                                       ├─ upload_sessions
                                                       └─ processing_requests
 Insights (09):   store_accounts ─┬─ store_products ─ store_product_stats
@@ -104,13 +105,14 @@ Deployment-wide: plugins, plugin_app_registrations, provider_throttles, provider
 
 ## Media
 
-**media_assets** — one row per stored file.
+**media_assets** — one workspace's index entry for one file in the media library (02, Media library). Files are pooled; several workspaces may index the same file, each with its own row.
 
 | Column group | Columns |
 |---|---|
 | Identity | `workspace_id`, `kind` (original / variant), `source_asset_id`, `variant_key` (canonical hash of operation and parameters) |
 | Lifecycle | `state`: uploading → uploaded → validating → ready, or rejected / failed / expired; `ready_at`, `rejection_code` |
 | Content | `byte_size` (≤ 256 MiB), `sha256`, `declared_content_type`, verified `content_type`, `media_kind` (image / video / audio), sanitized `metadata`, `original_filename` |
+| Library file | `library_path` (path relative to the media library, set once the file is stored; required when `ready`), `missing_at` (set by the library scan while the file is not on disk) |
 | Protection | `protection_declared`, `protection_tool`, `protection_declared_by`, `protection_declared_at` (see 07_Media_Protection_Specification.md) |
 | Housekeeping | `uploaded_by`, `gc_marked_at` |
 
@@ -118,11 +120,14 @@ Invariants enforced by the database:
 - A variant's source is in the same workspace.
 - No variant can be created from a declared-protected original, and protection cannot be declared on an original that still has variants. This is done by a composite foreign key on `(source_asset_id, workspace_id, source_protection_declared)` with `source_protection_declared` fixed to false.
 - Protection can be declared only on originals that are images (or not yet probed).
-- `sha256` is present from `uploaded` onward; `ready` requires verified type and kind; `rejected` requires a code.
+- `sha256` is present from `uploaded` onward; `ready` requires verified type, kind and `library_path`; `rejected` requires a code.
+- `library_path` is relative, has no `..` segment and does not start with `/` or `.`.
 - One active variant per `(source_asset_id, variant_key)`.
 - Deduplication: one ready original per `(workspace_id, sha256, protection_declared)`. When a finished upload matches an existing asset, the application points references at the existing asset and expires the duplicate.
 
-**media_chunks** — `(media_asset_id, seq)` primary key, `data bytea` with storage `EXTERNAL` (stored out of line, no pointless compression of already-compressed media). Chunks are 1 byte to 8 MiB (default 2 MiB). Large assets are deleted chunk-batch by chunk-batch before the asset row, to keep transactions and WAL bursts small.
+**media_asset_targets** — `(media_asset_id, plugin_id)` primary key, `workspace_id`, `created_at`. The platforms a modified version was prepared for; only variants have rows. Removed with the asset.
+
+**media_chunks** — `(media_asset_id, seq)` primary key, `data bytea` with storage `EXTERNAL`. Holds the chunks of uploads in progress only: completing an upload writes them to the library file and deletes them; abandoned uploads expire with their chunks. Chunks are 1 byte to 8 MiB (default 2 MiB).
 
 **upload_sessions** — `media_asset_id` (one session per asset), `user_id`, `expected_size`, `chunk_size`, generated `expected_chunks`, `expires_at`, `completed_at`. The per-user concurrent upload limit counts rows with `completed_at IS NULL`. Received chunks are read from `media_chunks`, not duplicated here.
 
@@ -251,7 +256,7 @@ Defined by 10_Relay_Bot_Protocol_Specification.md.
 | Claim a due target | `SELECT … FROM post_targets WHERE state = 'scheduled' AND due_at <= now() … FOR UPDATE SKIP LOCKED`; check account not paused and throttles clear; increment `fencing_token`; set `claim_owner`, `claim_expires_at`, state `preparing`; open or reuse the intent; insert the attempt with snapshot. Commit before any HTTP. |
 | Record a provider result | `UPDATE publish_attempts … WHERE id = $1`, then `UPDATE post_targets … WHERE id = $2 AND fencing_token = $3`; zero rows means the claim was superseded and the worker stops. |
 | Reorder a queue | Lock the `channel_queues` row, compare `version`, rewrite ranks and slot occurrences for future entries, update matching `post_targets.due_at`, increment `version`, write an outbox event. Deferred constraints check uniqueness at commit. |
-| Finish an upload | Verify chunk count and sizes from `media_chunks`, compute SHA-256 by streaming chunks, set `sha256` and state `uploaded`, mark the session complete, create the `metadata` processing request and outbox event. |
+| Finish an upload | Verify chunk count and sizes from `media_chunks`, stream the chunks into the library file while computing SHA-256, then in one transaction set `sha256`, `library_path` and state `uploaded`, delete the chunks, mark the session complete and create the `metadata` processing request and outbox event. |
 | Declare protection | Allowed only while the asset has no variants (the foreign key rejects it otherwise); retire unused variants first. Writes an audit event. Scheduled targets using the asset get a new revision. |
 
 ## Retention
@@ -290,14 +295,18 @@ Solid Queue tables are owned by `social_migrator` and used by `social_app`. The 
 
 - Create indexes on existing large tables with `CREATE INDEX CONCURRENTLY` (in a migration with `disable_ddl_transaction!`).
 - Add foreign keys and checks to existing tables as `NOT VALID`, then `VALIDATE CONSTRAINT` in a later migration.
-- Never rewrite `media_chunks` in a migration; it holds most of the database's bytes.
 - Format changes to JSON columns (checkpoints, plugin records, settings, snapshots) follow the two-release rule in 02: read both formats first, write the new one later.
 - Removing a column takes two releases: stop reading it, then drop it.
 - `db/structure.sql` (not `schema.rb`) is the Rails schema format, because the design relies on partial and expression indexes, deferrable constraints, generated columns and a trigger.
 
 ## Capacity notes
 
-Media dominates storage: `media_chunks` will be most of the database, and of WAL and backups. Everything else is small; at 10,000 targets per month, delivery tables grow by tens of megabytes per year. Monitor `media_chunks` bloat and autovacuum after large deletions (02, Storage characteristics).
+Media files live in the media library, outside the database; back up both together (02, Storage characteristics). `media_chunks` only holds uploads in progress. Everything else is small; at 10,000 targets per month, delivery tables grow by tens of megabytes per year.
+
+## Changes in 1.4
+
+- `media_assets`: added `library_path` (required when `ready`) and `missing_at`; media files moved to the pooled media library (02, Media library). `media_chunks` now holds only uploads in progress.
+- Added `media_asset_targets`: the platforms each modified version was made for.
 
 ## Changes in 1.3
 
@@ -318,6 +327,7 @@ Media dominates storage: `media_chunks` will be most of the database, and of WAL
 - 02: the data model table defers to this sheet; `attention_reason` gains `unsupported_checkpoint_version`.
 - 05: the status table shows the new attention reason.
 - 07: protection columns and the variant rule are defined here.
+- 02 (1.3): media storage moved to the media library.
 
 ## Acceptance criteria
 

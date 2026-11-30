@@ -160,14 +160,14 @@ class BlueskyAddonTest < ActionDispatch::IntegrationTest
     variant_bytes = Random.bytes(3000)
     variant = MediaAsset.create!(workspace: original.workspace, kind: "variant", source_asset: original, variant_key: request.variant_key,
                                  source_protection_declared: false, state: "uploading", byte_size: variant_bytes.bytesize)
-    MediaChunk.insert!({ media_asset_id: variant.id, seq: 0, data: variant_bytes })
     variant.update!(state: "ready", sha256: Digest::SHA256.digest(variant_bytes), content_type: "image/jpeg", media_kind: "image",
-                    ready_at: Time.current)
+                    ready_at: Time.current, library_path: library_file("photo_modified_jpg_2000x1500.jpg", variant_bytes))
     request.update!(state: "completed", result_asset: variant, completed_at: Time.current)
     travel_to target.retry_at + 1.second
     dispatch!
 
     assert target.reload.published?, target.state
+    assert_equal ["bluesky"], variant.targets.pluck(:plugin_id), "the version is indexed as made for Bluesky"
     assert_equal [variant_bytes, "image/jpeg"], @pds.blobs.sole.values_at(:bytes, :content_type)
     assert_equal 0, target.publish_attempts.where(state: "failed").count, "waiting is not a failed attempt"
   end

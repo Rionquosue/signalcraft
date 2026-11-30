@@ -60,19 +60,45 @@ class ActionDispatch::IntegrationTest
   include SignInHelper
 end
 
-# Original assets stored in chunks, and a fake FFmpeg service per test.
+# Original assets in a per-test media library, and a fake FFmpeg service per test.
 module MediaHelper
-  def original_asset(bytes = Random.bytes(3000), chunk: 1024, type: "image/png", state: "uploaded")
+  def before_setup
+    super
+    @media_library = Dir.mktmpdir("medialibrary")
+    Media::Library.root = Pathname.new(@media_library)
+  end
+
+  def after_teardown
+    Media::Library.root = nil
+    FileUtils.rm_rf(@media_library) if @media_library
+    super
+  end
+
+  # An original with its file in the library; uploads still in progress
+  # ("uploading") keep their bytes as chunks instead.
+  def original_asset(bytes = Random.bytes(3000), chunk: 1024, type: "image/png", state: "uploaded", name: "photo.png")
+    path = state == "uploading" ? nil : library_file(name, bytes)
     asset = MediaAsset.create!(workspace: workspaces(:studio), kind: "original", state: state, byte_size: bytes.bytesize,
                                sha256: Digest::SHA256.digest(bytes), declared_content_type: type,
-                               original_filename: "photo.png")
-    (0...bytes.bytesize).step(chunk).each_with_index do |offset, seq|
-      MediaChunk.insert!({ media_asset_id: asset.id, seq: seq, data: bytes.byteslice(offset, chunk) })
+                               original_filename: name, library_path: path)
+    if state == "uploading"
+      (0...bytes.bytesize).step(chunk).each_with_index do |offset, seq|
+        MediaChunk.insert!({ media_asset_id: asset.id, seq: seq, data: bytes.byteslice(offset, chunk) })
+      end
     end
     asset
   end
 
-  def stored_bytes(asset) = Media::Chunks.reader(asset).to_a.join.b
+  # Writes bytes into the test library under `name` (or name_2, …); returns the library path.
+  def library_file(name, bytes)
+    file = Media::Library.incoming_path(SecureRandom.uuid)
+    File.binwrite(file, bytes)
+    Media::Library.place!(file, name)
+  end
+
+  def stored_bytes(asset)
+    (asset.library_path ? Media::Library.reader(asset) : Media::Chunks.reader(asset)).to_a.join.b
+  end
 
   def start_ffmpeg!
     @ffmpeg = FakeFfmpegService.new
@@ -164,7 +190,12 @@ end
 #   sign_in_as(user, password:)
 #
 # MediaHelper
-#   original_asset(bytes = Random.bytes(3000)
+#   before_setup
+#   after_teardown
+#   original_asset(bytes = Random.bytes(3000)  An original with its file in the library; uploads still in
+#                             progress ("uploading") keep their bytes as chunks instead.
+#   library_file(name, bytes)  Writes bytes into the test library under `name` (or name_2, …); returns the
+#                             library path.
 #   stored_bytes(asset)
 #   start_ffmpeg!
 #   teardown

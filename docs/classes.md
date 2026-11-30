@@ -65,6 +65,7 @@ is added, renamed or removed.
 | `DispatchJob` | `app/jobs/dispatch_job.rb` | Recurring dispatcher pass (config/recurring.yml). |
 | `InsightsJob` | `app/jobs/insights_job.rb` | Nightly Insights work (config/recurring.yml; design specifications/09): ECB reference rates, then attribution for the last window plus a day. |
 | `MediaCleanupJob` | `app/jobs/media_cleanup_job.rb` | Daily cleanup (config/recurring.yml): signed provider-fetch URLs a week after they expired (08, retention), raw link clicks after the retention period and visitor-digest secrets after 48 hours (09, Privacy). |
+| `MediaLibraryScanJob` | `app/jobs/media_library_scan_job.rb` | Runs the media library scan (design specifications/02, Library scan; config/recurring.yml). |
 | `MediaProcessingJob` | `app/jobs/media_processing_job.rb` | Recurring media pass (config/recurring.yml): advances due FFmpeg processing requests, deletes finished remote jobs and removes abandoned uploads. |
 | `MetricsPollingJob` | `app/jobs/metrics_polling_job.rb` | Recurring metrics pass (config/recurring.yml; design specifications/09, Polling schedule). |
 | `PublishAttemptJob` | `app/jobs/publish_attempt_job.rb` | Sends one claimed attempt. |
@@ -90,7 +91,8 @@ is added, renamed or removed.
 | `Invitation` | `app/models/invitation.rb` | Active Record model (design specifications/08). |
 | `LinkClick` | `app/models/link_click.rb` | One redirect through a tracked link (design specifications/09, Click logging). |
 | `LoginThrottle` | `app/models/login_throttle.rb` | Failed-login counters shared by every web process (design specifications/02, Security and operations). |
-| `MediaAsset` | `app/models/media_asset.rb` | A stored file, original or variant, held in PostgreSQL chunks (design specifications/02, PostgreSQL media storage; 07 for protection). |
+| `MediaAsset` | `app/models/media_asset.rb` | One workspace's index entry for a file in the media library, original or modified version (design specifications/02, Media library; 07 for protection). |
+| `MediaAssetTarget` | `app/models/media_asset_target.rb` | A platform (addon ID) a modified version was made for (design specifications/02, Index of modified versions; 08, media_asset_targets). |
 | `MediaChunk` | `app/models/media_chunk.rb` | Active Record model (design specifications/08). |
 | `Membership` | `app/models/membership.rb` | Active Record model (design specifications/08). |
 | `OauthState` | `app/models/oauth_state.rb` | A pending OAuth sign-in (design specifications/04, OAuth, webhooks and lifecycle): single-use, bound to the browser session and user that started it, and valid for 10 minutes. |
@@ -144,7 +146,7 @@ is added, renamed or removed.
 | Class or module | File | Purpose |
 |---|---|---|
 | `Composer` | `app/services/composer.rb` | The composer's schedule table: one row per target with its mode and time (design specifications/05, Composer and independent publishing times). |
-| `Media` | `app/services/media.rb` | Media validation and variants through the FFmpeg service (design specifications/02, Validation, previews and processing; 03). |
+| `Media` | `app/services/media.rb` | Media validation and variants through the FFmpeg service (design specifications/02, Media library and Validation, previews and processing; 03). |
 | `PluginRegistrySync` | `app/services/plugin_registry_sync.rb` | Records the addons found in the plugins directory in the `plugins` table (design specifications/04, Manifest and discovery; 08, plugins). |
 
 ## `app/services/accounts/`
@@ -175,13 +177,14 @@ is added, renamed or removed.
 
 | Class or module | File | Purpose |
 |---|---|---|
-| `Media::Chunks` | `app/services/media/chunks.rb` | Streaming access to an asset's PostgreSQL chunks: one chunk in memory at a time (design specifications/02, PostgreSQL media storage). |
-| `Media::Chunks::Writer` | `app/services/media/chunks.rb` | Appends streamed bytes to an incomplete asset in chunks of `chunk_bytes`. |
-| `Media::Preview` | `app/services/media/preview.rb` | Serving validated media back to browsers (design specifications/02, Validation, previews and processing): byte ranges are read from the chunks that hold them, without concatenating the file, and each 206 response is capped so a thread is not held for a whole file. |
+| `Media::Chunks` | `app/services/media/chunks.rb` | Reads the PostgreSQL chunks of an upload in progress, one chunk in memory at a time (design specifications/02, Chunked upload protocol). |
+| `Media::Library` | `app/services/media/library.rb` | The pooled media library (design specifications/02, Media library): every original and modified version is a plain file under MEDIA_LIBRARY_PATH, with a readable name. |
+| `Media::LibraryScan` | `app/services/media/library_scan.rb` | Scans the media library and every subfolder (design specifications/02, Library scan): imports new files as originals into every workspace's index, indexes files named like modified versions against their source, marks indexed files that are gone as missing, and follows moved files by their checksum. |
+| `Media::Preview` | `app/services/media/preview.rb` | Serving validated media back to browsers (design specifications/02, Validation, previews and processing): byte ranges are read from the asset's file in the media library, and each 206 response is capped so a thread is not held for a whole file. |
 | `Media::Probe` | `app/services/media/probe.rb` | Turns the FFmpeg service's sanitized `metadata` result into the asset's verified content type, media kind and stored probe data. |
 | `Media::Processor` | `app/services/media/processor.rb` | Advances due processing requests through the FFmpeg service (design specifications/02, Validation, previews and processing; 03, Client recovery; 08, processing_requests): pending/submitting -> submitted -> downloading -> completed A request is claimed by moving its `next_attempt_at` a lease ahead under SKIP LOCKED. |
 | `Media::RemoteCleanup` | `app/services/media/remote_cleanup.rb` | Deletes remote jobs whose result is committed or abandoned, so orphaned outputs do not occupy processor capacity (design specifications/02, Validation, previews and processing; 03, Client recovery). |
-| `Media::Uploads` | `app/services/media/uploads.rb` | Browser-side chunked uploads into PostgreSQL (design specifications/02, Chunked upload protocol). |
+| `Media::Uploads` | `app/services/media/uploads.rb` | Browser-side chunked uploads (design specifications/02, Chunked upload protocol). |
 | `Media::Uploads::Error` | `app/services/media/uploads.rb` | A refused upload request, with the HTTP status to answer with. |
 
 ## `app/services/metrics/`

@@ -12,10 +12,11 @@ module Media
   # A request is claimed by moving its `next_attempt_at` a lease ahead under
   # SKIP LOCKED. That lease value is the fence: every later write requires it
   # to be unchanged, so a worker that outlived its lease writes nothing.
-  # Source chunks are streamed to the service and results streamed back into
-  # a new incomplete asset, which is verified against the service's size and
-  # SHA-256 before it is committed. The remote copy is deleted only after
-  # that commit.
+  # The source file is streamed from the media library to the service, and
+  # the result streamed into the library's hidden .incoming folder. Once its
+  # size and SHA-256 match the service's, it is moved to its modified-version
+  # name beside the source (02, Media library) and committed. The remote copy
+  # is deleted only after that commit.
   class Processor
     LEASE = 10.minutes
     MAX_ATTEMPTS = 5
@@ -97,10 +98,12 @@ module Media
         return fail!("source_unavailable")
       end
 
+      return fail!("source_unavailable") unless Library.exist?(source)
+
       fenced_update!(state: "submitting", attempt_count: request.attempt_count + 1)
       job = client.submit(operation: request.operation, output_format: request.output_format,
                           parameters: request.parameters, size: source.byte_size, sha256: source.sha256.unpack1("H*"),
-                          chunks: Chunks.reader(source), idempotency_key: request.idempotency_key,
+                          chunks: Library.reader(source), idempotency_key: request.idempotency_key,
                           filename: source.original_filename, content_type: source.declared_content_type)
       fenced_update!(state: "submitted", remote_job_id: job.id, remote_instance_id: job.instance_id,
                      remote_deleted_at: nil, next_attempt_at: poll_at(job.retry_after))
@@ -189,26 +192,42 @@ module Media
       download(job)
     end
 
-    # Streams the result into the incomplete asset, resuming after the full
-    # chunks already stored, then verifies and commits it.
+    # Streams the result into the library's .incoming folder, resuming after
+    # the bytes already received, then verifies it, moves it to its
+    # modified-version name and commits it.
     def download(job = client.job(request.remote_job_id))
       return resubmit(job.status) unless job.completed?
 
       asset = request.result_asset
       expected = job.result
-      writer = Chunks::Writer.new(asset, chunk_bytes: SignalCraft.settings.media_chunk_bytes)
-      client.download(request.remote_job_id, offset: writer.resume_offset) { |segment| writer << segment }
-      writer.finish
-      size, sha256 = Chunks.digest(asset)
+      incoming = Library.incoming_path(asset.id)
+      File.open(incoming, "ab") do |file|
+        client.download(request.remote_job_id, offset: file.size) { |segment| file.write(segment) }
+      end
+      size, sha256 = Library.digest(incoming)
       # A corrupt result is fetched again from the start.
-      verify!(expected, size, sha256) { MediaChunk.where(media_asset_id: asset.id).delete_all }
+      verify!(expected, size, sha256) { Library.discard(incoming) }
 
+      path = Library.place!(incoming, modified_name)
       ProcessingRequest.transaction do
         asset.update!(state: "ready", sha256: [sha256].pack("H*"), byte_size: size, content_type: expected.content_type,
-                      media_kind: Media::OUTPUT_KINDS.fetch(request.output_format), ready_at: Time.current)
+                      media_kind: Media::OUTPUT_KINDS.fetch(request.output_format), ready_at: Time.current,
+                      library_path: path)
         fenced_update!(state: "completed", completed_at: Time.current, next_attempt_at: nil, error_code: nil)
       end
       delete_remote
+    end
+
+    # tortilla.png -> tortilla_modified_webp_1920x1080.webp: the requested
+    # size, else the source's own for video and image results; none for audio.
+    def modified_name
+      source = request.source_asset
+      parameters = request.parameters || {}
+      width, height = parameters.values_at("width", "height")
+      unless width && height
+        width, height = (source.metadata || {}).values_at("width", "height") unless Media::OUTPUT_KINDS[request.output_format] == "audio"
+      end
+      Library.modified_name(source.library_path, format: request.output_format, width: width, height: height)
     end
 
     def verify!(expected, size, sha256)
@@ -232,7 +251,7 @@ module Media
     def handle_http_error(error)
       if error.not_found? || error.gone? || error.code == "result_unavailable"
         # The job was lost in a processor restart, expired or was removed:
-        # resubmit from the PostgreSQL original (03, Client recovery).
+        # resubmit from the library original (03, Client recovery).
         resubmit(error.code)
       elsif error.retryable? && request.attempt_count < MAX_ATTEMPTS
         # Submission already counted its attempt; failed polls and downloads count here.
@@ -248,7 +267,12 @@ module Media
       ProcessingRequest.transaction do
         fenced_update!(state: "failed", error_code: code.to_s[0, 64], retryable: retryable, next_attempt_at: nil,
                        completed_at: Time.current)
-        request.result_asset&.then { |asset| asset.update!(state: "failed") if asset.uploading? }
+        request.result_asset&.then do |asset|
+          next unless asset.uploading?
+
+          asset.update!(state: "failed")
+          Library.discard(Library.incoming_path(asset.id))
+        end
         reject_source(code) if request.metadata?
       end
     end
@@ -305,8 +329,11 @@ end
 #   forget_remote_job
 #   finish_metadata(job)
 #   start_download(job)
-#   download(job = client.job(request.remote_job_id)  Streams the result into the incomplete asset, resuming
-#                             after the full chunks already stored, then verifies and commits it.
+#   download(job = client.job(request.remote_job_id)  Streams the result into the library's .incoming folder,
+#                             resuming after the bytes already received, then verifies it, moves it to its
+#                             modified-version name and commits it.
+#   modified_name             tortilla.png -> tortilla_modified_webp_1920x1080.webp: the requested size, else
+#                             the source's own for video and image results; none for audio.
 #   verify!(expected, size, sha256)
 #   delete_remote             Best effort: the periodic cleanup retries anything left behind.
 #   handle_http_error(error)

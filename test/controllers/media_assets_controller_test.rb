@@ -21,7 +21,7 @@ class MediaAssetsControllerTest < ActionDispatch::IntegrationTest
     assert_match(/\Ainline/, response.headers["Content-Disposition"])
   end
 
-  test "serves byte ranges across chunk boundaries" do
+  test "serves byte ranges from the library file" do
     get media_asset_path(@asset), headers: { "Range" => "bytes=1000-3099" }
     assert_response :partial_content
     assert_equal "bytes 1000-3099/5000", response.headers["Content-Range"]
@@ -31,6 +31,12 @@ class MediaAssetsControllerTest < ActionDispatch::IntegrationTest
     assert_equal @bytes.byteslice(-10, 10), response.body.b
     get media_asset_path(@asset), headers: { "Range" => "bytes=9000-" }
     assert_response :range_not_satisfiable
+  end
+
+  test "a file missing from the library is not found" do
+    File.delete(Media::Library.absolute(@asset.library_path))
+    get media_asset_path(@asset)
+    assert_response :not_found
   end
 
   test "range responses are capped" do
@@ -73,7 +79,8 @@ end
 #
 # MediaAssetsControllerTest (this file)
 #   test "serves a validated image inline with the verified type and safety headers"
-#   test "serves byte ranges across chunk boundaries"
+#   test "serves byte ranges from the library file"
+#   test "a file missing from the library is not found"
 #   test "range responses are capped"
 #   test "types outside the allowlist download as attachments"
 #   test "unvalidated uploads and other workspaces' media are not served"

@@ -63,7 +63,7 @@ module Publishing
       raise e.not_submitted!
     end
 
-    # The MediaInput for an asset, streaming from its chunks.
+    # The MediaInput for an asset, streaming from its library file.
     def self.input(asset, alt_text: nil)
       metadata = asset.metadata || {}
       SP::MediaInput.new(
@@ -79,6 +79,7 @@ module Publishing
 
     # The asset to send: the original, or the adjusted copy the addon asks for.
     def sendable_asset(asset, item)
+      return missing(asset) unless Media::Library.exist?(asset)
       return asset unless @addon.respond_to?(:media_variant)
 
       spec = @addon.media_variant(context: @context, media: self.class.input(asset, alt_text: item["alt_text"]))
@@ -93,7 +94,13 @@ module Publishing
       request = Media.request!(asset, operation: spec.fetch(:operation), output_format: spec.fetch(:output_format),
                                       parameters: spec.fetch(:parameters, {}), variant_key: spec.fetch(:variant_key))
       case request.state
-      when "completed" then request.result_asset
+      when "completed"
+        variant = request.result_asset
+        return missing(variant) unless Media::Library.exist?(variant)
+
+        # The index of what each modified version is for (02, Index of modified versions).
+        MediaAssetTarget.record!(variant, @account.plugin_id)
+        variant
       when "failed", "abandoned"
         blocked("media_unavailable", "An adjusted copy for #{platform} could not be made (#{request.error_code}).")
       else Result.new(status: :waiting, wait_until: @now + VARIANT_POLL)
@@ -129,6 +136,10 @@ module Publishing
 
     def blocked(reason, message) = Result.new(status: :blocked, reason: reason, message: message)
 
+    def missing(asset)
+      blocked("media_unavailable", "#{asset.file_name || 'A media file'} is missing from the media library.")
+    end
+
     def platform = @account.plugin.manifest["name"] || @account.plugin_id
   end
 end
@@ -146,9 +157,10 @@ end
 #   waiting?
 #   initialize(attempt, addon:, context:, now:)
 #   run
-#   self.input(asset, alt_text: nil)  The MediaInput for an asset, streaming from its chunks.
+#   self.input(asset, alt_text: nil)  The MediaInput for an asset, streaming from its library file.
 #   (private)
 #   sendable_asset(asset, item)  The asset to send: the original, or the adjusted copy the addon asks for.
 #   remote_handle(asset, item)  A usable handle (Hash), or the Time to look again.
 #   blocked(reason, message)
+#   missing(asset)
 #   platform

@@ -306,6 +306,10 @@ CREATE TABLE media_assets (
   media_kind                 text CHECK (media_kind IN ('image', 'video', 'audio')),
   metadata                   jsonb,                                     -- sanitized probe results
   original_filename          text CHECK (length(original_filename) <= 255),
+  library_path               text CHECK (length(library_path) BETWEEN 1 AND 1024
+                               AND left(library_path, 1) NOT IN ('/', '.')
+                               AND library_path !~ '(^|/)\.\.(/|$)'),     -- in the media library (02)
+  missing_at                 timestamptz,                               -- set by the library scan
   rejection_code             text CHECK (length(rejection_code) <= 64),
   protection_declared        boolean NOT NULL DEFAULT false,
   protection_tool            text CHECK (length(protection_tool) <= 100),
@@ -327,6 +331,7 @@ CREATE TABLE media_assets (
   CHECK (state IN ('uploading', 'rejected', 'failed', 'expired') OR sha256 IS NOT NULL),
   CHECK (state <> 'ready' OR (content_type IS NOT NULL AND media_kind IS NOT NULL AND ready_at IS NOT NULL)),
   CHECK (state <> 'rejected' OR rejection_code IS NOT NULL),
+  CONSTRAINT media_assets_ready_has_file CHECK (state <> 'ready' OR library_path IS NOT NULL),
   CHECK (protection_declared = (protection_declared_at IS NOT NULL)),
   CHECK (NOT protection_declared OR (kind = 'original' AND (media_kind IS NULL OR media_kind = 'image')))
 );
@@ -338,6 +343,17 @@ CREATE UNIQUE INDEX media_assets_dedupe_key
   ON media_assets (workspace_id, sha256, protection_declared)
   WHERE kind = 'original' AND state = 'ready';
 CREATE INDEX media_assets_gc_idx ON media_assets (gc_marked_at) WHERE gc_marked_at IS NOT NULL;
+CREATE INDEX media_assets_library_path_idx ON media_assets (library_path) WHERE library_path IS NOT NULL;
+
+-- The platforms (addon IDs) a modified version was made for (02, Media library).
+CREATE TABLE media_asset_targets (
+  media_asset_id uuid NOT NULL,
+  workspace_id   uuid NOT NULL,
+  plugin_id      text NOT NULL REFERENCES plugins ON DELETE CASCADE,
+  created_at     timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (media_asset_id, plugin_id),
+  FOREIGN KEY (media_asset_id, workspace_id) REFERENCES media_assets (id, workspace_id) ON DELETE CASCADE
+);
 
 CREATE TABLE media_chunks (
   media_asset_id uuid NOT NULL REFERENCES media_assets ON DELETE CASCADE,

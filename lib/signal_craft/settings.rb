@@ -87,6 +87,8 @@ module SignalCraft
     define :max_uploads_per_user, :integer, default: 2, min: 1, max: 20
     define :max_range_response_bytes, :integer, default: 8_388_608, min: 65_536, max: 67_108_864
     define :workspace_media_quota_bytes, :integer, required: true, min: 1
+    # The pooled media library (02, Media library); a relative path is taken from the app root.
+    define :media_library_path, :string, default: "/var/www/signalcraft/medialibrary"
 
     # --- Scheduling (02, Lateness and missed schedules) ------------------------------
     define :dispatch_interval_seconds, :integer, default: 15, min: 1, max: 300

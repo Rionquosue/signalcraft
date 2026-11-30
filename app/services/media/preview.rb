@@ -3,8 +3,8 @@
 module Media
   # Serving validated media back to browsers (design specifications/02,
   # Validation, previews and processing): byte ranges are read from the
-  # chunks that hold them, without concatenating the file, and each 206
-  # response is capped so a thread is not held for a whole file.
+  # asset's file in the media library, and each 206 response is capped so a
+  # thread is not held for a whole file.
   class Preview
     INLINE_TYPES = %w[
       image/png image/jpeg image/gif image/webp video/mp4 video/webm video/quicktime video/ogg
@@ -48,29 +48,8 @@ module Media
 
     private
 
-    # Yields the bytes from `offset`, chunk by chunk, using substring so only
-    # the needed part of each chunk leaves the database.
-    def read(offset, length)
-      asset_id = asset.id
-      Enumerator.new do |out|
-        position = 0
-        remaining = length
-        MediaChunk.where(media_asset_id: asset_id).order(:seq).pluck(:seq, Arel.sql("octet_length(data)")).each do |seq, size|
-          break if remaining <= 0
-
-          if offset >= position + size
-            position += size
-            next
-          end
-          from = [offset - position, 0].max
-          take = [size - from, remaining].min
-          out << MediaChunk.where(media_asset_id: asset_id, seq: seq)
-                           .pick(Arel.sql(MediaChunk.sanitize_sql_array(["substring(data from ? for ?)", from + 1, take])))
-          remaining -= take
-          position += size
-        end
-      end
-    end
+    # Yields the bytes from `offset` from the library file.
+    def read(offset, length) = Library.reader(asset, offset: offset, length: length)
   end
 end
 
@@ -89,5 +68,4 @@ end
 #   respond(range_header, cap:)  Status, Content-Range, length and a streaming body for a Range header (nil for
 #                             the whole file).
 #   (private)
-#   read(offset, length)      Yields the bytes from `offset`, chunk by chunk, using substring so only the needed
-#                             part of each chunk leaves the database.
+#   read(offset, length)      Yields the bytes from `offset` from the library file.

@@ -1,7 +1,8 @@
 # Recurring jobs (Solid Queue). The dispatcher runs every
 # DISPATCH_INTERVAL_SECONDS (design specifications/02, Lateness and missed
 # schedules); the media pass every 2 seconds, the FFmpeg service's polling
-# interval (03). Overlapping runs are harmless.
+# interval (03); the media library scan every 10 minutes (02, Library
+# scan). Overlapping runs are harmless.
 default: &default
   dispatch:
     class: DispatchJob
@@ -21,6 +22,9 @@ default: &default
   media_cleanup:
     class: MediaCleanupJob
     schedule: every day at 3:17am
+  media_library_scan:
+    class: MediaLibraryScanJob
+    schedule: every 10 minutes
 
 development:
   <<: *default

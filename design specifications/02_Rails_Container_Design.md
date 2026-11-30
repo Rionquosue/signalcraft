@@ -1,6 +1,6 @@
 # Ruby on Rails container — design sheet
 
-Specification 1.2 • 22 October 2026 • Proposed implementation contract
+Specification 1.3 • 30 November 2026 • Proposed implementation contract
 
 ## Purpose
 
@@ -56,7 +56,7 @@ Do not recreate PostgreSQL, replace its volume or publish its database port. The
 
 The external proxy supplies HTTPS. Configure the public canonical origin, secure cookies and Rails HTTPS assumptions for that deployment; reject unexpected hosts. Strip untrusted forwarded headers at the proxy and restrict direct Puma access. Container networking alone does not make arbitrary forwarded headers trustworthy. Set the proxy request-body limit for upload routes to the chunk size plus a small overhead (for example 2.5 MiB) and for all other routes to a small value (for example 1 MiB).
 
-Signed provider-fetch URLs (see PostgreSQL media storage) require `PUBLIC_MEDIA_BASE_URL` to be reachable from the public internet. If the deployment is LAN-only, leave it unset: the host then reports fetch-by-URL as unavailable, and plugins that need it disable media for affected accounts with an explanation. In the v1 provider set this makes Instagram unusable, since Instagram only accepts media it fetches from a public URL. Bluesky's atproto OAuth similarly needs a publicly reachable client metadata URL; LAN-only deployments fall back to Bluesky app passwords.
+Signed provider-fetch URLs (see Media library, Signed provider fetches) require `PUBLIC_MEDIA_BASE_URL` to be reachable from the public internet. If the deployment is LAN-only, leave it unset: the host then reports fetch-by-URL as unavailable, and plugins that need it disable media for affected accounts with an explanation. In the v1 provider set this makes Instagram unusable, since Instagram only accepts media it fetches from a public URL. Bluesky's atproto OAuth similarly needs a publicly reachable client metadata URL; LAN-only deployments fall back to Bluesky app passwords.
 
 ## Durable data model
 
@@ -73,8 +73,9 @@ This table is a summary. 08_Database_Schema_Specification.md and its reference D
 | channel_queues | One account queue, timezone, pause state, version |
 | queue_slots | Weekdays and local wall-clock times; unique (queue, weekday, local time) slot definition |
 | queue_entries | Target, rank, assigned slot occurrence (UTC instant); unique (queue, slot_occurrence_at) |
-| media_assets | Workspace, size, checksum, verified type, readiness, validation state, source/variant link |
-| media_chunks | Asset, zero-based sequence, BYTEA data (storage EXTERNAL); unique asset/sequence |
+| media_assets | Workspace index entry for one library file: path in the media library, size, checksum, verified type, readiness, validation state, source/variant link |
+| media_asset_targets | Which platforms (addon IDs) a modified version was made for |
+| media_chunks | In-progress upload chunks only: asset, zero-based sequence, BYTEA data; deleted when the upload completes |
 | upload_sessions | Asset, expected size, chunk size, received sequence set, expiry, uploader |
 | processing_requests | Source revision, operation, remote boot/job ID, idempotency key, state and retry count |
 | publish_attempts | Target snapshot, attempt ID, idempotency key, receipt, outcome |
@@ -92,9 +93,29 @@ Index workspace/state/due_at, account/due_at, state/next_poll_at, post target lo
 
 `attention_reason` is required when state is `needs_attention` and null otherwise. Values: `publication_unconfirmed`, `schedule_missed`, `unsupported_checkpoint_version`. `blocked` likewise requires a `blocked_reason` (values in 08).
 
-## PostgreSQL media storage
+## Media library
 
-Use a custom chunk repository; optionally expose an Active Storage service adapter only if its streaming contract is verified. Default chunks are 2 MiB.
+All media files, originals and modified versions alike, are stored as plain files in one pooled directory, the media library: `/var/www/signalcraft/medialibrary` (`MEDIA_LIBRARY_PATH`). Files keep their real names and bytes: no hashed names, no database chunks, no encryption, so the owner can browse, back up and add to the folder with ordinary tools.
+
+Workspaces are database segments. Each workspace has its own index rows (`media_assets`) for the library files related to it: its uploads, the modified versions made for its posts, and files found by the library scan. Several workspaces can index the same file. The file stays in the pool; access always goes through the workspace's index, and IDs alone confer no access.
+
+### File names
+
+- **Originals** keep the uploaded file name, made safe (no path separators, control characters or leading dots; at most 255 bytes), in the library root. When that name is taken by different bytes, `_2`, `_3`, … is added before the extension. When the same bytes are already in the library, the existing file is indexed again instead of being stored twice.
+- **Modified versions** (resized, re-encoded or converted) are stored alongside their source, in the same folder, named `{source name}_modified_{format}_{width}x{height}.{extension}`. For example `tortilla.png` resized to a 1920×1080 WebP becomes `tortilla_modified_webp_1920x1080.webp`. Audio, which has no resolution, drops the size: `interview_modified_mp3.mp3`. A second modified version with the same format and size but other changes (for example a trim) gets `_2`, `_3`, …
+- Names never contain IDs or hashes. The database records which file is which.
+
+### Index of modified versions
+
+A modified version is indexed as a `variant` of its source (`source_asset_id`) with its `variant_key`. Every platform it was prepared for is recorded in `media_asset_targets` (the addon ID: `mastodon`, `bluesky`, `x`, …), so the UI can later group each original with its versions and show what each version is for. When another workspace needs the same version of the same source file, the existing file is indexed for it without processing again.
+
+### Library scan
+
+A recurring job scans the library, including every subfolder, skipping hidden files and folders (names starting with a dot):
+
+- A file no index row points to is imported as an original into every workspace's index, then validated like an upload. A workspace already holding a ready original with the same bytes, or without quota for it, skips it. Subfolders are kept as part of the file's path.
+- A file whose name follows the modified-version pattern and whose source file sits beside it is indexed as a variant of that source, in each workspace that indexes the source, with no platform recorded.
+- An indexed file that is no longer on disk is marked missing (`missing_at`); it is not served or published until it reappears. A new file with the same checksum as a missing one is treated as moved: the index is updated to its new path.
 
 ### Chunked upload protocol
 
@@ -103,7 +124,7 @@ A single large request body cannot be streamed into Rails without touching disk,
 1. `POST /uploads` with expected byte size and declared type creates an incomplete asset and an `upload_sessions` row. The response gives the session ID, chunk size and expiry. Reject sizes above `MAX_UPLOAD_BYTES` here.
 2. `PUT /uploads/{session}/chunks/{sequence}` sends one raw `application/octet-stream` body of exactly the chunk size (the last chunk may be shorter). The server writes it to `media_chunks` in one short transaction. Re-sending an already stored sequence with identical bytes is a no-op; different bytes return 409.
 3. `GET /uploads/{session}` returns the received sequences so an interrupted browser can resume.
-4. `POST /uploads/{session}/complete` verifies byte count and contiguous chunks, computes SHA-256 by streaming the chunks from PostgreSQL, and moves the asset to `uploaded` (not yet validated).
+4. `POST /uploads/{session}/complete` verifies byte count and contiguous chunks, streams the chunks into the library file while computing SHA-256, deletes the chunks, records the file's path and moves the asset to `uploaded` (not yet validated).
 
 Each chunk passes through at most one bounded Puma request buffer. Set `TMPDIR` to a memory-backed tmpfs sized for the media role's threads × (chunk size + overhead); these buffers are transient, deleted at request end, and never hold a whole media file. Limit concurrent upload sessions per user (`MAX_UPLOADS_PER_USER`, default 2). Abandoned sessions and their chunks expire after 24 hours.
 
@@ -111,17 +132,17 @@ Each chunk passes through at most one bounded Puma request buffer. Set `TMPDIR` 
 
 Raw uploads are untrusted until the isolated processor returns validated metadata. Until then, the UI shows a placeholder and Rails does not serve the bytes back to browsers. After validation, previews are served:
 
-- with byte ranges, without concatenating the file, and with each 206 response capped at `MAX_RANGE_RESPONSE_BYTES` (default 8 MiB) so a thread is not held for a whole file;
+- with byte ranges read from the library file, and with each 206 response capped at `MAX_RANGE_RESPONSE_BYTES` (default 8 MiB) so a thread is not held for a whole file;
 - with the server-assigned Content-Type from validated metadata, never the client's declared type;
 - with `X-Content-Type-Options: nosniff`, `Content-Security-Policy: sandbox` and `Content-Disposition: inline` only for an allowlist of image, audio and video types; everything else is `attachment`.
 
-Stream source chunks to FFmpeg and result bytes into a new incomplete asset. Commit output readiness before requesting remote deletion. On worker start, and periodically, issue DELETE for every remote job recorded in `processing_requests` whose result is committed or abandoned, so orphaned outputs do not occupy processor capacity. Deduplicate only inside a workspace and after verified checksums. Garbage collection must consider drafts, scheduled targets, active processing and published-history retention; use relational references plus transactional marking, not an unguarded decrementing counter.
+Stream the source file to FFmpeg and the result into a hidden `.incoming` folder inside the library (same filesystem, so the final move is atomic). A resumed download continues after the bytes already received. After the size and SHA-256 are verified, move the file to its modified-version name and commit readiness, then request remote deletion. On worker start, and periodically, issue DELETE for every remote job recorded in `processing_requests` whose result is committed or abandoned, so orphaned outputs do not occupy processor capacity. Deduplicate inside a workspace's index after verified checksums. Garbage collection must consider drafts, scheduled targets, active processing and published-history retention; use relational references plus transactional marking, not an unguarded decrementing counter. It removes index rows; a library file is deleted only when it is a modified version and no workspace indexes it any more. Originals in the library are never deleted automatically.
 
 An image the author has declared protected against AI training (see 07_Media_Protection_Specification.md) is published byte-for-byte as uploaded: no provider variants are generated from it, and a provider whose limits it breaks is blocked rather than served an adjusted copy.
 
 ### Storage characteristics
 
-Originals and variants stay in PostgreSQL. Set `ALTER TABLE media_chunks ALTER COLUMN data SET STORAGE EXTERNAL` so already-compressed media is stored out of line without pointless TOAST compression. Plan for media volume in database size, WAL generation, replication and backup duration; enforce a per-workspace media quota (`WORKSPACE_MEDIA_QUOTA_BYTES`) and expose storage use in the owner dashboard. Large deletions leave dead tuples: monitor autovacuum on `media_chunks` and schedule space reclamation during maintenance windows.
+The media library must be on persistent storage shared by the web, media and job roles, and writable by the application user. Back it up together with the database: a restore needs both. Enforce a per-workspace media quota (`WORKSPACE_MEDIA_QUOTA_BYTES`) over the bytes of the files a workspace indexes, and expose storage use in the owner dashboard. Because files are pooled, a file indexed by two workspaces counts towards both quotas but uses disk space once.
 
 ### Signed provider fetches
 
@@ -246,6 +267,7 @@ Session, invitation, OAuth state, webhook URL, signed media URL and upload sessi
 |---|---|
 | PUBLIC_BASE_URL | Required HTTPS origin |
 | PUBLIC_MEDIA_BASE_URL | Optional internet-reachable HTTPS origin for signed provider fetches; unset disables fetch-by-URL |
+| MEDIA_LIBRARY_PATH | `/var/www/signalcraft/medialibrary`; the pooled media directory |
 | DATABASE_HOST/PORT/NAME/USER | Existing PostgreSQL service |
 | DATABASE_PASSWORD_FILE | Read-only secret |
 | DATABASE_SSLMODE | verify-full for remote DB; explicit local private-network policy |
@@ -293,7 +315,8 @@ A deployment is rollback-compatible only if the previous release can read everyt
 - Queue drag, pause, resume, DST and concurrent reorder produce no duplicate slot-occurrence claims.
 - Duplicate dispatch and crash-after-send tests do not blindly repeat publication.
 - A target delayed less than the grace window publishes; one delayed beyond it follows the missed-schedule rule.
-- Source/result streaming stays bounded as input size grows. No whole media file is written to Rails disk; transient request buffers never exceed one chunk per thread and live only on memory-backed tmpfs.
+- Source/result streaming stays bounded as input size grows. Media files are written only to the media library; transient request buffers never exceed one chunk per thread and live only on memory-backed tmpfs.
+- Originals and modified versions are plain files in the media library with the names above; each modified version is indexed against its source with the platforms it was made for; the scan imports new files from every subfolder and notices missing and moved files.
 - Interrupted uploads resume from the last stored chunk.
 - Unvalidated uploads are never served to browsers; validated previews use server-assigned types.
 - User passwords are stored only as salted Argon2id (or bcrypt fallback) hashes; a login with an outdated hash re-hashes it; the database rejects any `password_digest` that is not a recognized hash string.
@@ -311,9 +334,12 @@ A deployment is rollback-compatible only if the previous release can read everyt
 - [OWASP Password Storage Cheat Sheet](https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html) — hashing algorithms and parameters.
 - [has_secure_password](https://api.rubyonrails.org/classes/ActiveModel/SecurePassword/ClassMethods.html) and [Argon2 support in Rails](https://rubyonrails.org/2025/11/7/this-week-in-rails).
 - [atproto SDK authentication](https://atproto.com/guides/sdk-auth) — app passwords versus OAuth.
-- [PostgreSQL TOAST](https://www.postgresql.org/docs/current/storage-toast.html) — column storage strategies.
 
 Scheduling semantics, data model and defaults are project decisions.
+
+## Changes in 1.3
+
+- Media files moved from PostgreSQL chunks to the pooled media library directory, with readable names for originals and modified versions, a per-workspace index, the platforms each modified version was made for, and a library scan. Upload chunks stay in PostgreSQL only until the upload completes.
 
 ## Changes in 1.2
 

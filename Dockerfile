@@ -67,9 +67,10 @@ RUN groupadd --system --gid 10001 signalcraft && \
 COPY --from=build "${BUNDLE_PATH}" "${BUNDLE_PATH}"
 COPY --from=build /var/www/signalcraft /var/www/signalcraft
 
-# Only tmp/ and log/ are written to at runtime; mount them as tmpfs when the
-# root filesystem is read-only.
-RUN mkdir -p tmp/pids log && chown -R 10001:10001 tmp log
+# Only tmp/, log/ and the media library are written to at runtime; mount
+# tmp/ and log/ as tmpfs when the root filesystem is read-only, and the media
+# library (design specifications/02, Media library) on persistent storage.
+RUN mkdir -p tmp/pids log medialibrary && chown -R 10001:10001 tmp log medialibrary
 
 USER 10001:10001
 

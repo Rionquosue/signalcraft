@@ -2,8 +2,9 @@ require_relative "boot"
 
 require "rails"
 # Frameworks in use. Active Storage, Action Cable, Action Text and Action
-# Mailbox are deliberately left out: media lives in PostgreSQL chunks through a
-# custom repository (design specifications/02), and live updates use polling.
+# Mailbox are deliberately left out: media lives as plain files in the pooled
+# media library (design specifications/02, Media library), and live updates
+# use polling.
 require "active_model/railtie"
 require "active_job/railtie"
 require "active_record/railtie"

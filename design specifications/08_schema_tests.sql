@@ -182,6 +182,20 @@ SELECT pg_temp.must_fail('variant source must be in the same workspace', $$
 SELECT pg_temp.must_fail('chunk above 8 MiB rejected', $$
   INSERT INTO media_chunks (media_asset_id, seq, data) VALUES
   ('00000000-0000-0000-0000-000000000502', 0, decode(repeat('00', 8388609), 'hex')) $$);
+SELECT pg_temp.must_fail('a ready asset needs its library file', $$
+  UPDATE media_assets SET state = 'ready', content_type = 'image/png', ready_at = now()
+  WHERE id = '00000000-0000-0000-0000-000000000502' $$);
+SELECT pg_temp.must_fail('library paths stay inside the library', $$
+  UPDATE media_assets SET library_path = 'photos/../../etc/passwd'
+  WHERE id = '00000000-0000-0000-0000-000000000502' $$);
+SELECT pg_temp.must_fail('library paths are relative', $$
+  UPDATE media_assets SET library_path = '/etc/passwd' WHERE id = '00000000-0000-0000-0000-000000000502' $$);
+UPDATE media_assets SET state = 'ready', content_type = 'image/png', ready_at = now(), library_path = 'photos/tortilla.png'
+WHERE id = '00000000-0000-0000-0000-000000000502';
+DO $$ BEGIN RAISE NOTICE 'PASS  ready asset with a library path accepted'; END $$;
+SELECT pg_temp.must_fail('media targets stay in the asset''s workspace', $$
+  INSERT INTO media_asset_targets (media_asset_id, workspace_id, plugin_id) VALUES
+  ('00000000-0000-0000-0000-000000000502', '00000000-0000-0000-0000-0000000000b2', 'bluesky') $$);
 SELECT pg_temp.must_fail('post media cannot reference another workspace''s asset', $$
   INSERT INTO post_media (workspace_id, post_id, media_asset_id, position) VALUES
   ('00000000-0000-0000-0000-0000000000b2', '00000000-0000-0000-0000-000000000101',

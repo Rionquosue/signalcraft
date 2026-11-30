@@ -334,6 +334,18 @@ CREATE TABLE public.login_throttles (
 
 
 --
+-- Name: media_asset_targets; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.media_asset_targets (
+    media_asset_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
+    plugin_id text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
 -- Name: media_assets; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -362,6 +374,8 @@ CREATE TABLE public.media_assets (
     ready_at timestamp with time zone,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    library_path text,
+    missing_at timestamp with time zone,
     CONSTRAINT media_assets_byte_size_check CHECK (((byte_size >= 1) AND (byte_size <= 268435456))),
     CONSTRAINT media_assets_check CHECK (((kind = 'variant'::text) = (source_asset_id IS NOT NULL))),
     CONSTRAINT media_assets_check1 CHECK (((kind = 'original'::text) OR ((variant_key IS NOT NULL) AND (source_protection_declared = false)))),
@@ -374,9 +388,11 @@ CREATE TABLE public.media_assets (
     CONSTRAINT media_assets_content_type_check CHECK ((length(content_type) <= 255)),
     CONSTRAINT media_assets_declared_content_type_check CHECK ((length(declared_content_type) <= 255)),
     CONSTRAINT media_assets_kind_check CHECK ((kind = ANY (ARRAY['original'::text, 'variant'::text]))),
+    CONSTRAINT media_assets_library_path_check CHECK ((((length(library_path) >= 1) AND (length(library_path) <= 1024)) AND ("left"(library_path, 1) <> ALL (ARRAY['/'::text, '.'::text])) AND (library_path !~ '(^|/)\.\.(/|$)'::text))),
     CONSTRAINT media_assets_media_kind_check CHECK ((media_kind = ANY (ARRAY['image'::text, 'video'::text, 'audio'::text]))),
     CONSTRAINT media_assets_original_filename_check CHECK ((length(original_filename) <= 255)),
     CONSTRAINT media_assets_protection_tool_check CHECK ((length(protection_tool) <= 100)),
+    CONSTRAINT media_assets_ready_has_file CHECK (((state <> 'ready'::text) OR (library_path IS NOT NULL))),
     CONSTRAINT media_assets_rejection_code_check CHECK ((length(rejection_code) <= 64)),
     CONSTRAINT media_assets_sha256_check CHECK ((octet_length(sha256) = 32)),
     CONSTRAINT media_assets_state_check CHECK ((state = ANY (ARRAY['uploading'::text, 'uploaded'::text, 'validating'::text, 'ready'::text, 'rejected'::text, 'failed'::text, 'expired'::text]))),
@@ -2028,6 +2044,14 @@ ALTER TABLE ONLY public.login_throttles
 
 
 --
+-- Name: media_asset_targets media_asset_targets_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.media_asset_targets
+    ADD CONSTRAINT media_asset_targets_pkey PRIMARY KEY (media_asset_id, plugin_id);
+
+
+--
 -- Name: media_assets media_assets_id_workspace_id_key; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3118,6 +3142,13 @@ CREATE INDEX media_assets_gc_idx ON public.media_assets USING btree (gc_marked_a
 
 
 --
+-- Name: media_assets_library_path_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX media_assets_library_path_idx ON public.media_assets USING btree (library_path) WHERE (library_path IS NOT NULL);
+
+
+--
 -- Name: media_assets_variant_key; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -3715,6 +3746,22 @@ ALTER TABLE ONLY public.link_click_daily
 
 ALTER TABLE ONLY public.link_clicks
     ADD CONSTRAINT link_clicks_tracked_link_id_fkey FOREIGN KEY (tracked_link_id) REFERENCES public.tracked_links(id) ON DELETE CASCADE;
+
+
+--
+-- Name: media_asset_targets media_asset_targets_media_asset_id_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.media_asset_targets
+    ADD CONSTRAINT media_asset_targets_media_asset_id_workspace_id_fkey FOREIGN KEY (media_asset_id, workspace_id) REFERENCES public.media_assets(id, workspace_id) ON DELETE CASCADE;
+
+
+--
+-- Name: media_asset_targets media_asset_targets_plugin_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.media_asset_targets
+    ADD CONSTRAINT media_asset_targets_plugin_id_fkey FOREIGN KEY (plugin_id) REFERENCES public.plugins(plugin_id) ON DELETE CASCADE;
 
 
 --
@@ -4396,6 +4443,7 @@ ALTER TABLE ONLY public.workspace_plugins
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261130000002'),
 ('20261130000001'),
 ('20261023000002'),
 ('20261023000001'),

@@ -1,10 +1,12 @@
 # frozen_string_literal: true
 
+require "digest"
+
 module Media
-  # Browser-side chunked uploads into PostgreSQL (design specifications/02,
-  # Chunked upload protocol). Each chunk is stored in one short transaction;
-  # completion verifies the byte count and contiguous chunks, hashes the
-  # stored bytes and queues validation.
+  # Browser-side chunked uploads (design specifications/02, Chunked upload
+  # protocol). Each chunk is stored in PostgreSQL in one short transaction;
+  # completion verifies the byte count and contiguous chunks, writes the file
+  # to the media library, deletes the chunks and queues validation.
   module Uploads
     SESSION_LIFETIME = 24.hours
 
@@ -71,7 +73,8 @@ module Media
       MediaChunk.where(media_asset_id: session.media_asset_id).order(:seq).pluck(:seq)
     end
 
-    # Verifies the upload, records its checksum and queues validation.
+    # Verifies the upload, writes it to the media library (or reuses a
+    # library file with the same bytes), deletes its chunks and queues validation.
     def complete!(session, now: Time.current)
       asset = session.media_asset
       return asset if session.completed_at
@@ -82,15 +85,35 @@ module Media
         raise Error.new("Some chunks are missing.", status: :conflict)
       end
 
-      _size, sha256 = Chunks.digest(asset)
-      MediaAsset.transaction do
-        session.lock!
-        next if session.completed_at
+      incoming = Library.incoming_path(asset.id)
+      sha = Digest::SHA256.new
+      File.open(incoming, "wb") do |file|
+        Chunks.reader(asset).each do |data|
+          file.write(data)
+          sha << data
+        end
+      end
+      sha256 = [sha.hexdigest].pack("H*")
+      path = Library.existing_file(sha256, bytes)
+      placed = path.nil?
+      if placed
+        path = Library.place!(incoming, Library.safe_name(asset.original_filename, fallback: "upload-#{asset.id.first(8)}"))
+      else
+        Library.discard(incoming)
+      end
 
-        asset.update!(state: "uploaded", sha256: [sha256].pack("H*"))
+      finished = MediaAsset.transaction do
+        session.lock!
+        next false if session.completed_at
+
+        asset.update!(state: "uploaded", sha256: sha256, library_path: path)
+        MediaChunk.where(media_asset_id: asset.id).delete_all
         session.update!(completed_at: now)
         Media.validate!(asset)
+        true
       end
+      # Another request completed the session first; its file is the one kept.
+      Library.discard(Library.absolute(path)) if placed && !finished
       asset.reload
     end
 
@@ -114,7 +137,8 @@ end
 #   workspace_usage(workspace)  Bytes held by the workspace's stored assets, for the quota.
 #   store_chunk!(session, seq, data)  Stores chunk `seq`.
 #   received(session)
-#   complete!(session, now: Time.current)  Verifies the upload, records its checksum and queues validation.
+#   complete!(session, now: Time.current)  Verifies the upload, writes it to the media library (or reuses a
+#                             library file with the same bytes), deletes its chunks and queues validation.
 #   expire!(now: Time.current)  Removes abandoned uploads and their chunks (02: after 24 hours).
 #
 # Media::Uploads::Error

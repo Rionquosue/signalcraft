@@ -8,8 +8,8 @@ require "uri"
 module SignalCraft
   # HTTP client for the FFmpeg service, contract 1.1 (design specifications/03).
   #
-  # Uploads are streamed from an enumerator of byte strings (the asset's
-  # PostgreSQL chunks), and downloads are yielded in segments, so no call
+  # Uploads are streamed from an enumerator of byte strings (the asset's file
+  # in the media library), and downloads are yielded in segments, so no call
   # holds a whole media file in memory. Every request carries the bearer key
   # in a header, never in the URL. Unknown response fields are ignored.
   class FfmpegClient

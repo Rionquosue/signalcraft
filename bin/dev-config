@@ -50,6 +50,7 @@ unless File.exist?(config_path)
     encryption_primary_keys_file: secrets/encryption_primary_keys
     encryption_key_derivation_salt_file: secrets/encryption_key_derivation_salt
     workspace_media_quota_bytes: 1073741824
+    media_library_path: storage/medialibrary
   YAML
 end
 

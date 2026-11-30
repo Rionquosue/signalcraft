@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
 # Media validation and variants through the FFmpeg service (design
-# specifications/02, Validation, previews and processing; 03).
+# specifications/02, Media library and Validation, previews and processing; 03).
 module Media
   # Output format to the media kind of the result.
   OUTPUT_KINDS = {
@@ -32,7 +32,9 @@ module Media
     end
 
     # Queues one variant of a ready asset, or returns the live request that
-    # already exists for the same variant key.
+    # already exists for the same variant key. When another workspace already
+    # has this version of the same library file, that file is indexed for
+    # this workspace instead (02, Index of modified versions).
     def request!(source, operation:, output_format:, variant_key:, parameters: {})
       if operation != "metadata" && source.protection_declared?
         # Protected images are published as uploaded (07); no adjusted copies.
@@ -41,9 +43,34 @@ module Media
 
       live = source.processing_requests.active.or(source.processing_requests.where(state: "completed"))
       live.find_by(variant_key: variant_key) ||
+        (operation != "metadata" && reuse_variant(source, operation, output_format, variant_key, parameters)) ||
         ProcessingRequest.create!(workspace_id: source.workspace_id, source_asset: source, operation: operation,
                                   output_format: output_format, parameters: parameters, variant_key: variant_key,
                                   state: "pending", next_attempt_at: Time.current)
+    end
+
+    # A completed request whose result indexes another workspace's existing
+    # file for this version of the same source file; nil when there is none.
+    def reuse_variant(source, operation, output_format, variant_key, parameters)
+      return nil if source.library_path.nil?
+
+      existing = MediaAsset.where(kind: "variant", state: "ready", variant_key: variant_key, missing_at: nil,
+                                  source_asset_id: MediaAsset.where(library_path: source.library_path).select(:id))
+                           .where.not(workspace_id: source.workspace_id).order(:ready_at)
+                           .find { |asset| Library.exist?(asset) }
+      return nil unless existing
+
+      MediaAsset.transaction do
+        copy = MediaAsset.create!(
+          workspace_id: source.workspace_id, kind: "variant", source_asset: source, source_protection_declared: false,
+          variant_key: variant_key, state: "ready", byte_size: existing.byte_size, sha256: existing.sha256,
+          content_type: existing.content_type, media_kind: existing.media_kind, metadata: existing.metadata,
+          library_path: existing.library_path, ready_at: Time.current
+        )
+        ProcessingRequest.create!(workspace_id: source.workspace_id, source_asset: source, operation: operation,
+                                  output_format: output_format, parameters: parameters, variant_key: variant_key,
+                                  state: "completed", result_asset: copy, completed_at: Time.current)
+      end
     end
   end
 end
@@ -61,3 +88,6 @@ end
 #                             the asset's verified type, kind and probe data.
 #   self.request!(source, operation:, output_format:, variant_key:, parameters:)  Queues one variant of a ready
 #                             asset, or returns the live request that already exists for the same variant key.
+#   self.reuse_variant(source, operation, output_format, variant_key, parameters)  A completed request whose
+#                             result indexes another workspace's existing file for this version of the same
+#                             source file; nil when there is none.

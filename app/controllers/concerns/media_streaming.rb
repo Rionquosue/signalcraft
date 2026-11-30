@@ -9,6 +9,8 @@ module MediaStreaming
   private
 
   def stream_media(asset, cache_control: "private, max-age=3600")
+    return head :not_found unless Media::Library.exist?(asset)
+
     preview = Media::Preview.new(asset)
     headers["ETag"] = preview.etag
     headers["Cache-Control"] = cache_control

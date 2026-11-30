@@ -31,6 +31,18 @@ File.chmod(0o700, config, service)
 # The secrets directory is mounted into the containers, which run as UID 10001.
 File.chmod(0o755, secrets)
 
+# The pooled media library (design specifications/02, Media library), unless
+# SIGNALCRAFT_MEDIA_LIBRARY points the compose file somewhere else.
+library = File.join(root, "medialibrary")
+unless ENV["SIGNALCRAFT_MEDIA_LIBRARY"]
+  FileUtils.mkdir_p(library)
+  if Process.uid.zero?
+    File.chown(10_001, 10_001, library)
+  elsif File.stat(library).uid != 10_001
+    puts "note     run `sudo chown 10001:10001 #{library}` so the containers can write media files"
+  end
+end
+
 def write_once(path, content, mode: 0o644)
   if File.exist?(path)
     puts "kept     #{path}"

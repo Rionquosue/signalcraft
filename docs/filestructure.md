@@ -11,11 +11,12 @@ are in `for_agents/script_structure.md`.
 4. **Framework-independent code** goes in `lib/signal_craft/` and must load without Rails.
 5. **Addons** go in `plugins/<id>/` with `signalcraft_plugin.yml`, `signalcraft_<id>.gemspec` and `lib/signalcraft_<id>/`. First-party addons are tracked in git; only `plugins/.lock.json` is ignored.
 6. **Schema** changes go in `db/sql/0001_core_schema.sql`, `design specifications/08_schema.sql` and a new file in `db/migrate/`.
-7. **Settings** are declared in `lib/signal_craft/settings.rb`; `config/signalcraft.example.yml` shows them. Secrets go in files under `config/secrets/` (development) or Docker secrets (deployment), never in the repository.
-8. **Executables** go in `bin/`, without an extension, and start with a comment saying what they do.
-9. **Tests** mirror the file they test under `test/`; shared fakes and helpers go in `test/support/`.
-10. **Docs** for agents go in `docs/for_agents/`; indexes (`filestructure.md`, `variables.md`, `classes.md`) in `docs/`. Owner-facing docs stay at the root.
-11. When a folder or important file is added, moved or removed, update the tree below in the same commit.
+7. **Media files** live only in the pooled media library (`MEDIA_LIBRARY_PATH`, `/var/www/signalcraft/medialibrary` in the image; `storage/medialibrary` in development), never in the repository or the database.
+8. **Settings** are declared in `lib/signal_craft/settings.rb`; `config/signalcraft.example.yml` shows them. Secrets go in files under `config/secrets/` (development) or Docker secrets (deployment), never in the repository.
+9. **Executables** go in `bin/`, without an extension, and start with a comment saying what they do.
+10. **Tests** mirror the file they test under `test/`; shared fakes and helpers go in `test/support/`.
+11. **Docs** for agents go in `docs/for_agents/`; indexes (`filestructure.md`, `variables.md`, `classes.md`) in `docs/`. Owner-facing docs stay at the root.
+12. When a folder or important file is added, moved or removed, update the tree below in the same commit.
 
 ## Tree
 
@@ -45,7 +46,7 @@ signalcraft/
 │   │   ├── accounts/          Connecting accounts and refreshing credentials
 │   │   ├── insights/          Insights and revenue reports
 │   │   ├── links/             Tracked links and click counting
-│   │   ├── media/             Uploads, processing, provider variants, cleanup
+│   │   ├── media/             Media library and scan, uploads, processing, previews, remote cleanup
 │   │   ├── metrics/           Post metric polling
 │   │   ├── publishing/        Dispatch, publish attempts, reconciliation, addon loading
 │   │   ├── scheduling/        Queues, slots and wall-clock times
@@ -73,6 +74,7 @@ signalcraft/
 │   └── migrate/               Migrations
 ├── deploy/
 │   ├── compose.yaml           Production compose file
+│   ├── medialibrary/          Default host folder for the pooled media library (created by bin/setup-deploy, not committed)
 │   └── postgres-init/         Database role setup on first start
 ├── lib/
 │   ├── signal_craft/          Addon contract, HTTP and FFmpeg clients, settings, relay base

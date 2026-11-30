@@ -36,6 +36,7 @@ publish_concurrency: 2
 
 # Media
 workspace_media_quota_bytes: 10737418240   # 10 GiB per workspace
+# media_library_path: /var/www/signalcraft/medialibrary   # pooled media files (default)
 max_upload_bytes: 268435456
 media_chunk_bytes: 2097152
 
