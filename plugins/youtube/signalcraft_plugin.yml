@@ -1,0 +1,40 @@
+# YouTube addon (design specifications/02-3). Videos by resumable upload; the
+# daily upload quota belongs to the operator's Google project.
+id: youtube
+kind: social
+name: YouTube
+version: 1.0.0
+plugin_api: ">= 1.2, < 2.0"
+entrypoint: SignalcraftYoutube::Addon
+auth:
+  strategy: oauth2_pkce
+  scopes:
+    - https://www.googleapis.com/auth/youtube.upload
+    - https://www.googleapis.com/auth/youtube.readonly
+    - https://www.googleapis.com/auth/yt-analytics.readonly
+capabilities:
+  text: false
+  images: false
+  video: true
+  audio: false
+  alt_text: false
+  requires_media: true
+  media_fetch_by_url: false
+  remote_idempotency: false
+  reconciliation: true
+  link_placement: in_post
+  metrics: [views, likes, replies, avg_watch_seconds, total_watch_seconds]
+settings:
+  - key: privacy_status
+    type: enum
+    values: [public, unlisted, private]
+    default: public
+    label: Visibility
+  - key: title
+    type: string
+    label: Title
+    help: Video title; defaults to the first line of the post text
+hosts:
+  - accounts.google.com
+  - oauth2.googleapis.com
+  - www.googleapis.com

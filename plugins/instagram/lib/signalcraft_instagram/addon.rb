@@ -124,6 +124,7 @@ module SignalcraftInstagram
         media.any? ? published_result(context, media.first["id"], receipt) : SP::ReconcileResult.new(status: "unknown", receipt: receipt)
       when "EXPIRED"
         # A new container is made on the retry (02-1, Errors).
+        context.checkpoints.save!({})
         SP::ReconcileResult.new(status: "definitively_not_published", receipt: receipt)
       when "ERROR"
         raise SP::PermanentFailure.new("Instagram could not process this media.", delivery_state: "not_submitted")

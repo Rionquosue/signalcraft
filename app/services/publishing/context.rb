@@ -7,12 +7,18 @@ module Publishing
     # Checkpoints for one publish attempt, encrypted at rest.
     class Checkpoints
       def initialize(attempt)
-      @attempt = attempt
         @attempt = attempt
       end
 
+      # This attempt's checkpoint, or else the one left by the previous
+      # attempt of the same intent when that attempt sent nothing, so a
+      # retried resumable upload continues instead of starting over.
       def load
-        @attempt.plugin_checkpoint&.payload
+        return @attempt.plugin_checkpoint.payload if @attempt.plugin_checkpoint
+
+        previous = @attempt.publish_intent.publish_attempts.where(delivery_state: "not_submitted")
+                           .where("attempt_number < ?", @attempt.attempt_number).order(attempt_number: :desc).first
+        previous&.plugin_checkpoint&.payload
       end
 
       def save!(data, schema_version: 1)
@@ -24,6 +30,7 @@ module Publishing
     attr_reader :social_account, :checkpoints, :settings
 
     def initialize(attempt)
+      @attempt = attempt
       @social_account = attempt.post_target.social_account
       @checkpoints = Checkpoints.new(attempt)
       @settings = WorkspacePlugin.find_by(workspace_id: @social_account.workspace_id,
