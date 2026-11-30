@@ -1,0 +1,29 @@
+<%# Shared media (05, Composer: shared text and media). Attached items first, in order. %>
+<% attached = post.post_media.includes(:media_asset).to_a %>
+<% others = library.reject { |asset| attached.any? { |item| item.media_asset_id == asset.id } } %>
+<fieldset class="field media-picker">
+  <legend class="label">Shared media</legend>
+  <% if attached.empty? && others.empty? %>
+    <p class="sub">No ready media yet. <%= link_to "Upload media", media_assets_path(workspace_id: post.workspace_id) %>; it can be attached once it has been checked.</p>
+  <% else %>
+    <ul class="media-grid">
+      <% (attached.map { |item| [item.media_asset, item, true] } + others.map { |asset| [asset, nil, false] }).each_with_index do |(asset, item, selected), index| %>
+        <li class="media-item">
+          <%= render "media_assets/preview", asset: asset %>
+          <label class="chip-check">
+            <%= hidden_field_tag "media[#{asset.id}][selected]", "0", id: nil %>
+            <%= check_box_tag "media[#{asset.id}][selected]", "1", selected, id: "media_#{asset.id}" %>
+            <%= asset.original_filename || "Untitled" %>
+          </label>
+          <%= label_tag "media_#{asset.id}_position", "Order", class: "sub" %>
+          <%= number_field_tag "media[#{asset.id}][position]", index + 1, min: 1, max: 99, id: "media_#{asset.id}_position", class: "textinput small" %>
+          <% if asset.media_image? %>
+            <%= label_tag "media_#{asset.id}_alt", "Alt text", class: "sub" %>
+            <%= text_area_tag "media[#{asset.id}][alt_text]", item&.alt_text, rows: 2, maxlength: 5000, id: "media_#{asset.id}_alt", class: "textinput" %>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+    <p class="sub">Up to <%= Post::MAX_MEDIA %> items. Accounts that were edited separately keep their own media.</p>
+  <% end %>
+</fieldset>

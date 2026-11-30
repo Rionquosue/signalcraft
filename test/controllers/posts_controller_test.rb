@@ -166,4 +166,42 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
     get edit_post_path(other)
     assert_response :not_found
   end
+  def ready_asset(name)
+    asset = original_asset
+    asset.update!(state: "ready", content_type: "image/png", media_kind: "image", ready_at: Time.current,
+                  original_filename: name)
+    asset
+  end
+
+  test "shared media is attached in the chosen order with alt text" do
+    first, second, unused = ready_asset("a.png"), ready_asset("b.png"), ready_asset("c.png")
+    foreign = original_asset
+    foreign.update_columns(workspace_id: workspaces(:other).id)
+    record = create_post([social_accounts(:studio_bluesky)])
+    get edit_post_path(record)
+    assert_select ".media-picker .media-item", 3
+
+    patch post_path(record), params: { commit_action: "draft", media: {
+      first.id => { selected: "1", position: "2", alt_text: "Second" },
+      second.id => { selected: "1", position: "1", alt_text: " " },
+      unused.id => { selected: "0", position: "3" },
+      foreign.id => { selected: "1", position: "4" }
+    } }
+
+    record.reload
+    assert_equal [[second.id, nil], [first.id, "Second"]], record.post_media.map { |m| [m.media_asset_id, m.alt_text] }
+    assert_equal 2, record.revision
+    assert_equal [second.id, first.id], record.post_targets.sole.effective_media.map(&:media_asset_id)
+  end
+
+  test "media satisfies providers that require it" do
+    plugin = plugins(:bluesky)
+    plugin.update!(manifest: plugin.manifest.merge("capabilities" => { "requires_media" => true }))
+    record = create_post([social_accounts(:studio_bluesky)])
+    asset = ready_asset("a.png")
+    record.update_shared_media!([{ media_asset: asset }], by: users(:bob))
+
+    schedule(record, { record.post_targets.sole.id => { mode: "queue" } })
+    assert record.post_targets.sole.reload.scheduled?
+  end
 end

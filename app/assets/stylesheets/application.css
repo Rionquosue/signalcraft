@@ -254,3 +254,4 @@ tr.invalid { background: var(--error-surface); }
 .media-item .name { margin: 8px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .media-item .thumb { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-control); display: block; background: var(--border); }
 .media-item audio { width: 100%; }
+.textinput.small { width: 5em; }

@@ -29,7 +29,16 @@
       <h2>Preview</h2>
       <% if @tab %>
         <p class="sub">What <%= @tab.social_account.display_name %> on <%= platform_name(@tab.social_account) %> will receive</p>
-        <div class="card"><p class="preview-full"><%= @tab.effective_body.presence || "(No text)" %></p></div>
+        <div class="card">
+          <p class="preview-full"><%= @tab.effective_body.presence || "(No text)" %></p>
+          <% if (media = @tab.effective_media.includes(:media_asset).to_a).any? %>
+            <ul class="media-grid">
+              <% media.each do |item| %>
+                <li><%= render "media_assets/preview", asset: item.media_asset %></li>
+              <% end %>
+            </ul>
+          <% end %>
+        </div>
       <% end %>
     </aside>
   </div>
@@ -41,6 +50,8 @@
         <%= text_area_tag "post[body]", @post.body, id: "post_body", rows: 5, maxlength: 20_000, class: "textinput" %>
         <p class="sub">Changing the shared text updates every account that has not been edited separately.</p>
       </div>
+
+      <%= render "media_picker", post: @post, library: @library %>
 
       <h2 class="label">Schedule</h2>
       <%= render "schedule_table", composer: @composer %>
