@@ -1,7 +1,7 @@
 <%# Shared media (05, Composer: shared text and media). Attached items first, in order. %>
 <% attached = post.post_media.includes(:media_asset).to_a %>
 <% others = library.reject { |asset| attached.any? { |item| item.media_asset_id == asset.id } } %>
-<fieldset class="field media-picker">
+<fieldset class="field media-picker" id="shared-media">
   <legend class="label">Shared media</legend>
   <% if attached.empty? && others.empty? %>
     <p class="sub">No ready media yet. <%= link_to "Upload media", media_assets_path(workspace_id: post.workspace_id) %>; it can be attached once it has been checked.</p>

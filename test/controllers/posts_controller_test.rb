@@ -179,7 +179,7 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
     foreign.update_columns(workspace_id: workspaces(:other).id)
     record = create_post([social_accounts(:studio_bluesky)])
     get edit_post_path(record)
-    assert_select ".media-picker .media-item", 3
+    assert_select "#shared-media .media-item", 3
 
     patch post_path(record), params: { commit_action: "draft", media: {
       first.id => { selected: "1", position: "2", alt_text: "Second" },
