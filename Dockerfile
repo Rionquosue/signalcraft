@@ -62,7 +62,7 @@ RUN ./bin/plugin-lock
 FROM base
 
 RUN groupadd --system --gid 10001 signalcraft && \
-    useradd signalcraft --uid 10001 --gid 10001 --no-create-home --shell /usr/sbin/nologin
+    useradd signalcraft --uid 10001 --gid 10001 --home-dir /var/www/signalcraft/tmp --no-create-home --shell /usr/sbin/nologin
 
 COPY --from=build "${BUNDLE_PATH}" "${BUNDLE_PATH}"
 COPY --from=build /var/www/signalcraft /var/www/signalcraft

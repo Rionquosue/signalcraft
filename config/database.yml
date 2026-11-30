@@ -24,3 +24,7 @@ test:
 production:
   <<: *default
   database: <%= s.database_name %>
+  # Migrations build the schema; the image has no psql to load or write a
+  # structure dump, and Rails would otherwise load db/structure.sql into an
+  # empty database instead of migrating.
+  schema_dump: false

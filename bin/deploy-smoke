@@ -1,0 +1,76 @@
+#!/usr/bin/env bash
+# Acceptance smoke test for deploy/compose.yaml (design specifications/02,
+# Acceptance criteria): every role starts, a user signs in and uploads an
+# image through the media role, the worker validates it with the FFmpeg
+# service, and the isolation rules hold. Uses prebuilt images
+# (signalcraft:latest, ffmpeg-service:latest); tears everything down after.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+dir="$(mktemp -d)"
+trap 'docker compose -p scsmoke -f "$dir/compose.yaml" down -v --remove-orphans >/dev/null 2>&1 || true; rm -rf "$dir"' EXIT
+cp deploy/compose.yaml "$dir/" && cp -r deploy/postgres-init "$dir/"
+bin/setup-deploy --public-url https://signalcraft.localhost --dir "$dir" >/dev/null
+compose() { docker compose -p scsmoke -f "$dir/compose.yaml" "$@"; }
+
+echo "== starting"
+compose up -d --no-build --wait --wait-timeout 180 web media worker ffmpeg
+runner() { compose exec -T web ./bin/rails runner "$1"; }
+
+echo "== readiness"
+curl -fsS http://127.0.0.1:3000/health/ready >/dev/null && echo "web ready"
+curl -fsS http://127.0.0.1:3001/health/ready >/dev/null && echo "media ready"
+
+echo "== isolation"
+if compose exec -T web ruby -rsocket -e 'Socket.tcp("ffmpeg", 8080, connect_timeout: 3)' 2>/dev/null; then echo "FAIL web reaches ffmpeg"; exit 1; else echo "web cannot reach ffmpeg"; fi
+compose exec -T worker ruby -rnet/http -e 'exit Net::HTTP.get_response(URI("http://ffmpeg:8080/health/ready")).code == "200"' && echo "worker reaches ffmpeg"
+[[ "$(compose port postgres 5432 2>/dev/null)" =~ ^(:0)?$ ]] && echo "postgres publishes no port"
+[[ "$(compose port ffmpeg 8080 2>/dev/null)" =~ ^(:0)?$ ]] && echo "ffmpeg publishes no port"
+runner 'begin; ActiveRecord::Base.connection.execute("CREATE TABLE smoke_ddl (id int)"); puts "FAIL app role can run DDL"; exit 1; rescue ActiveRecord::StatementInvalid; puts "app role cannot run DDL"; end'
+
+echo "== sign in and upload"
+runner 'u = User.create!(email: "smoke@example.com", display_name: "Smoke", password: "a long smoke passphrase"); w = Workspace.create!(name: "Smoke", media_quota_bytes: 10_000_000); Membership.create!(workspace: w, user: u, role: "owner")'
+ruby - "$(runner 'print Workspace.find_by!(name: "Smoke").id')" <<'RUBY'
+require "net/http"
+require "json"
+require "zlib"
+workspace = ARGV[0]
+jar = {}
+http = ->(port, req) do
+  req["Host"] = "signalcraft.localhost" # as the reverse proxy would send it
+  req["Cookie"] = jar.map { |name, value| "#{name}=#{value}" }.join("; ") if jar.any?
+  res = Net::HTTP.start("127.0.0.1", port) { |h| h.request(req) }
+  Array(res.get_fields("set-cookie")).each { |c| name, value = c.split(";").first.split("=", 2); jar[name] = value }
+  res
+end
+page = http.(3000, Net::HTTP::Get.new("/session/new"))
+token = page.body[/name="authenticity_token" value="([^"]+)"/, 1] or abort "no sign-in form"
+login = Net::HTTP::Post.new("/session")
+login.set_form_data("authenticity_token" => token, "email" => "smoke@example.com", "password" => "a long smoke passphrase")
+abort "sign-in failed" unless http.(3000, login).is_a?(Net::HTTPRedirection)
+csrf = http.(3000, Net::HTTP::Get.new("/media")).body[/name="csrf-token" content="([^"]+)"/, 1] or abort "not signed in"
+# A 64x48 RGB PNG.
+chunk = ->(type, data) { [data.bytesize].pack("N") + type + data + [Zlib.crc32(type + data)].pack("N") }
+raw = ([0] + [200, 80, 40] * 64).pack("C*") * 48
+png = "\x89PNG\r\n\x1a\n".b + chunk.("IHDR", [64, 48, 8, 2, 0, 0, 0].pack("NNCCCCC")) + chunk.("IDAT", Zlib::Deflate.deflate(raw)) + chunk.("IEND", "")
+json = ->(req, body = nil) { req["X-CSRF-Token"] = csrf; req["Content-Type"] = "application/json"; req["Accept"] = "application/json"; req.body = body.to_json if body; req }
+started = http.(3001, json.(Net::HTTP::Post.new("/uploads"), { workspace_id: workspace, byte_size: png.bytesize, content_type: "image/png", filename: "smoke.png" }))
+abort "upload not started: #{started.code}" unless started.code == "201"
+session = JSON.parse(started.body)
+put = Net::HTTP::Put.new("/uploads/#{session['id']}/chunks/0")
+put["X-CSRF-Token"] = csrf
+put["Content-Type"] = "application/octet-stream"
+put.body = png
+abort "chunk refused" unless http.(3001, put).code == "201"
+done = JSON.parse(http.(3001, json.(Net::HTTP::Post.new("/uploads/#{session['id']}/complete"))).body)
+puts "uploaded #{png.bytesize} bytes, asset #{done['state']}"
+File.write("/tmp/scsmoke-asset", done["asset_id"])
+RUBY
+asset="$(cat /tmp/scsmoke-asset)"; rm -f /tmp/scsmoke-asset
+for _ in $(seq 1 60); do
+  state="$(runner "print MediaAsset.find('$asset').then { |a| [a.state, a.content_type, a.media_kind].join(' ') }")"
+  [[ "$state" == ready* || "$state" == rejected* || "$state" == failed* ]] && break
+  sleep 2
+done
+echo "validated by FFmpeg: $state"
+[[ "$state" == "ready image/png image" ]] || { compose logs worker | tail -30; exit 1; }
+echo "DEPLOY SMOKE PASSED"

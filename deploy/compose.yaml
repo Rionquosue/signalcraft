@@ -1,0 +1,142 @@
+# SignalCraft as one unit: PostgreSQL, the four application roles and the
+# FFmpeg service (design specifications/02, Deployment topology; 01).
+#
+#   bin/setup-deploy --public-url https://social.example.org   # once: config and secrets
+#   docker compose -f deploy/compose.yaml up -d --build
+#
+# Put a TLS reverse proxy in front of 127.0.0.1:3000 (web) and route
+# /uploads/*, /media/* and /fetch/* to 127.0.0.1:3001 (media role).
+#
+# Networks: "database" and "media_processing" are internal (no internet);
+# only "outbound" reaches providers. PostgreSQL and FFmpeg publish no ports.
+
+x-signalcraft: &signalcraft
+  build:
+    context: ..
+  image: signalcraft:${SIGNALCRAFT_VERSION:-latest}
+  user: "10001:10001"
+  read_only: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  tmpfs:
+    - /var/www/signalcraft/tmp:size=64m,mode=1777
+    - /var/www/signalcraft/log:size=16m,mode=1777
+    - /tmp:size=128m,mode=1777       # upload chunks are buffered here, one at a time
+  volumes:
+    - ./config/signalcraft.yml:/var/www/signalcraft/config/signalcraft.yml:ro
+    - ./config/secrets:/var/www/signalcraft/config/secrets:ro
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: signalcraft
+      POSTGRES_USER: signalcraft_migrator         # owns the schema; used only by the migrate role
+      POSTGRES_PASSWORD_FILE: /run/secrets/database_migrator_password
+      APP_PASSWORD_FILE: /run/secrets/database_password
+    secrets: [database_migrator_password, database_password]
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
+    networks: [database]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U signalcraft_migrator -d signalcraft"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  migrate:
+    <<: *signalcraft
+    command: ["migrate"]
+    environment:
+      DATABASE_USER: signalcraft_migrator      # DDL-capable role, used only here
+      DATABASE_PASSWORD_FILE: /var/www/signalcraft/config/secrets/database_migrator_password
+    networks: [database]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+
+  web:
+    <<: *signalcraft
+    command: ["./bin/rails", "server", "-b", "0.0.0.0", "-p", "3000"]
+    networks: [frontend, database, outbound]
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3000/health/ready"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  media:
+    <<: *signalcraft
+    command: ["bundle", "exec", "puma", "-C", "config/puma_media.rb"]
+    networks: [frontend, database]
+    ports: ["127.0.0.1:3001:3001"]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:3001/health/ready"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+
+  worker:
+    <<: *signalcraft
+    command: ["./bin/jobs"]
+    networks: [database, media_processing, outbound]
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  # The FFmpeg service (Rionquosue/FFMPEG_container). Build it from a local
+  # clone with FFMPEG_BUILD_CONTEXT=../../FFMPEG_container.
+  ffmpeg:
+    build:
+      context: ${FFMPEG_BUILD_CONTEXT:-https://github.com/Rionquosue/FFMPEG_container.git#main}
+    image: ffmpeg-service:${FFMPEG_VERSION:-latest}
+    user: "10001:10001"
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 128
+    mem_limit: 2g
+    cpus: 2.0
+    init: true
+    tmpfs:
+      - /work:rw,noexec,nosuid,nodev,size=1073741824,uid=10001,gid=10001,mode=0700
+    environment:
+      HTTP_ADDR: ":8080"
+      WORK_DIR: /work
+      API_KEYS_FILE: /run/secrets/ffmpeg_api_keys
+      MAX_UPLOAD_BYTES: "268435456"
+      MAX_OUTPUT_BYTES: "268435456"
+      STORAGE_BUDGET_BYTES: "805306368"
+    secrets: [ffmpeg_api_keys]
+    networks: [media_processing]
+    restart: unless-stopped
+
+secrets:
+  database_password:
+    file: ./config/secrets/database_password
+  database_migrator_password:
+    file: ./config/secrets/database_migrator_password
+  ffmpeg_api_keys:
+    file: ./secrets/ffmpeg_api_keys.json
+
+volumes:
+  postgres_data:
+
+networks:
+  frontend: {}
+  outbound: {}
+  database:
+    internal: true
+  media_processing:
+    internal: true
