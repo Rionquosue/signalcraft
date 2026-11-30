@@ -45,6 +45,8 @@ module SignalCraft
     # --- Public origin -------------------------------------------------------
     define :public_base_url, :url, required: true, https: true
     define :public_media_base_url, :url, https: true
+    # How long a signed provider-fetch URL stays valid (02, Signed provider fetches).
+    define :signed_media_url_ttl_seconds, :integer, default: 3600, min: 60, max: 86_400
 
     # --- Existing PostgreSQL ---------------------------------------------------
     define :database_host, :string, required: true

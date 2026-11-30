@@ -31,7 +31,8 @@ This is the core Rails application described in `design specifications/02_Rails_
 | Settings → Plugins (owner-only): version, compatibility and load problems, affected accounts and pending publications, enable/disable with impact and audit, declarative addon settings with encrypted secrets | Done, tested |
 | Mastodon addon (`plugins/mastodon`, 02-6): one OAuth app per server registered on first connection, PKCE sign-in, per-server character limits, visibility and content-warning settings, idempotent statuses, reconciliation, revocation | Done, tested end to end against a fake server, including media; metrics not yet |
 | Media preparation before publishing (`Publishing::MediaPreparation`): addon-requested adjusted copies made with the FFmpeg service, protected images blocked instead of altered, provider uploads through `prepare_media` with encrypted, reused handles and pending polling; waiting is not counted as a retry | Done, tested with Bluesky images and Mastodon images (including 202 processing) |
-| Per-platform media overrides in the UI, signed provider fetches, media garbage collection, Insights, addons, History and Calendar pages | Not started |
+| Signed provider-fetch URLs (`/fetch/{token}`, `SignedMediaUrl`, `context.media_signed_url`): only with `public_media_base_url`, one asset each, digest-only tokens, expiry (`signed_media_url_ttl_seconds`), revocation, fetch counters, daily cleanup; fetch-only providers are blocked as `fetch_url_unavailable` without a public origin | Done, tested |
+| Per-platform media overrides in the UI, media garbage collection, Insights, addons, History and Calendar pages | Not started |
 
 ### Media processing
 
@@ -50,7 +51,7 @@ Known limits: there is no overall deadline for a job that stays `processing`; an
 
 ### Known limits of the publishing path
 
-- Addons that only fetch media by URL (Instagram, TikTok) need signed fetch URLs, which are not built yet.
+- Addons that only fetch media by URL (Instagram, TikTok) need `public_media_base_url`, served by the media role.
 - Addons that register an app per server (Mastodon) need a registration hook before their first connection; other addons use the operator-configured registration.
 - An addon only publishes when its workspace has enabled it in Settings → Plugins.
 - Tracked links are not substituted into snapshots yet (sheet 09).

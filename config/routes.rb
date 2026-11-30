@@ -35,6 +35,7 @@ Rails.application.routes.draw do
   end
   get "media" => "media_assets#index", as: :media_assets
   get "media/:id" => "media_assets#show", as: :media_asset
+  get "fetch/:token" => "media_fetches#show", as: :media_fetch, constraints: { token: /[A-Za-z0-9_-]{20,100}/ }
 
   # Accounts and connecting them through addons (design specifications/04).
   resources :accounts, only: %i[index] do

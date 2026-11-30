@@ -9,6 +9,9 @@ default: &default
   media_processing:
     class: MediaProcessingJob
     schedule: every 2 seconds
+  media_cleanup:
+    class: MediaCleanupJob
+    schedule: every day at 3:17am
 
 development:
   <<: *default

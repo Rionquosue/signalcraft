@@ -22,6 +22,10 @@ module Publishing
       return "plugin_disabled" unless WorkspacePlugin.enabled.exists?(workspace_id: target.workspace_id,
                                                                       plugin_id: plugin.plugin_id)
       return "validation_failed" if target.scheduling_problem
+      # Providers that only fetch media by URL need a public media origin (04).
+      if Addons.capability?(plugin, :media_fetch_by_url) && !SignedMediaUrl.available? && target.effective_media.any?
+        return "fetch_url_unavailable"
+      end
 
       nil
     end

@@ -7,6 +7,7 @@ module Publishing
     # Checkpoints for one publish attempt, encrypted at rest.
     class Checkpoints
       def initialize(attempt)
+      @attempt = attempt
         @attempt = attempt
       end
 
@@ -40,6 +41,15 @@ module Publishing
     def media_input(asset_id)
       asset = MediaAsset.find_by!(id: asset_id, workspace_id: social_account.workspace_id, state: "ready")
       MediaPreparation.input(asset)
+    end
+
+    # A temporary public URL a provider can fetch the asset from (04, Context
+    # services). Unavailable when the server has no public media origin.
+    def media_signed_url(asset_id, expires_in: nil)
+      raise SignalCraft::SocialPublisher::UnsupportedCapability, "This server has no public media origin." unless SignedMediaUrl.available?
+
+      asset = MediaAsset.find_by!(id: asset_id, workspace_id: social_account.workspace_id, state: "ready")
+      SignedMediaUrl.issue!(asset, publish_attempt: @attempt, expires_in: expires_in)
     end
 
     # The host HTTP client: deadlines, TLS verification and blocked private
