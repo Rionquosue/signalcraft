@@ -87,3 +87,30 @@ end
 class ActiveSupport::TestCase
   include MediaHelper
 end
+
+# Addon contexts reach in-process fake providers on loopback through this client.
+module AddonHttpHelper
+  def with_addon_http(http)
+    original = SignalCraft::HttpClient.method(:for_addons)
+    SignalCraft::HttpClient.define_singleton_method(:for_addons) { http }
+    yield
+  ensure
+    SignalCraft::HttpClient.define_singleton_method(:for_addons, original)
+  end
+
+  def loopback_http = SignalCraft::HttpClient.new(allowed_private_hosts: ["127.0.0.1"])
+
+  # Installs a first-party addon from plugins/ for this test.
+  def install_addon!(plugin_id)
+    manifest = YAML.safe_load_file(Rails.root.join("plugins", plugin_id, "signalcraft_plugin.yml"))
+    plugin = Plugin.find_or_initialize_by(plugin_id: plugin_id)
+    plugin.update!(kind: manifest["kind"], version: manifest["version"], plugin_api: manifest["plugin_api"],
+                   manifest: manifest, load_status: "loaded", last_seen_at: Time.current)
+    WorkspacePlugin.for(workspaces(:studio), plugin).update!(enabled: true)
+    plugin
+  end
+end
+
+class ActiveSupport::TestCase
+  include AddonHttpHelper
+end

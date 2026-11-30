@@ -20,19 +20,38 @@ module Accounts
 
     def interactive?(plugin) = INTERACTIVE.include?(strategy(plugin))
 
-    # App-password and API-key addons need no provider app: their registration
-    # is just the server to sign in to, created on first use from the server
-    # the user named or the manifest's first host.
+    # The registration for the server the user named (or the manifest's first
+    # host), created on first use. App-password and API-key addons need no
+    # provider app, so theirs is just the server; OAuth addons that register an
+    # app per server (Mastodon) do it here through `register_app` and the
+    # client credentials are stored encrypted (02-6, Requirements).
     def default_registration(plugin, instance_host = nil)
-      return nil if interactive?(plugin)
-
-      host = instance_host.to_s.strip.downcase.delete_prefix("https://").chomp("/").presence ||
-             Array(plugin.manifest["hosts"]).find { |h| !h.include?("*") }
+      named = instance_host.to_s.strip.downcase.chomp("/")
+      host = named.sub(%r{\Ahttps?://}, "").presence || Array(plugin.manifest["hosts"]).find { |h| !h.include?("*") }
       return nil unless host&.match?(/\A[a-z0-9.-]+(:\d+)?\z/)
 
+      # A plain-HTTP server (a LAN instance) keeps its scheme, and only when allowlisted.
+      if named.start_with?("http://")
+        return nil unless SignalCraft::HttpClient.for_addons.plain_http_allowed?(host.split(":").first)
+
+        host = "http://#{host}"
+      end
+
+      existing = PluginAppRegistration.find_by(plugin_id: plugin.plugin_id, instance_host: host)
+      return existing if existing
+
+      redirect_uri = "#{SignalCraft.settings.public_base_url.to_s.chomp('/')}/integrations/#{plugin.plugin_id}/callback"
+      if interactive?(plugin)
+        addon = Publishing::Addons.publisher_for(plugin)
+        return nil unless addon.respond_to?(:register_app)
+
+        client = addon.register_app(http: SignalCraft::HttpClient.for_addons, instance_host: host, redirect_uri: redirect_uri)
+        attributes = { credentials_source: "stored", client_credentials: JSON.generate(client) }
+      else
+        attributes = { credentials_source: "operator_config" }
+      end
       PluginAppRegistration.create_or_find_by!(plugin_id: plugin.plugin_id, instance_host: host) do |registration|
-        registration.credentials_source = "operator_config"
-        registration.redirect_uri = "#{SignalCraft.settings.public_base_url.to_s.chomp('/')}/integrations/#{plugin.plugin_id}/callback"
+        registration.assign_attributes(redirect_uri: redirect_uri, **attributes)
       end
     end
 
@@ -112,10 +131,24 @@ module Accounts
         )
         action = account.new_record? ? "account.connected" : "account.reconnected"
         account.save!
+        refresh_capabilities(account, registration)
         AuditEvent.record!(action: action, workspace: workspace, subject: account, actor: by,
                            details: { plugin_id: registration.plugin_id })
         account
       end
+    end
+
+    # Per-account limits the addon reports, such as a server's character limit
+    # (04, capabilities: may vary by account). Best effort; kept on failure.
+    def refresh_capabilities(account, registration)
+      addon = addon_for(registration)
+      return unless addon.respond_to?(:capabilities)
+
+      context = AuthContext.new(app_registration: registration, workspace: account.workspace, social_account: account)
+      capabilities = addon.capabilities(context: context)
+      account.update!(capabilities: capabilities, capabilities_fetched_at: Time.current) if capabilities.present?
+    rescue SP::Error, SignalCraft::HttpClient::Error
+      nil
     end
 
     # Deletes the stored credentials at once; revocation at the provider is

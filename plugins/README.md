@@ -32,4 +32,4 @@ only ever loaded from what was bundled at build time. Nothing is installed at
 runtime.
 
 Addon specifications: sheets 02-1 to 02-10 in `design specifications/`.
-Implemented: `bluesky` (02-5; app-password sign-in, text posts with link facets, reconciliation).
+Implemented (text posts so far): `bluesky` (02-5) and `mastodon` (02-6).

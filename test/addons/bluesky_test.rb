@@ -16,21 +16,15 @@ class BlueskyAddonTest < ActionDispatch::IntegrationTest
     WorkspacePlugin.find_or_create_by!(workspace: workspaces(:studio), plugin: plugins(:bluesky)) do |enablement|
       enablement.assign_attributes(enabled: true, settings_schema_version: 1)
     end
-    @http = SignalCraft::HttpClient.new(allowed_private_hosts: ["127.0.0.1"])
+    @http = loopback_http
     sign_in_as users(:bob)
   end
 
   teardown { @pds.stop }
 
-# Addon contexts reach the fake PDS on loopback through this client.
-def with_pds
-  original = SignalCraft::HttpClient.method(:for_addons)
-  http = @http
-  SignalCraft::HttpClient.define_singleton_method(:for_addons) { http }
-  yield
-ensure
-  SignalCraft::HttpClient.define_singleton_method(:for_addons, original)
-end
+  def with_pds(&block)
+    with_addon_http(@http, &block)
+  end
 
   def connect!(password: FakePds::PASSWORD)
     with_pds do

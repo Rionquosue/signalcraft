@@ -1,0 +1,103 @@
+# frozen_string_literal: true
+
+require "test_helper"
+
+# The Mastodon addon (design specifications/02-6) end to end against a fake
+# server: app registration per server, PKCE sign-in, limits, idempotent
+# statuses and reconciliation.
+class MastodonAddonTest < ActionDispatch::IntegrationTest
+  include ActiveJob::TestHelper
+
+  setup do
+    @server = FakeMastodon.new
+    @plugin = install_addon!("mastodon")
+    @http = loopback_http
+    sign_in_as users(:bob)
+  end
+
+  teardown { @server.stop }
+
+  def connect!(code: "good-code")
+    with_addon_http(@http) do
+      post integration_connect_path("mastodon"), params: { workspace_id: workspaces(:studio).id, instance_host: @server.origin }
+      return nil unless response.location.to_s.start_with?(@server.origin)
+
+      query = URI.decode_www_form(URI(response.location).query).to_h
+      @authorize = query
+      get integration_callback_path("mastodon"), params: { state: query["state"], code: code }
+    end
+    SocialAccount.find_by(provider_account_id: FakeMastodon::ACCOUNT_ID)
+  end
+
+  def publish!(account, text)
+    target = new_target(account: account, body: text)
+    target.post.update!(body: text)
+    target.publish_now!(by: users(:bob))
+    3.times do
+      with_addon_http(@http) { perform_enqueued_jobs { Publishing::Dispatcher.new(owner: "test").run } }
+      break if target.reload.published? || target.blocked?
+
+      travel_to [target.retry_at, target.next_poll_at, Time.current].compact.max + 1.second
+    end
+    target.reload
+  end
+
+  test "registers one app per server, signs in with PKCE and reads the server's limits" do
+    account = connect!
+    assert_equal ["Writer", "writer@127.0.0.1", "connected"], [account.display_name, account.handle, account.connection_status]
+    assert_equal 500, account.capabilities["max_characters"]
+    registration = account.plugin_app_registration
+    assert_equal ["stored", "client-1"], [registration.credentials_source, JSON.parse(registration.client_credentials)["client_id"]]
+    assert_equal "S256", @authorize["code_challenge_method"]
+    verifier = @server.token_requests.sole["code_verifier"]
+    assert_equal @authorize["code_challenge"], Base64.urlsafe_encode64(Digest::SHA256.digest(verifier), padding: false)
+
+    connect!
+    assert_equal 1, @server.apps.size, "the server's app registration is reused"
+  end
+
+  test "an unallowlisted plain-HTTP server cannot be connected" do
+    with_addon_http(SignalCraft::HttpClient.new) do
+      post integration_connect_path("mastodon"), params: { workspace_id: workspaces(:studio).id, instance_host: @server.origin }
+    end
+    assert_match(/isn't set up/, flash[:alert])
+    assert_empty @server.apps
+  end
+
+  test "publishes with the workspace's visibility and the target's idempotency key" do
+    account = connect!
+    WorkspacePlugin.find_by(plugin: @plugin).update_settings!({ "visibility" => "unlisted", "content_warning" => "Launch" },
+                                                             by: users(:alice))
+    target = publish!(account, "Hello fediverse https://example.com/x")
+
+    assert target.published?, target.state
+    status = @server.statuses.sole
+    assert_equal ["unlisted", "Launch"], status.values_at("visibility", "spoiler_text")
+    assert_equal status["id"], target.remote_post_id
+  end
+
+  test "a lost response is reconciled from recent statuses" do
+    account = connect!
+    @server.drop_next_status = true
+    target = publish!(account, "Lost status")
+    assert target.published?, target.state
+    assert_equal 1, @server.statuses.size
+  end
+
+  test "the server's character limit is enforced, counting links as 23 characters" do
+    @server.max_characters = 40
+    account = connect!
+    assert_equal 40, SignalcraftMastodon::Addon.length("Short text, then https://example.com/a/very/long/path")
+    target = publish!(account, "#{'x' * 30} https://example.com/a/very/long/path")
+    assert target.blocked_by_validation_failed?
+    assert_empty @server.statuses
+  end
+
+  test "a revoked token asks for reconnection" do
+    account = connect!
+    @server.revoked = true
+    target = publish!(account, "After revocation")
+    assert target.blocked_by_reauthorization_required?
+    assert account.reload.reauthorization_required?
+  end
+end

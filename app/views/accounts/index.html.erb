@@ -51,7 +51,7 @@
           </div>
           <%= form_with url: integration_connect_path(plugin.plugin_id), class: "actions", data: { turbo: false } do %>
             <%= hidden_field_tag :workspace_id, @workspace.id %>
-            <% if plugin.plugin_app_registrations.size > 1 %>
+            <% if plugin.plugin_app_registrations.size > 1 || Array(plugin.manifest["hosts"]).empty? %>
               <%= label_tag "instance_#{plugin.plugin_id}", "Server", class: "sub" %>
               <%= text_field_tag :instance_host, nil, id: "instance_#{plugin.plugin_id}", class: "textinput", placeholder: "example.social" %>
             <% end %>

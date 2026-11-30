@@ -94,6 +94,9 @@ module SignalCraft
       raise Error, "too many redirects"
     end
 
+    # Plain HTTP is allowed only for allowlisted private hosts.
+    def plain_http_allowed?(host) = @allowed.include?(host.to_s.downcase)
+
     # The address to connect to for `uri`, after the destination checks.
     def checked_address(uri)
       host = uri.host.to_s.downcase.delete_prefix("[").delete_suffix("]")
@@ -128,6 +131,8 @@ module SignalCraft
       request = Net::HTTPGenericRequest.new(method, !body.nil?, method != "HEAD", uri.request_uri)
       headers.each { |name, value| request[name] = value }
       request["User-Agent"] ||= "SignalCraft"
+      # Uncompressed, so the body can be checked against Content-Length.
+      request["Accept-Encoding"] = "identity"
       request.body = body if body
 
       result = nil
@@ -159,6 +164,10 @@ module SignalCraft
 
         block_given? ? yield(segment) : buffer << segment
       end
+      # A connection closed early can look like a clean end of the body.
+      expected = response["content-length"]&.to_i
+      raise Error, "the response ended after #{size} of #{expected} bytes" if expected && size != expected && !response["content-encoding"]
+
       buffer
     end
 

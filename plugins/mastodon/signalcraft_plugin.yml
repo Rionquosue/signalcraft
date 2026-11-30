@@ -1,0 +1,34 @@
+# Mastodon addon (design specifications/02-6). One OAuth app per server,
+# registered on first connection. Text posts first; media arrives with the
+# host's media preparation.
+id: mastodon
+kind: social
+name: Mastodon
+version: 1.0.0
+plugin_api: ">= 1.2, < 2.0"
+entrypoint: SignalcraftMastodon::Addon
+auth:
+  strategy: oauth2_pkce
+  scopes: [read:statuses, write:statuses, write:media, read:accounts]
+capabilities:
+  text: true
+  images: false
+  video: false
+  audio: false
+  alt_text: false
+  requires_media: false
+  media_fetch_by_url: false
+  remote_idempotency: true
+  reconciliation: true
+  link_placement: in_post
+  metrics: [likes, replies, reposts, quotes]
+settings:
+  - key: visibility
+    type: enum
+    values: [public, unlisted, private]
+    default: public
+    label: Visibility
+  - key: content_warning
+    type: string
+    label: Content warning
+    help: Shown before the post text on every post, if set.
