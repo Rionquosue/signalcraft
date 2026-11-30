@@ -94,6 +94,9 @@ module SignalCraft
     # --- Providers ------------------------------------------------------------------------
     # Monthly spend limit in US dollars per paid provider, e.g. { "x" => 25 }.
     define :provider_budgets, :budget_map, default: {}
+    # Operator-registered provider apps (credentials_source operator_config),
+    # as JSON: { "x": { "client_id": "...", "client_secret": "..." }, ... }.
+    define :provider_app_credentials, :string, secret: true
     # Private hosts addons may reach, such as a LAN-only Mastodon instance
     # (02, Security and operations). Everything private is blocked otherwise.
     define :outbound_private_hosts, :list

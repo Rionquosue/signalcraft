@@ -1,0 +1,234 @@
+# frozen_string_literal: true
+
+require "base64"
+
+module SignalcraftX
+  # The X social addon (design specifications/02-4; contract in 04). OAuth 2
+  # with PKCE through the operator's registered app; posts cost credits, so
+  # the host reserves `estimate_cost` against the monthly budget first.
+  class Addon
+    SP = SignalCraft::SocialPublisher
+    API_HOST = "api.x.com"
+    SCOPES = "tweet.read tweet.write users.read media.write offline.access"
+    # Price per post from the summary reviewed (02-4, Cost); verify in the console.
+    POST_COST_MICROS = 15_000
+    POST_WITH_LINK_COST_MICROS = 200_000
+    IMAGE_TYPES = %w[image/jpeg image/png image/gif image/webp].freeze
+    MAX_IMAGE_BYTES = 5 * 1024 * 1024
+    MAX_IMAGES = 4
+    CHUNK_BYTES = 4 * 1024 * 1024
+    # Progress is checkpointed (returned as pending) after this many segments.
+    SEGMENTS_PER_CALL = 8
+    # Uploaded media must be attached within a day.
+    MEDIA_LIFETIME = 20 * 3600
+
+    class << self
+      # Overridable for tests of chunked uploads.
+      attr_writer :chunk_bytes, :segments_per_call
+
+      def chunk_bytes = @chunk_bytes || CHUNK_BYTES
+      def segments_per_call = @segments_per_call || SEGMENTS_PER_CALL
+    end
+
+    # --- Connecting ----------------------------------------------------------------
+
+    def authorization_request(context:, callback_url:, state:, pkce_challenge:)
+      query = URI.encode_www_form(response_type: "code", client_id: context.client_credentials["client_id"],
+                                  redirect_uri: callback_url, scope: SCOPES, state: state,
+                                  code_challenge: pkce_challenge, code_challenge_method: "S256")
+      SP::AuthorizationRequest.new(url: "#{authorize_origin(context)}/i/oauth2/authorize?#{query}")
+    end
+
+    def exchange_authorization(context:, callback_payload:, callback_url:, pkce_verifier:)
+      token(context, grant_type: "authorization_code", code: callback_payload["code"].to_s,
+                     redirect_uri: callback_url, code_verifier: pkce_verifier)
+    end
+
+    # Refresh tokens rotate; a rejected one cannot be retried (04).
+    def refresh_credentials(context:)
+      token(context, grant_type: "refresh_token", refresh_token: context.credentials["refresh_token"])
+    end
+
+    def account_identity(context:, credentials:)
+      user = Client.new(context.http, api_host(context), token: credentials["access_token"]).get("/2/users/me").fetch("data")
+      SP::AccountIdentity.new(provider_account_id: user.fetch("id"), display_name: user["name"], handle: user["username"],
+                              profile_url: "https://x.com/#{user['username']}", account_type: "personal")
+    end
+
+    def revoke_credentials(context:)
+      client = context.client_credentials
+      Client.new(context.http, api_host(context)).post("/2/oauth2/revoke", form: {
+                                                         token: context.credentials["refresh_token"], client_id: client["client_id"]
+                                                       }, headers: basic(client))
+    end
+
+    # --- Publishing ----------------------------------------------------------------
+
+    def estimate_cost(context:, target:)
+      Text.links?(target.text.to_s) ? POST_WITH_LINK_COST_MICROS : POST_COST_MICROS
+    end
+
+    def validate(context:, target:)
+      length = Text.weighted_length(target.text.to_s)
+      raise SP::ValidationError, "X posts can be at most #{Text::LIMIT} characters; this one has #{length}." if length > Text::LIMIT
+      raise SP::ValidationError, "X posts can have at most #{MAX_IMAGES} images." if target.media.size > MAX_IMAGES
+
+      true
+    end
+
+    # Images over 5 MB or of another type become a JPEG; video is sent as is.
+    def media_variant(context:, media:)
+      return nil unless media.media_kind == "image"
+      return nil if IMAGE_TYPES.include?(media.content_type) && media.byte_size <= MAX_IMAGE_BYTES
+
+      width, height = within(media.width.to_i, media.height.to_i, 4096)
+      { operation: "resize", output_format: "jpg", variant_key: "x-#{width}x#{height}-q85",
+        parameters: { "width" => width, "height" => height, "fit" => "contain", "jpeg_quality" => 85 } }
+    end
+
+    # Images use the simple upload; video uses chunked upload streamed from
+    # the host, resumed from the checkpoint, then polled while X processes it.
+    def prepare_media(context:, media:, checkpoint:)
+      api = client(context)
+      if media.media_kind == "image"
+        data = api.post("/2/media/upload", multipart: {
+                          fields: { "media_category" => "tweet_image" },
+                          file: { name: "media", filename: "image", content_type: media.content_type,
+                                  size: media.byte_size, open: -> { media.open } }
+                        }).fetch("data")
+        return ready(context, data.fetch("id"), media.alt_text)
+      end
+
+      state = checkpoint || {}
+      unless state["media_id"]
+        state["media_id"] = api.post("/2/media/upload/initialize", json: {
+                                       media_type: media.content_type, total_bytes: media.byte_size,
+                                       media_category: "tweet_video"
+                                     }).dig("data", "id")
+        # The media ID is saved by the host before any bytes are sent.
+        return SP::MediaResult.pending(checkpoint: state, next_poll_at: Time.now.utc)
+      end
+      unless state["finalized"]
+        return SP::MediaResult.pending(checkpoint: state, next_poll_at: Time.now.utc) unless append_segments(api, media, state)
+
+        info = api.post("/2/media/upload/#{state['media_id']}/finalize").dig("data", "processing_info")
+        state["finalized"] = true
+        return pending(state, info) if info && info["state"] != "succeeded"
+      end
+      info = api.get("/2/media/upload", command: "STATUS", media_id: state["media_id"]).dig("data", "processing_info")
+      raise SP::ValidationError, "X could not process this video." if info && info["state"] == "failed"
+      return pending(state, info) if info && info["state"] != "succeeded"
+
+      ready(context, state["media_id"], media.alt_text)
+    end
+
+    def publish(context:, target:, media_handles:, idempotency_key:, checkpoint:)
+      validate(context: context, target: target)
+      body = { text: target.text.to_s }
+      body[:media] = { media_ids: media_handles.map { |item| item["handle"]["id"] } } if media_handles.any?
+      receipt = SP::PublishReceipt.new(submission_started_at: Time.now.utc, idempotency_key: idempotency_key,
+                                       checkpoint: { "text" => target.text.to_s })
+      begin
+        data = client(context).post("/2/tweets", json: body, creates: true).fetch("data")
+      rescue SP::UnknownOutcome => e
+        raise SP::UnknownOutcome.new(e.message, receipt: receipt)
+      end
+      published(context, data.fetch("id"), receipt)
+    end
+
+    # Recent posts compared by text, with links (shortened by X) ignored
+    # (02-4, Lost response).
+    def reconcile(context:, receipt:)
+      text = receipt.checkpoint && receipt.checkpoint["text"]
+      return SP::ReconcileResult.new(status: "unknown", receipt: receipt) unless text
+
+      started = Time.parse(receipt.submission_started_at.to_s) - 60
+      posts = client(context).get("/2/users/#{context.social_account.provider_account_id}/tweets",
+                                  max_results: 10, start_time: started.utc.iso8601)
+      found = Array(posts["data"]).find { |post| comparable(post["text"]) == comparable(text) }
+      return published(context, found["id"], receipt, as: SP::ReconcileResult) if found
+
+      SP::ReconcileResult.new(status: "definitively_not_published", receipt: receipt)
+    end
+
+    private
+
+    def api_host(context) = context.respond_to?(:instance_host) ? context.instance_host : context.credentials["api_host"] || API_HOST
+
+    # Tests point the registration at a local server; the real one signs in on x.com.
+    def authorize_origin(context)
+      context.instance_host == API_HOST ? "https://x.com" : Client.origin(context.instance_host)
+    end
+
+    def client(context)
+      credentials = context.credentials
+      Client.new(context.http, credentials["api_host"] || API_HOST, token: credentials["access_token"])
+    end
+
+    def basic(client) = { "Authorization" => "Basic #{Base64.strict_encode64("#{client['client_id']}:#{client['client_secret']}")}" }
+
+    def token(context, **form)
+      client = context.client_credentials
+      data = Client.new(context.http, api_host(context))
+                   .post("/2/oauth2/token", form: form.merge(client_id: client["client_id"]), headers: basic(client))
+      SP::CredentialSet.new(
+        credentials: { "access_token" => data.fetch("access_token"), "refresh_token" => data["refresh_token"],
+                       "api_host" => api_host(context) },
+        expires_at: data["expires_in"] && Time.now.utc + data["expires_in"].to_i, scopes: data["scope"].to_s.split
+      )
+    rescue SP::ValidationError, SP::AuthenticationExpired
+      raise SP::ReauthorizationRequired, "X did not accept the sign-in."
+    end
+
+    # Appends up to segments_per_call segments from where the checkpoint left
+    # off. True when every byte has been sent.
+    def append_segments(api, media, state)
+      index = state["next_segment"].to_i
+      sent = 0
+      buffer = +"".b
+      send_segment = lambda do |segment|
+        api.post("/2/media/upload/#{state['media_id']}/append", multipart: {
+                   fields: { "segment_index" => index.to_s },
+                   file: { name: "media", filename: "chunk", content_type: "application/octet-stream",
+                           size: segment.bytesize, open: -> { [segment] } }
+                 })
+        index += 1
+        sent += 1
+        state["next_segment"] = index
+      end
+      media.open(offset: index * self.class.chunk_bytes).each do |bytes|
+        buffer << bytes
+        send_segment.call(buffer.slice!(0, self.class.chunk_bytes)) while buffer.bytesize >= self.class.chunk_bytes && sent < self.class.segments_per_call
+        return false if sent >= self.class.segments_per_call && index * self.class.chunk_bytes < media.byte_size
+      end
+      send_segment.call(buffer) unless buffer.empty?
+      true
+    end
+
+    def pending(state, info)
+      SP::MediaResult.pending(checkpoint: state, next_poll_at: Time.now.utc + [info["check_after_secs"].to_i, 2].max)
+    end
+
+    def ready(context, id, alt_text)
+      if alt_text.to_s.strip != ""
+        client(context).post("/2/media/metadata", json: { id: id, metadata: { alt_text: { text: alt_text.to_s[0, 1000] } } })
+      end
+      SP::MediaResult.ready({ "id" => id.to_s }, expires_at: Time.now.utc + MEDIA_LIFETIME)
+    end
+
+    def published(context, id, receipt, as: SP::PublishResult)
+      handle = context.social_account.handle
+      as.new(status: "published", remote_post_id: id.to_s, receipt: receipt, published_at: Time.now.utc,
+             remote_url: "https://x.com/#{handle || 'i'}/status/#{id}")
+    end
+
+    def comparable(text) = text.to_s.gsub(Text::URL, "").gsub(/\s+/, " ").strip
+
+    def within(width, height, side)
+      return [side, side] if width <= 0 || height <= 0
+
+      factor = [side.fdiv([width, height].max), 1.0].min
+      [[(width * factor).floor, 16].max, [(height * factor).floor, 16].max]
+    end
+  end
+end

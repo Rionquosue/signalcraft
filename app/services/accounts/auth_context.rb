@@ -18,7 +18,11 @@ module Accounts
 
     # The provider app's client credentials, decrypted only for this call.
     def client_credentials
-      JSON.parse(app_registration.client_credentials.to_s)
+      if app_registration.operator_config?
+        JSON.parse(SignalCraft.settings.provider_app_credentials.to_s.presence || "{}").fetch(app_registration.plugin_id, {})
+      else
+        JSON.parse(app_registration.client_credentials.to_s)
+      end
     rescue JSON::ParserError
       {}
     end

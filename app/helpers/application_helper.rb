@@ -78,4 +78,15 @@ module ApplicationHelper
   def platform_name(account)
     account.plugin.manifest["name"] || account.plugin_id
   end
+  # The estimated price of this publication, and the higher price with a
+  # link where the addon states one (05, Composer; 02-4, Cost).
+  def cost_note(addon, target)
+    snapshot = SignalCraft::SocialPublisher::TargetSnapshot.new(text: target.effective_body.to_s, media: [])
+    estimate = addon.estimate_cost(context: nil, target: snapshot).to_i
+    text = ": about #{number_to_currency(estimate / 1_000_000.0, precision: 3)} for this post"
+    text += ", more because it contains a link" if addon.class.const_defined?(:POST_WITH_LINK_COST_MICROS) && estimate == addon.class::POST_WITH_LINK_COST_MICROS
+    text
+  rescue StandardError
+    ""
+  end
 end

@@ -114,3 +114,19 @@ end
 class ActiveSupport::TestCase
   include AddonHttpHelper
 end
+
+# Settings are frozen after boot; tests that need another value swap them for the block.
+module SettingsHelper
+  def with_settings(**overrides)
+    settings = SignalCraft.settings
+    original = settings.instance_variable_get(:@values)
+    settings.instance_variable_set(:@values, original.merge(overrides).freeze)
+    yield
+  ensure
+    settings.instance_variable_set(:@values, original)
+  end
+end
+
+class ActiveSupport::TestCase
+  include SettingsHelper
+end

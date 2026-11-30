@@ -25,9 +25,15 @@ module Publishing
     def run
       handles = prepare_media
       return handles if handles.is_a?(Symbol)
-      return :stale unless begin_submission!
+      return :blocked unless reserve_budget
+      unless begin_submission!
+        Budget.release!(attempt.reload, now: @now)
+        return :stale
+      end
 
-      record(call_addon(handles))
+      outcome = call_addon(handles)
+      settle_budget(outcome)
+      record(outcome)
     rescue Results::Superseded => e
       Rails.logger.warn("[publishing] #{e.message}")
       :superseded
@@ -86,6 +92,31 @@ module Publishing
       end
     rescue SP::Error => e
       record_error(e)
+    end
+
+    # Paid providers reserve the estimated cost before anything is sent (02,
+    # Retries and rate limits). False when the attempt was blocked instead.
+    def reserve_budget
+      publisher = Addons.publisher_for(attempt.plugin)
+      return true unless publisher && Budget.paid?(publisher)
+
+      estimate = publisher.estimate_cost(context: Context.new(attempt), target: Snapshot.to_dto(attempt.snapshot)).to_i
+      return true if Budget.reserve!(attempt, estimate, now: @now)
+
+      message = Budget.limit_micros(attempt.plugin_id) ? "This month's budget for this provider is used up." : "No monthly budget is set for this paid provider."
+      Results.blocked!(attempt, token, "budget_exhausted", error: SP::ValidationError.new(message), now: @now)
+      false
+    end
+
+    # Spent unless the addon knows nothing reached the provider.
+    def settle_budget(outcome)
+      return if attempt.reload.cost_reserved_micros.zero?
+
+      if outcome.is_a?(SP::Error) && outcome.delivery_state == "not_submitted"
+        Budget.release!(attempt, now: @now)
+      else
+        Budget.commit!(attempt, now: @now)
+      end
     end
 
     def call_addon(media_handles = [])

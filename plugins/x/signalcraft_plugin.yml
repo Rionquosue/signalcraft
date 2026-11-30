@@ -1,0 +1,27 @@
+# X addon (design specifications/02-4). Paid API: each post reserves its
+# estimated cost against PROVIDER_BUDGETS before it is sent.
+id: x
+kind: social
+name: X
+version: 1.0.0
+plugin_api: ">= 1.2, < 2.0"
+entrypoint: SignalcraftX::Addon
+auth:
+  strategy: oauth2_pkce
+  scopes: [tweet.read, tweet.write, users.read, media.write, offline.access]
+capabilities:
+  text: true
+  images: true
+  video: true
+  audio: false
+  alt_text: true
+  requires_media: false
+  media_fetch_by_url: false
+  remote_idempotency: false
+  reconciliation: true
+  link_placement: in_post
+  metrics: [impressions, views, likes, replies, reposts, quotes, saves, link_clicks]
+  metrics_max_age_days: 30
+hosts:
+  - api.x.com
+  - x.com

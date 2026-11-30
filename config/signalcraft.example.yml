@@ -50,3 +50,6 @@ provider_budgets: {}
 # Private hosts addons may reach (for example a LAN-only Mastodon instance).
 # outbound_private_hosts:
 #   - mastodon.lan
+
+# Provider apps the operator registered (X, YouTube, ...), as a JSON secret file:
+# provider_app_credentials_file: secrets/provider_app_credentials.json

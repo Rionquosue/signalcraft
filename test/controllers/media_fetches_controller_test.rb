@@ -10,15 +10,8 @@ class MediaFetchesControllerTest < ActionDispatch::IntegrationTest
     @asset.update!(state: "ready", content_type: "image/png", media_kind: "image", ready_at: Time.current)
   end
 
-  def with_public_origin(url = "https://media.example.test")
-    settings = SignalCraft.settings
-    values = settings.instance_variable_get(:@values)
-    original = values[:public_media_base_url]
-    thawed = values.dup.tap { |v| v[:public_media_base_url] = url }
-    settings.instance_variable_set(:@values, thawed)
-    yield
-  ensure
-    settings.instance_variable_set(:@values, values.dup.tap { |v| v[:public_media_base_url] = original }.freeze)
+  def with_public_origin(url = "https://media.example.test", &block)
+    with_settings(public_media_base_url: url, &block)
   end
 
   def token_of(url) = url.split("/fetch/").last

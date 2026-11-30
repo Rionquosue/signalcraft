@@ -3,8 +3,12 @@
   <h2 id="platform-heading"><%= target.social_account.display_name %> · <%= platform %></h2>
   <p class="sub">
     <%= state_badge(target) %> <%= mode_label(target) %> ·
-    <%= display_time(target.due_at, target.social_account.timezone) %> (<%= target.social_account.timezone %>)
-  </p>
+  <%= display_time(target.due_at, target.social_account.timezone) %> (<%= target.social_account.timezone %>)
+</p>
+<% addon = Publishing::Addons.publisher_for(target.social_account.plugin) %>
+<% if addon && Publishing::Budget.paid?(addon) %>
+  <p class="sub">Uses paid API credits<%= cost_note(addon, target) %></p>
+<% end %>
 
   <% if target.editable? %>
     <%= form_with url: post_target_path(target), method: :patch do |form| %>
