@@ -69,7 +69,7 @@ is added, renamed or removed.
 | `MetricsPollingJob` | `app/jobs/metrics_polling_job.rb` | Recurring metrics pass (config/recurring.yml; design specifications/09, Polling schedule). |
 | `PublishAttemptJob` | `app/jobs/publish_attempt_job.rb` | Sends one claimed attempt. |
 | `ReconcileAttemptJob` | `app/jobs/reconcile_attempt_job.rb` | Asks the addon about a submitted attempt under a poll claim. |
-| `ReencryptCredentialsJob` | `app/jobs/reencrypt_credentials_job.rb` | Re-encrypts every encrypted column with the newest primary key after a rotation (design specifications/02, Key rotation). |
+| `ReencryptCredentialsJob` | `app/jobs/reencrypt_credentials_job.rb` | Runs Accounts::Reencryption after a key rotation (design specifications/02, Key rotation); returns the number of rows re-encrypted. |
 | `StoreImportJob` | `app/jobs/store_import_job.rb` | Recurring store import (config/recurring.yml; design specifications/09). |
 
 ## `app/models/`
@@ -154,6 +154,7 @@ is added, renamed or removed.
 | `Accounts::AuthContext` | `app/services/accounts/auth_context.rb` | Context handed to an addon while connecting or refreshing an account (design specifications/04, Context services). |
 | `Accounts::Connection` | `app/services/accounts/connection.rb` | Connecting, reconnecting and disconnecting social accounts (design specifications/04, OAuth, webhooks and lifecycle; 02, Credential storage). |
 | `Accounts::CredentialRefresh` | `app/services/accounts/credential_refresh.rb` | Refreshes an account's credentials under a lease, never holding a database lock across HTTP (design specifications/02, Credential refresh; 04, Credential refresh): 1. |
+| `Accounts::Reencryption` | `app/services/accounts/reencryption.rb` | Re-encrypts every encrypted column with the newest primary key after a rotation (design specifications/02, Key rotation). |
 
 ## `app/services/insights/`
 
@@ -205,6 +206,8 @@ is added, renamed or removed.
 | `Publishing::MediaPreparation` | `app/services/publishing/media_preparation.rb` | Prepares a claimed attempt's media before anything is sent (design specifications/04, Remote media handles and "The host calls prepare_media for each asset before publish"; 02, Validation, previews and processing; 07 for protected images). |
 | `Publishing::Readiness` | `app/services/publishing/readiness.rb` | Rechecked at claim time and again just before sending: account connection, addon availability and media (design specifications/02, Publishing state and delivery; 04, Normalized errors). |
 | `Publishing::Reconciler` | `app/services/publishing/reconciler.rb` | Asks the addon what happened to a submitted attempt: after a pending result, an unknown outcome or a stale publishing lease (design specifications/04, Result mapping to target state). |
+| `Publishing::RelayPull` | `app/services/publishing/relay_pull.rb` | Relay pull mode (design specifications/10, Pull mode): what a relay that cannot accept connections may do with its link's Rails-issued token. |
+| `Publishing::RelayPull::Refused` | `app/services/publishing/relay_pull.rb` | A request the protocol refuses; `status` and `code` are what the relay is told. |
 | `Publishing::Results` | `app/services/publishing/results.rb` | Writes publishing outcomes (design specifications/04, Result mapping to target state; 08, Record a provider result). |
 | `Publishing::Snapshot` | `app/services/publishing/snapshot.rb` | The immutable TargetSnapshot recorded on each publish attempt before any network activity (design specifications/04, Social addon DTO definitions). |
 

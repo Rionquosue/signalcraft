@@ -5,10 +5,10 @@ How code is laid out in SignalCraft. Folder rules are in `../filestructure.md`.
 ## File structure
 
 - **Reused code goes into classes.** If two places need the same logic, it becomes a service or a `lib/signal_craft` class; don't copy it.
-- **UI is separate from logic.** Controllers are thin: they load records, call a service and render. Views format; they don't decide.
+- **UI is separate from logic.** Controllers check the request, call models or services and render. Move logic into a service when it's reused or hard to test through a request (locking, multi-step workflows, provider calls). Views format; they don't decide.
 - **Services** live in `app/services/<area>/` (accounts, insights, links, media, metrics, publishing, scheduling, stores), one class per file, named for what it does (`Publishing::Dispatch`, `Media::Uploads`).
 - **Models** enforce the database rules (validations matching constraints, `string_enum`, associations) and hold small queries. Workflows belong in services.
-- **Jobs** in `app/jobs/` only schedule and call a service; the work is in the service so it can be tested directly.
+- **Jobs** in `app/jobs/` only schedule and call a service; the work is in the service so it can be run and tested without the queue.
 - **Framework-independent code** (addon contract types, HTTP client, settings, plugin loading) lives in `lib/signal_craft/` and must load without Rails; it is tested by the plain-Ruby library tests.
 - **Addons** are self-contained in `plugins/<id>/`. They depend only on `lib/signal_craft` types, never on app models or services.
 - **One job per file.** A file that does two unrelated things is split.
