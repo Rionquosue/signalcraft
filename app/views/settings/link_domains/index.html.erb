@@ -1,0 +1,33 @@
+<% content_for :title, "Tracked links · Settings · SignalCraft" %>
+
+<div class="workhead">
+  <div>
+    <h1>Tracked links</h1>
+    <p class="sub"><%= @workspace.name %> · Links to these sites are replaced with short links so clicks can be counted.</p>
+  </div>
+  <%= link_to "Plugins", settings_plugins_path(workspace_id: @workspace.id), class: "button" %>
+</div>
+
+<% unless Links::Tracker.enabled? %>
+  <p class="banner banner-warn">Tracked links are turned off on this server (it is not reachable from the internet), so links are published as typed.</p>
+<% end %>
+
+<div class="card narrow">
+  <p class="sub">Store product links are tracked automatically once a store is connected. Links to any other site are published as typed unless the site is listed here. Clicks are counted without cookies or stored IP addresses; describe link tracking in your privacy notice.</p>
+  <%= form_with model: @domain, url: settings_link_domains_path, class: "filters" do |form| %>
+    <%= hidden_field_tag :workspace_id, @workspace.id %>
+    <%= form.label :domain, "Site", class: "visually-hidden" %>
+    <%= form.text_field :domain, placeholder: "example.com", class: "textinput", required: true %>
+    <%= form.submit "Track links to this site", class: "button primary" %>
+  <% end %>
+  <% if @domains.any? %>
+    <ul class="account-list">
+      <% @domains.each do |domain| %>
+        <li class="account-row">
+          <span><%= domain.domain %></span>
+          <%= button_to "Remove", settings_link_domain_path(domain.domain, workspace_id: @workspace.id), method: :delete, class: "button" %>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+</div>

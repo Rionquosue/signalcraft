@@ -42,7 +42,8 @@ This is the core Rails application described in `design specifications/02_Rails_
 | Relay pull mode (`RelayPullController`, `/integrations/{plugin_id}/relay/v1`): link tokens shown once and stored as digests, destinations reported by the relay become accounts, 120-second leases with extend, idempotent results, expired leases become unknown and are never reissued | Done, tested with Telegram; long-polling (waiting up to 25 s when nothing is due) not yet |
 | Paid-API budgets (`Publishing::Budget`, `provider_usage`): estimate reserved under the month's lock before sending, committed after, released when nothing was sent; no budget or not enough left blocks as `budget_exhausted`; composer shows the price | Done, tested with X |
 | History (outcomes with attempt details and service links), Calendar (week and month, display timezone, agenda on narrow screens) and Drafts pages | Done, tested; calendar drag-to-reschedule not yet |
-| Per-platform media overrides in the UI, media garbage collection, Insights (tracked links, metrics polling, commerce addons itch.io and Jinxxy, attribution) | Not started |
+| Tracked links (09): approved destinations in each target's text replaced with its own `/r/{code}` link when the snapshot is taken (not on profile-only platforms, not when `tracked_links` is off); redirect with UTM tags and `no-store`; clicks classified as human or bot (known agents, non-browser requests, publish bursts) with a daily-rotating visitor digest, referrer host only, daily totals; raw clicks and old secrets cleaned up; Settings → Tracked links for approved sites | Done, tested; composer "Track clicks" toggle and profile links not yet |
+| Per-platform media overrides in the UI, media garbage collection, Insights pages, metrics polling, commerce addons itch.io and Jinxxy, attribution | Not started |
 
 ### Media processing
 
@@ -134,6 +135,7 @@ CI (`.github/workflows/ci.yml`) runs all four on every push to `main` and `dev`;
 - Solid Queue's tables are created by the second migration, following Solid Queue's single-database setup (copied from solid_queue v1.7.0).
 - Enum values in models must match the database's check constraints; `test/models/enum_consistency_test.rb` enforces this.
 - Primary keys are UUIDv7 values generated in `ApplicationRecord`.
+- Schema 1.3 added `approved_link_domains` and `visitor_digest_secrets` (sheet 08, Changes in 1.3).
 
 ## Passwords
 

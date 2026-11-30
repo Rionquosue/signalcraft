@@ -10,7 +10,8 @@ module Publishing
     # Returns [snapshot (JSON-compatible Hash), content_hash (32 raw bytes)].
     def build(target)
       content = {
-        "text" => target.effective_body,
+        # Tracked links already substituted (04, TargetSnapshot; 09).
+        "text" => Links::Tracker.substitute(target),
         "media" => target.effective_media.map do |item|
           { "position" => item.position, "media_asset_id" => item.media_asset_id,
             "sha256" => item.media_asset.sha256&.unpack1("H*"), "alt_text" => item.alt_text }

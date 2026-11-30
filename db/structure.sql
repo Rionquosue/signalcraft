@@ -34,6 +34,19 @@ SET default_tablespace = '';
 SET default_table_access_method = heap;
 
 --
+-- Name: approved_link_domains; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.approved_link_domains (
+    workspace_id uuid NOT NULL,
+    domain text NOT NULL,
+    created_by uuid,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT approved_link_domains_domain_check CHECK (((domain = lower(domain)) AND (domain ~ '^[a-z0-9.-]{1,253}$'::text)))
+);
+
+
+--
 -- Name: ar_internal_metadata; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1684,6 +1697,17 @@ CREATE TABLE public.users (
 
 
 --
+-- Name: visitor_digest_secrets; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.visitor_digest_secrets (
+    day date NOT NULL,
+    secret text NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL
+);
+
+
+--
 -- Name: webhook_endpoints; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1857,6 +1881,14 @@ ALTER TABLE ONLY public.solid_queue_scheduled_executions ALTER COLUMN id SET DEF
 --
 
 ALTER TABLE ONLY public.solid_queue_semaphores ALTER COLUMN id SET DEFAULT nextval('public.solid_queue_semaphores_id_seq'::regclass);
+
+
+--
+-- Name: approved_link_domains approved_link_domains_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.approved_link_domains
+    ADD CONSTRAINT approved_link_domains_pkey PRIMARY KEY (workspace_id, domain);
 
 
 --
@@ -2716,6 +2748,14 @@ ALTER TABLE ONLY public.users
 
 
 --
+-- Name: visitor_digest_secrets visitor_digest_secrets_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.visitor_digest_secrets
+    ADD CONSTRAINT visitor_digest_secrets_pkey PRIMARY KEY (day);
+
+
+--
 -- Name: webhook_endpoints webhook_endpoints_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3411,6 +3451,22 @@ CREATE UNIQUE INDEX webhook_events_store_dedupe_key ON public.webhook_events USI
 --
 
 CREATE TRIGGER publish_attempts_freeze_snapshot BEFORE UPDATE ON public.publish_attempts FOR EACH ROW EXECUTE FUNCTION public.publish_attempts_freeze_snapshot();
+
+
+--
+-- Name: approved_link_domains approved_link_domains_created_by_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.approved_link_domains
+    ADD CONSTRAINT approved_link_domains_created_by_fkey FOREIGN KEY (created_by) REFERENCES public.users(id) ON DELETE SET NULL;
+
+
+--
+-- Name: approved_link_domains approved_link_domains_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.approved_link_domains
+    ADD CONSTRAINT approved_link_domains_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id) ON DELETE CASCADE;
 
 
 --
@@ -4340,6 +4396,7 @@ ALTER TABLE ONLY public.workspace_plugins
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261130000001'),
 ('20261023000002'),
 ('20261023000001'),
 ('20261022000002'),

@@ -25,6 +25,9 @@ Rails.application.routes.draw do
     resources :moves, only: %i[new create], controller: "queue_moves"
   end
 
+  # Tracked links (design specifications/09).
+  get "r/:code" => "redirects#show", as: :tracked_redirect, constraints: { code: /[A-Za-z0-9]{10}/ }
+
   get "history" => "history#index", as: :history
   get "calendar" => "calendar#show", as: :calendar
   get "drafts" => "drafts#index", as: :drafts
@@ -63,6 +66,7 @@ Rails.application.routes.draw do
 
   # Settings → Plugins (design specifications/05): owner-only.
   namespace :settings do
+    resources :link_domains, only: %i[index create destroy], param: :name, constraints: { name: %r{[^/]+} }
     resources :plugins, only: %i[index edit update] do
       member do
         post :enable

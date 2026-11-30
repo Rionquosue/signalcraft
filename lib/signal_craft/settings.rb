@@ -94,6 +94,16 @@ module SignalCraft
     define :provider_pending_timeout_seconds, :integer, default: 3600, min: 60, max: 604_800
     define :default_timezone, :timezone, default: "America/Toronto"
 
+    # --- Tracked links and Insights (09) -------------------------------------------------
+    # Off on LAN-only deployments, where PUBLIC_BASE_URL is not reachable from the internet.
+    define :tracked_links, :enum, default: "on", values: %w[on off]
+    define :bot_burst_threshold, :integer, default: 20, min: 2, max: 10_000
+    define :click_raw_retention_days, :integer, default: 90, min: 1, max: 3650
+    # User-agent fragments of preview fetchers and crawlers (case-insensitive).
+    define :bot_user_agents, :list, default: %w[Twitterbot facebookexternalhit Discordbot TelegramBot Slackbot Googlebot
+                                               bingbot Bluesky Cardyb Mastodon/ LinkedInBot WhatsApp Embedly redditbot
+                                               Applebot SkypeUriPreview Iframely curl python-requests].freeze
+
     # --- Providers ------------------------------------------------------------------------
     # Monthly spend limit in US dollars per paid provider, e.g. { "x" => 25 }.
     define :provider_budgets, :budget_map, default: {}

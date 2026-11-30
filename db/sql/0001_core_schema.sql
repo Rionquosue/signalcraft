@@ -869,6 +869,24 @@ CREATE TABLE link_clicks (
 CREATE INDEX link_clicks_link_time_idx ON link_clicks (tracked_link_id, occurred_at);
 CREATE INDEX link_clicks_time_brin ON link_clicks USING brin (occurred_at);
 
+-- Destinations other than store products that tracked links may redirect to,
+-- approved per workspace by an owner (09, Tracked links: no open redirect).
+CREATE TABLE approved_link_domains (
+  workspace_id uuid NOT NULL REFERENCES workspaces ON DELETE CASCADE,
+  domain       text NOT NULL CHECK (domain = lower(domain) AND domain ~ '^[a-z0-9.-]{1,253}$'),
+  created_by   uuid REFERENCES users ON DELETE SET NULL,
+  created_at   timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (workspace_id, domain)
+);
+
+-- The day's random secret for visitor digests (09, Privacy); rows older than
+-- 48 hours are deleted, so digests cannot be linked across days.
+CREATE TABLE visitor_digest_secrets (
+  day        date PRIMARY KEY,
+  secret     text NOT NULL,                 -- encrypted
+  created_at timestamptz NOT NULL DEFAULT now()
+);
+
 CREATE TABLE link_click_daily (
   tracked_link_id uuid NOT NULL REFERENCES tracked_links ON DELETE CASCADE,
   day             date NOT NULL,

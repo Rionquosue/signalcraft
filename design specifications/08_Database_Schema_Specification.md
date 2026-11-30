@@ -1,6 +1,6 @@
 # Database schema — specification sheet
 
-Schema 1.2 • 23 October 2026 • Proposed implementation contract
+Schema 1.3 • 30 November 2026 • Proposed implementation contract
 
 ## Purpose and companions
 
@@ -208,6 +208,10 @@ Defined by 09_Insights_and_Attribution_Specification.md; populated by commerce a
 
 **tracked_links** — `code` (10 base62 characters, unique), `social_account_id`, `post_target_id` (null for an account's profile link), `store_product_id`, `destination_url` (HTTPS only), `utm_enabled`, `disabled_at`. A post link's target must belong to the same account (composite foreign key). One active profile link per account and destination.
 
+**approved_link_domains** — `(workspace_id, domain)`: destinations other than store products that an owner allows tracked links to redirect to (09). Lower-case host names only.
+
+**visitor_digest_secrets** — one random secret per day (encrypted) for the visitor digest HMAC; rows older than 48 hours are deleted, so digests from different days cannot be linked (09, Privacy).
+
 **link_clicks** — raw clicks: `occurred_at`, 16-byte daily-rotating `visitor_digest`, `referrer_host`, `is_bot` and `bot_reason` (present exactly when `is_bot`). No IP address or cookie column exists. Deleted after 90 days. **link_click_daily** keeps per-link daily totals: human clicks, unique visitors, bot clicks.
 
 **attribution_allocations** — the model's output per order line: `model_version`, `attribution_method` (code / click_share / unattributed), `social_account_id`, `tracked_link_id`, `attribution_code_id`, `share` (0–1], `net_allocated` (order currency, minor units, four decimals), `computed_at`. Enforced: code allocations credit the whole line to one account; click-share allocations name a tracked link; unattributed allocations name no account. One row per line, model version, method and link. Shares per line summing to 1 is checked by the recompute job and by a nightly consistency query.
@@ -294,6 +298,10 @@ Solid Queue tables are owned by `social_migrator` and used by `social_app`. The 
 ## Capacity notes
 
 Media dominates storage: `media_chunks` will be most of the database, and of WAL and backups. Everything else is small; at 10,000 targets per month, delivery tables grow by tens of megabytes per year. Monitor `media_chunks` bloat and autovacuum after large deletions (02, Storage characteristics).
+
+## Changes in 1.3
+
+- Added `approved_link_domains` (owner-approved non-store destinations for tracked links) and `visitor_digest_secrets` (the daily visitor-digest secret, deleted after 48 hours); 09 required both but had no table for them.
 
 ## Changes in 1.2
 
