@@ -46,6 +46,7 @@ Rails.application.routes.draw do
     get "callback", to: "integrations#callback", as: :callback
     get "credentials/new", to: "integrations#new_credentials", as: :new_credentials
     post "credentials", to: "integrations#create_credentials", as: :credentials
+    get "relay/media/:token", to: "relay_media#show", as: :relay_media, constraints: { token: /[A-Za-z0-9_-]{20,100}/ }
   end
 
   # Settings → Plugins (design specifications/05): owner-only.

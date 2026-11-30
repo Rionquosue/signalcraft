@@ -22,6 +22,7 @@ require_relative "../lib/signal_craft/plugins/lock"
 require_relative "../lib/signal_craft/social_publisher"
 require_relative "../lib/signal_craft/ffmpeg_client"
 require_relative "../lib/signal_craft/http_client"
+require_relative "../lib/signal_craft/relay_addon"
 
 # Require the gems listed in Gemfile, including any gems
 # you've limited to :test, :development, or :production.

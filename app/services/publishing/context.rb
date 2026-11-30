@@ -27,7 +27,7 @@ module Publishing
       end
     end
 
-    attr_reader :social_account, :checkpoints, :settings
+    attr_reader :attempt, :social_account, :checkpoints, :settings
 
     def initialize(attempt)
       @attempt = attempt

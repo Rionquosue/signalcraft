@@ -1,0 +1,29 @@
+# Telegram through your own bot (design specifications/02-10 and 10). Push
+# mode; pull mode for bots that cannot accept connections follows.
+id: telegram_bot
+kind: social
+name: Telegram (your bot)
+version: 1.0.0
+plugin_api: ">= 1.2, < 2.0"
+entrypoint: SignalcraftTelegramBot::Addon
+auth:
+  strategy: relay_token
+capabilities:
+  text: true
+  images: true
+  video: true
+  audio: false
+  alt_text: false
+  requires_media: false
+  media_fetch_by_url: false
+  remote_idempotency: true
+  reconciliation: true
+  link_placement: in_post
+  metrics: []
+settings:
+  - key: silent
+    type: boolean
+    label: Send without notification
+  - key: suppress_link_previews
+    type: boolean
+    label: Hide link previews

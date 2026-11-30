@@ -1,0 +1,33 @@
+# Discord through your YAGPDB fork's socialpub relay (design specifications/
+# 02-9 and 10), push mode.
+id: discord_yagpdb
+kind: social
+name: Discord (via YAGPDB)
+version: 1.0.0
+plugin_api: ">= 1.2, < 2.0"
+entrypoint: SignalcraftDiscordYagpdb::Addon
+auth:
+  strategy: relay_token
+capabilities:
+  text: true
+  images: true
+  video: true
+  audio: false
+  alt_text: true
+  requires_media: false
+  media_fetch_by_url: false
+  remote_idempotency: true
+  reconciliation: true
+  link_placement: in_post
+  metrics: []
+settings:
+  - key: mention_role_ids
+    type: string
+    label: Roles to mention
+    help: Role IDs separated by commas, from the destination's allowed list
+  - key: publish_announcement
+    type: boolean
+    label: Publish to followers (announcement channels)
+  - key: suppress_link_previews
+    type: boolean
+    label: Hide link previews
