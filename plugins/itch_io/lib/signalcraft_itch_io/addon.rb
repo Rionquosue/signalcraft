@@ -6,7 +6,7 @@ require "time"
 module SignalcraftItchIo
   # The itch.io commerce addon (design specifications/02-7; contract in 04).
   # Purchases arrive without referrers, refunds or fees, and with the
-  # buyer's email, which is discarded here before anything is returned.
+  # buyer's email, which becomes a customer (11-12).
   class Addon
     SP = SignalCraft::SocialPublisher
     Http = SignalCraft::HttpClient
@@ -80,7 +80,7 @@ module SignalcraftItchIo
             next if created.nil? || (from && created < from)
 
             newest[game_id] = [newest[game_id], created.utc.iso8601].compact.max
-            orders << order(game_id, purchase.except("email", "user", "buyer", "address"), created)
+            orders << order(game_id, purchase, created)
           rescue Price::Unparseable => e
             problems[purchase["id"].to_s] = "unreadable #{e.message}"
           end
@@ -100,7 +100,22 @@ module SignalcraftItchIo
       line = Price.minor(purchase["price"], currency) * quantity
       SP::Order.new(provider_order_id: purchase.fetch("id").to_s, ordered_at: created, status: "completed", currency: currency,
                     gross_minor: line, fee_minor: nil, refunded_minor: 0, codes: [],
-                    items: [SP::OrderItem.new(provider_product_id: game_id, quantity: quantity, gross_minor: line)])
+                    items: [SP::OrderItem.new(provider_product_id: game_id, quantity: quantity, gross_minor: line)],
+                    customer: customer(purchase), responses: address(purchase["address"]))
+    end
+
+    # The buyer (11-12): email, and their itch.io account when the purchase names one.
+    def customer(purchase)
+      user = purchase["user"] || purchase["buyer"] || {}
+      SP::Customer.new(provider_customer_id: user["id"]&.to_s, email: purchase["email"], name: user["display_name"],
+                       username: user["username"])
+    end
+
+    # A shipping address, when present, kept as checkout answers.
+    def address(value)
+      return [] unless value.is_a?(Hash)
+
+      value.filter_map { |label, answer| { "label" => "Address #{label}", "answer" => answer.to_s } if answer.present? }
     end
 
     def get(http, key, path)
@@ -143,4 +158,6 @@ end
 #   (private)
 #   games(context)
 #   order(game_id, purchase, created)
+#   customer(purchase)        The buyer (11-12): email, and their itch.io account when the purchase names one.
+#   address(value)            A shipping address, when present, kept as checkout answers.
 #   get(http, key, path)

@@ -67,7 +67,7 @@ Prefer an OAuth-issued key limited to the two scopes above. A personal API key f
 | Orders | `fetch_orders` reads `/games/{id}/purchases` for each active game every 15 minutes, keeps the highest `created_at` seen per game in addon state, and returns purchases from 1 hour before that point (to catch late writes); the host deduplicates by purchase ID. |
 | Price parsing | `price` is parsed with the purchase's `currency` into minor units (for example "$1.00" USD → 100). Unknown formats raise an error for that purchase and are reported to the owner; they are never treated as zero. `quantity` multiplies the line amount. |
 | Donations and rewards | Donation purchases are revenue like any other; claimed-reward data is never fetched (it contains mailing addresses). |
-| Personal data | `email` and any other buyer field is discarded inside the addon before returning the order. |
+| Customers | `email`, the buyer's itch.io account (ID, username, display name) when present, and a shipping `address` as responses are returned for the host's customers (11-12). |
 | Store page totals | `views_count`, `downloads_count` and `purchases_count` are snapshotted daily for context in Insights (store page views versus tracked clicks). |
 
 ## Attribution notes

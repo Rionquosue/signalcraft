@@ -5,6 +5,10 @@ class StoreOrderItem < ApplicationRecord
 
   belongs_to :store_order
   belongs_to :store_product
+
+  # License keys sold with this product in the order (11-12), encrypted.
+  serialize :license_keys, coder: JSON
+  encrypts :license_keys
 end
 
 #

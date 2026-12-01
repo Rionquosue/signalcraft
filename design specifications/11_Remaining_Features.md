@@ -5,7 +5,7 @@ Specification 1.0 • 1 December 2026 • Proposed implementation contract
 ## Purpose
 
 Lists every feature from sheets 01 to 10 that isn't built yet on `dev`, with
-one specification sheet each (11-1 to 11-11). The 11 sheets add detail and
+one specification sheet each (11-1 to 11-12). The 11 sheets add detail and
 close gaps; where they and an earlier sheet disagree, the 11 sheet is the
 newer decision and names the earlier sheet's change at its end.
 
@@ -26,6 +26,7 @@ What is built today is described per feature in `docs/features/`.
 | [11-9](11-9_Bluesky_Video_and_OAuth.md) | Bluesky video posts and atproto OAuth | 02-5, 04 | none |
 | [11-10](11-10_TikTok_Photo_Posts.md) | TikTok photo posts | 02-2 | none |
 | [11-11](11-11_Release_Checks.md) | Deployment smoke test in CI, rollback rehearsal, Jinxxy confirmation | 02, 02-8 | none |
+| [11-12](11-12_Customers_and_Mailing_Lists.md) | Buyer details and checkout answers kept as customers; planned mailing-list module | 04, 08, 09, 02-7, 02-8 | `customers`, `store_customers` (schema 1.7) |
 
 The schema changes together make schema 1.5 (sheet 08), added in one
 migration with the first sheet that needs them.

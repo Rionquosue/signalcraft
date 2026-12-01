@@ -40,4 +40,14 @@ namespace :signalcraft do
   task reencrypt: :environment do
     puts "Re-encrypted #{ReencryptCredentialsJob.perform_now} rows."
   end
+
+  desc "Recompute customer email digests (after the application's secret changes; 11-12)"
+  task redigest_customers: :environment do
+    count = 0
+    Customer.where.not(email_digest: nil).find_each do |customer|
+      customer.update_columns(email_digest: Customer.digest(customer.email))
+      count += 1
+    end
+    puts "Recomputed #{count} customer email digests."
+  end
 end

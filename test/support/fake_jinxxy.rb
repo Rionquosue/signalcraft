@@ -50,14 +50,14 @@ class FakeJinxxy
 
   def details_fetched = requests.count { |r| r.start_with?("GET /orders/") }
 
-  def self.order(id, payout:, status: "PAID", discount: nil, at: Time.current)
+  def self.order(id, payout:, status: "PAID", discount: nil, answer: "AFanVR", at: Time.current)
     items = [{ "id" => "i_#{id}", "object" => "OrderItem", "name" => "Fox Avatar", "target_id" => "p1", "target_type" => "DIGITAL_PRODUCT",
                "license" => { "key" => "LICENSE-KEY", "short_key" => "LK" } },
              { "id" => "f_#{id}", "object" => "OrderItem", "name" => "Fee", "target_id" => "fee", "target_type" => "PLATFORM_FEE" }]
     items << { "id" => "d_#{id}", "object" => "OrderItem", "name" => "Bluesky", "target_id" => discount, "target_type" => "DISCOUNT" } if discount
     { "id" => id, "object" => "Order", "email" => "fan@example.com", "paid_at" => at.utc.iso8601,
       "user" => { "id" => "u1", "name" => "A Fan", "username" => "afan" }, "payment_status" => status, "payout_total" => payout,
-      "checkout_fields" => [{ "label" => "Name", "value" => "A Fan" }], "order_items" => items }
+      "checkout_fields" => [{ "object" => "CheckoutAnswer", "label" => "VRChat username", "answer" => answer }], "order_items" => items }
   end
 
   private
@@ -90,7 +90,7 @@ end
 #   stop
 #   call(env)
 #   details_fetched
-#   self.order(id, payout:, status:, discount:, at:)
+#   self.order(id, payout:, status:, discount:, answer:, at:)
 #   (private)
 #   list(request, all)
 #   json(data, code = 200)

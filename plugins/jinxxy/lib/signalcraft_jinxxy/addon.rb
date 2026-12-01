@@ -8,8 +8,8 @@ module SignalcraftJinxxy
   # The Jinxxy commerce addon (design specifications/02-8; contract in 04),
   # following the Creator API reference (OpenAPI 1.2.2). Jinxxy has no
   # webhooks, so orders are polled. Points the reference leaves open are
-  # marked "inferred" in 02-8. Customer, license and checkout details are
-  # discarded here.
+  # marked "inferred" in 02-8. The buyer, their checkout answers and license
+  # keys are returned for the host's customers (11-12).
   class Addon
     SP = SignalCraft::SocialPublisher
     Http = SignalCraft::HttpClient
@@ -116,7 +116,7 @@ module SignalcraftJinxxy
 
     private
 
-    # Only identifiers, amounts, status, codes and time are kept; a String is
+    # The order with its buyer, checkout answers and license keys; a String is
     # returned for an order that can't be imported.
     def order(http, key, item, currency, first_gross)
       payout = minor(item["payout_total"])
@@ -135,7 +135,13 @@ module SignalcraftJinxxy
       products = lines.select { |line| line["target_type"] == "DIGITAL_PRODUCT" }
       SP::Order.new(provider_order_id: item.fetch("id").to_s, ordered_at: Time.parse(item.fetch("paid_at").to_s), status: "completed",
                     currency: currency, gross_minor: gross, fee_minor: nil, refunded_minor: refunded,
-                    codes: discount_codes(http, key, lines), items: split(products, gross))
+                    codes: discount_codes(http, key, lines), items: split(products, gross), customer: customer(item),
+                    responses: Array(item["checkout_fields"]).map { |field| { "label" => field["label"].to_s, "answer" => field["answer"].to_s } })
+    end
+
+    def customer(item)
+      user = item["user"] || {}
+      SP::Customer.new(provider_customer_id: user["id"]&.to_s, email: item["email"], name: user["name"], username: user["username"])
     end
 
     # Items carry no prices; the order's amount is split evenly between them (inferred).
@@ -144,7 +150,8 @@ module SignalcraftJinxxy
 
       share, rest = gross.divmod(products.size)
       products.each_with_index.map do |line, index|
-        SP::OrderItem.new(provider_product_id: line["target_id"].to_s, quantity: 1, gross_minor: share + (index.zero? ? rest : 0))
+        SP::OrderItem.new(provider_product_id: line["target_id"].to_s, quantity: 1, gross_minor: share + (index.zero? ? rest : 0),
+                          license_key: line.dig("license", "key"))
       end
     end
 
@@ -218,8 +225,9 @@ end
 #   create_attribution_code(context:, product_ids:, label:, settings:)  A discount code tied to one social
 #                             account (02-8, Exact attribution).
 #   (private)
-#   order(http, key, item, currency, first_gross)  Only identifiers, amounts, status, codes and time are kept;
+#   order(http, key, item, currency, first_gross)  The order with its buyer, checkout answers and license keys;
 #                             a String is returned for an order that can't be imported.
+#   customer(item)
 #   split(products, gross)    Items carry no prices; the order's amount is split evenly between them (inferred).
 #   discount_codes(http, key, lines)  DISCOUNT items name their code by id; the store's codes are read once per
 #                             call.

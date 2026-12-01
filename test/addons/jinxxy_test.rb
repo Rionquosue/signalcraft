@@ -25,13 +25,21 @@ class JinxxyAddonTest < ActionDispatch::IntegrationTest
 
   def import! = with_addon_http(@http) { Stores::Importer.new(@store.reload).run }
 
-  test "imports orders without customer or license data; refunds update the same order" do
+  test "imports orders with their buyer, checkout answers and license keys; refunds update the same order" do
     @api.orders = [FakeJinxxy.order("o1", payout: 2500, discount: "dc_bsky")]
     import!
     order = @store.store_orders.sole
     assert_equal ["USD", 2500, "completed", ["BSKY10"]], [order.currency, order.gross_minor, order.status, order.codes]
     assert_equal "Avatar Shop", @store.reload.display_name
-    refute_match(/fan@example|A Fan|LICENSE-KEY/, [StoreOrder.all, StoreOrderItem.all, @store].map { |r| r.as_json.to_s }.join)
+    customer = order.customer
+    assert_equal ["fan@example.com", "A Fan", 1], [customer.email, customer.name, customer.store_orders.count]
+    assert_equal ["u1", "afan"], [customer.store_customers.sole.provider_customer_id, customer.store_customers.sole.username]
+    assert_equal [{ "label" => "VRChat username", "answer" => "AFanVR" }], order.responses
+    assert_equal({ "VRChat username" => "AFanVR" }, customer.responses)
+    assert_equal ["LICENSE-KEY"], order.store_order_items.sole.license_keys
+    stored = StoreOrder.connection.select_rows("SELECT c.email, c.name, c.responses, o.responses, i.license_keys FROM customers c " \
+                                               "JOIN store_orders o ON o.customer_id = c.id JOIN store_order_items i ON i.store_order_id = o.id").flatten.join
+    refute_match(/fan@example|A Fan|AFanVR|LICENSE-KEY/, stored)
 
     @api.orders = [FakeJinxxy.order("o1", payout: 1000, status: "PARTIALLY_REFUNDED")]
     import!
@@ -40,6 +48,13 @@ class JinxxyAddonTest < ActionDispatch::IntegrationTest
     import!
     assert_equal ["refunded", 0], [order.reload.status, order.net_minor]
     assert_equal 1, @store.store_orders.count
+  end
+
+  test "one buyer is one customer across orders, and their latest answers win" do
+    @api.orders = [FakeJinxxy.order("o1", payout: 100, at: 2.days.ago), FakeJinxxy.order("o2", payout: 100, answer: "NewName")]
+    import!
+    customer = Customer.sole
+    assert_equal [2, { "VRChat username" => "NewName" }], [customer.store_orders.count, customer.responses]
   end
 
   test "an import with nothing new reads one list page and no order details" do
@@ -92,7 +107,8 @@ end
 #
 # JinxxyAddonTest (this file)
 #   import!
-#   test "imports orders without customer or license data; refunds update the same order"
+#   test "imports orders with their buyer, checkout answers and license keys; refunds update the same order"
+#   test "one buyer is one customer across orders, and their latest answers win"
 #   test "an import with nothing new reads one list page and no order details"
 #   test "imports stop early near the rate limit and resume; a 429 delays the import"
 #   test "an attribution code is created at Jinxxy and credits one account"

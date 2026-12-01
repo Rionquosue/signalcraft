@@ -1,6 +1,6 @@
 # Database schema — specification sheet
 
-Schema 1.6 • 1 December 2026 • Proposed implementation contract
+Schema 1.7 • 1 December 2026 • Proposed implementation contract
 
 ## Purpose and companions
 
@@ -205,9 +205,11 @@ Defined by 09_Insights_and_Attribution_Specification.md; populated by commerce a
 
 **store_products** — `provider_product_id`, `name`, `url`, `currency`, `list_price_minor`, `active`. **store_product_stats** keeps daily store-side counters where the store reports them (itch.io page views, downloads, purchases).
 
-**store_orders** — one imported order: `provider_order_id` (unique per store account, so re-imports update rather than duplicate), `ordered_at`, `status` (completed / refunded / partially_refunded), `currency`, `gross_minor`, `refunded_minor`, `fee_minor`, `fee_estimated`, generated `net_minor` = gross − refunded − fee, `codes` used. No buyer personal data columns exist. A completed order has no refund; refunds never exceed gross.
+**store_orders** — one imported order: `provider_order_id` (unique per store account, so re-imports update rather than duplicate), `ordered_at`, `status` (completed / refunded / partially_refunded), `currency`, `gross_minor`, `refunded_minor`, `fee_minor`, `fee_estimated`, generated `net_minor` = gross − refunded − fee, `codes` used, `customer_id` (null when the buyer is unknown) and encrypted `responses` (the buyer's checkout answers, 11-12). A completed order has no refund; refunds never exceed gross.
 
-**store_order_items** — `(store_order_id, store_product_id)`, `quantity`, `gross_minor`.
+**store_order_items** — `(store_order_id, store_product_id)`, `quantity`, `gross_minor`, encrypted `license_keys`.
+
+**customers** — a buyer from the workspace's stores (11-12): encrypted `email` with `email_digest` (HMAC-SHA-256 of the normalized email, unique per workspace), encrypted `name`, encrypted `responses` (latest answer per question), `first_order_at`, `last_order_at`. **store_customers** — the customer's identity at one store: `provider_customer_id` (unique per store account), encrypted `username`.
 
 **attribution_codes** — a store code linked to one social account (02-8): `code` (unique per store, case-insensitively), `kind` (discount / affiliate), `provider_code_id`, `terms_summary`.
 
@@ -272,7 +274,8 @@ Defined by 10_Relay_Bot_Protocol_Specification.md.
 | Signed media URLs and relay media grants | 7 days after expiry | Daily cleanup |
 | Raw link clicks | 90 days | Daily cleanup (daily totals kept) |
 | Post metric snapshots and polls | 2 years | Monthly cleanup |
-| Store orders, items and allocations | Indefinitely (business records without personal data) | — |
+| Store orders, items and allocations | Indefinitely | — |
+| Customers, store identities, responses and license keys | Until the owner forgets the customer or the workspace is deleted (11-12) | Forget customer |
 | FX rates | Indefinitely | — |
 | Relay deliveries | 90 days after completion | Daily cleanup |
 | Processing requests | 30 days after completion, once the remote job is deleted | Daily cleanup |
@@ -302,6 +305,10 @@ Solid Queue tables are owned by `social_migrator` and used by `social_app`. The 
 ## Capacity notes
 
 Media files live in the media library, outside the database; back up both together (02, Storage characteristics). `media_chunks` only holds uploads in progress. Everything else is small; at 10,000 targets per month, delivery tables grow by tens of megabytes per year.
+
+## Changes in 1.7
+
+- `customers` and `store_customers`; `store_orders.customer_id` and `responses`; `store_order_items.license_keys` (11-12). Buyer details are kept instead of discarded.
 
 ## Changes in 1.6
 

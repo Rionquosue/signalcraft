@@ -118,9 +118,11 @@ is added, renamed or removed.
 | `RemoteMediaHandle` | `app/models/remote_media_handle.rb` | A provider's reference to media uploaded for one account (design specifications/04, Remote media handles): reused until it expires, reuploaded after. |
 | `Session` | `app/models/session.rb` | A signed-in browser. |
 | `SignedMediaUrl` | `app/models/signed_media_url.rb` | A temporary public URL for one validated asset, issued only when PUBLIC_MEDIA_BASE_URL is set, so a provider can fetch the media (design specifications/02, Signed provider fetches; 08 signed_media_urls). |
+| `Customer` | `app/models/customer.rb` | A buyer from the workspace's stores (design specifications/11-12), matched across stores by email. |
 | `SocialAccount` | `app/models/social_account.rb` | A connected social account. |
 | `StoreAccount` | `app/models/store_account.rb` | A connected storefront (design specifications/04, Commerce addon contract; 09). |
-| `StoreOrder` | `app/models/store_order.rb` | An imported order without buyer personal data (04; 09, Orders and profit). |
+| `StoreCustomer` | `app/models/store_customer.rb` | A customer's identity at one store (design specifications/11-12). |
+| `StoreOrder` | `app/models/store_order.rb` | An imported order, with its buyer and their checkout answers (04; 09, Orders and profit; 11-12). |
 | `StoreOrderItem` | `app/models/store_order_item.rb` | Active Record model (design specifications/08). |
 | `StoreProduct` | `app/models/store_product.rb` | Active Record model (design specifications/08). |
 | `TrackedLink` | `app/models/tracked_link.rb` | A short link the host issues so clicks can be counted (design specifications/09, Tracked links): one per post target and destination, or one per account and destination for a profile link. |
@@ -232,6 +234,7 @@ is added, renamed or removed.
 | Class or module | File | Purpose |
 |---|---|---|
 | `Stores::Connection` | `app/services/stores/connection.rb` | Connecting and disconnecting stores through commerce addons (04). |
+| `Stores::Customers` | `app/services/stores/customers.rb` | Finds or creates the customer behind an imported order (design specifications/11-12). |
 | `Stores::Context` | `app/services/stores/context.rb` | Context handed to a commerce addon (04, Context services): credentials decrypted for this call only, the owner's fee settings, the addon's import state and the host HTTP client. |
 | `Stores::Importer` | `app/services/stores/importer.rb` | Imports a store's products (every 6 hours) and orders (every STORE_POLL_MINUTES) through its commerce addon (design specifications/04, Commerce addon contract; 09, Orders and profit). |
 

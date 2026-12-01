@@ -93,7 +93,7 @@ Declare approved authentication/API/upload hosts and supported configurable-inst
 | Tracked links, click logging, attribution and profit estimates | Importing products and orders and describing store fees |
 | UI rendering and workspace authorization | Declarative fields and human-readable constraints |
 
-Addons must not create their own schedulers, modify queue tables, query unrelated workspaces, log credentials, store buyer personal data or invoke FFmpeg. Use host services by contract; code review and tests enforce these rules for trusted addons.
+Addons must not create their own schedulers, modify queue tables, query unrelated workspaces, log credentials, keep buyer details themselves (they return them to the host, 11-12) or invoke FFmpeg. Use host services by contract; code review and tests enforce these rules for trusted addons.
 
 ## Social addon method contract
 
@@ -212,14 +212,15 @@ Commerce addons connect a storefront account. They never publish and have no que
 | CommerceCapabilities | refunds_visible, fees_reported, attribution_codes (none, discount, affiliate), order_history_days, fetched_at |
 | StoreIdentity | provider_store_id, display_name, store_url |
 | Product | provider_product_id, name, url, currency, list_price_minor, active |
-| Order | provider_order_id, ordered_at, status (completed, refunded, partially_refunded), currency, gross_minor, fee_minor (null when not reported), refunded_minor, codes[] (discount or affiliate codes used), items[] |
-| OrderItem | provider_product_id, quantity, gross_minor |
+| Order | provider_order_id, ordered_at, status (completed, refunded, partially_refunded), currency, gross_minor, fee_minor (null when not reported), refunded_minor, codes[] (discount or affiliate codes used), items[], customer (optional), responses[] (optional: label, answer) |
+| OrderItem | provider_product_id, quantity, gross_minor, license_key (optional) |
+| Customer | provider_customer_id, email, name, username (each optional; 11-12) |
 | AttributionCode | provider_code_id, code, kind (discount or affiliate), terms summary |
 
 Rules:
 
 - Amounts are integers in the currency's minor unit (cents). Formatted price strings from a provider are parsed by the addon, with currency, and parsing failures are errors, not zeros.
-- Orders contain no buyer personal data. If a provider returns email, name, address or license holder details, the addon discards them before returning. Order IDs and product IDs are the only identifiers kept.
+- Orders return the buyer as the store reports them (`customer`), their checkout answers (`responses`) and license keys, for the host's customers (11-12). Profile images and payment details are not returned.
 - `fetch_orders` is idempotent: the host deduplicates by `(store, provider_order_id)` and updates status and refunds on re-import.
 - Store fees not reported by the provider are estimated by the host from the store's fee settings and marked as estimated.
 

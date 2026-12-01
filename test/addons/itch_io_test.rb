@@ -39,7 +39,7 @@ class ItchIoAddonTest < ActionDispatch::IntegrationTest
     assert_match(/unscoped personal API key/, flash[:alert])
   end
 
-  test "imports products and orders with parsed prices, estimated fees and no buyer data" do
+  test "imports products and orders with parsed prices, estimated fees and their buyers" do
     store = connect!
     @api.purchases[101] = [purchase(1, "$5.00", at: 2.hours.ago), purchase(2, "$1,234.50", at: 1.hour.ago, quantity: 2)]
     assert_equal 2, import!(store)
@@ -51,7 +51,9 @@ class ItchIoAddonTest < ActionDispatch::IntegrationTest
     # 10% share + 3.5% payment + 30 cents fixed, estimated.
     assert_equal [98, true], [first.fee_minor, first.fee_estimated]
     assert_equal [2, 246_900], [second.store_order_items.sole.quantity, second.store_order_items.sole.gross_minor]
-    refute_includes StoreOrder.all.map(&:attributes).to_s, "buyer"
+    assert_equal ["buyer1@example.com", "buyer2@example.com"], [first.customer.email, second.customer.email]
+    raw = Customer.connection.select_value("SELECT email FROM customers WHERE id = '#{first.customer_id}'")
+    refute_includes raw, "buyer1"
   end
 
   test "re-importing never duplicates; later imports read from an hour before the newest purchase" do
@@ -110,7 +112,7 @@ end
 #   import!(store)
 #   purchase(id, price, at:, currency:, quantity:)
 #   test "connects with a key, warning when it is unscoped"
-#   test "imports products and orders with parsed prices, estimated fees and no buyer data"
+#   test "imports products and orders with parsed prices, estimated fees and their buyers"
 #   test "re-importing never duplicates; later imports read from an hour before the newest purchase"
 #   test "an unreadable price is skipped and reported, never imported as zero"
 #   test "a rejected key asks for reconnection"

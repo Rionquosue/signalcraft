@@ -801,6 +801,37 @@ CREATE TABLE store_product_stats (
 );
 
 -- No buyer personal data is stored (04, commerce addon contract).
+CREATE TABLE customers (
+  id              uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  workspace_id    uuid NOT NULL REFERENCES workspaces,
+  email           text,                 -- encrypted
+  email_digest    bytea CHECK (octet_length(email_digest) = 32),
+  name            text,                 -- encrypted
+  responses       text,                 -- encrypted JSON: latest answer per label
+  first_order_at  timestamptz,
+  last_order_at   timestamptz,
+  created_at      timestamptz NOT NULL DEFAULT now(),
+  updated_at      timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (id, workspace_id),
+  CHECK ((email IS NULL) = (email_digest IS NULL))
+);
+CREATE UNIQUE INDEX customers_email_digest_key ON customers (workspace_id, email_digest) WHERE email_digest IS NOT NULL;
+
+CREATE TABLE store_customers (
+  id                   uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  workspace_id         uuid NOT NULL,
+  customer_id          uuid NOT NULL,
+  store_account_id     uuid NOT NULL,
+  provider_customer_id text NOT NULL CHECK (length(provider_customer_id) BETWEEN 1 AND 255),
+  username             text,            -- encrypted
+  created_at           timestamptz NOT NULL DEFAULT now(),
+  updated_at           timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (store_account_id, provider_customer_id),
+  FOREIGN KEY (customer_id, workspace_id) REFERENCES customers (id, workspace_id) ON DELETE CASCADE,
+  FOREIGN KEY (store_account_id, workspace_id) REFERENCES store_accounts (id, workspace_id)
+);
+CREATE INDEX store_customers_customer_idx ON store_customers (customer_id);
+
 CREATE TABLE store_orders (
   id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   workspace_id      uuid NOT NULL,
@@ -815,6 +846,8 @@ CREATE TABLE store_orders (
   fee_estimated     boolean NOT NULL,
   net_minor         bigint GENERATED ALWAYS AS (gross_minor - refunded_minor - fee_minor) STORED,
   codes             text[] NOT NULL DEFAULT '{}',
+  customer_id       uuid REFERENCES customers ON DELETE SET NULL,
+  responses         text,             -- encrypted JSON: [{label, answer}]
   imported_at       timestamptz NOT NULL DEFAULT now(),
   updated_at        timestamptz NOT NULL DEFAULT now(),
   UNIQUE (store_account_id, provider_order_id),
@@ -831,9 +864,11 @@ CREATE TABLE store_order_items (
   store_product_id uuid NOT NULL REFERENCES store_products,
   quantity         integer NOT NULL CHECK (quantity >= 1),
   gross_minor      bigint NOT NULL CHECK (gross_minor >= 0),
+  license_keys     text,             -- encrypted JSON list
   PRIMARY KEY (store_order_id, store_product_id)
 );
 CREATE INDEX store_order_items_product_idx ON store_order_items (store_product_id);
+CREATE INDEX store_orders_customer_idx ON store_orders (customer_id) WHERE customer_id IS NOT NULL;
 
 CREATE TABLE attribution_codes (
   id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),

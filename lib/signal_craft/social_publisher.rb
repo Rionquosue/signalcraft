@@ -99,16 +99,19 @@ module SignalCraft
     MetricsResult = Struct.new(:posts, :unavailable, :cost_micros, keyword_init: true)
 
     # --- Commerce (04, Commerce addon contract) --------------------------------------
-    # Amounts are integers in the currency's minor unit. Orders carry no buyer
-    # personal data: addons discard it before returning.
+    # Amounts are integers in the currency's minor unit. Buyer details are
+    # kept by the host as customers (11-12).
 
     StoreIdentity = Struct.new(:provider_store_id, :display_name, :store_url, keyword_init: true)
     Product = Struct.new(:provider_product_id, :name, :url, :currency, :list_price_minor, :active, keyword_init: true)
     # `state` is the addon's new import state (cursors), saved by the host.
     ProductPage = Struct.new(:products, :next_cursor, keyword_init: true)
-    OrderItem = Struct.new(:provider_product_id, :quantity, :gross_minor, keyword_init: true)
+    OrderItem = Struct.new(:provider_product_id, :quantity, :gross_minor, :license_key, keyword_init: true)
+    # The buyer as the store reports them (11-12); any field may be nil.
+    Customer = Struct.new(:provider_customer_id, :email, :name, :username, keyword_init: true)
+    # `responses`: the buyer's checkout answers, as [{ "label" =>, "answer" => }].
     Order = Struct.new(:provider_order_id, :ordered_at, :status, :currency, :gross_minor, :fee_minor, :refunded_minor,
-                       :codes, :items, keyword_init: true)
+                       :codes, :items, :customer, :responses, keyword_init: true)
     # `problems`: provider order IDs skipped with a reason (for example an
     # unparseable price), shown to the owner as import problems.
     OrderPage = Struct.new(:orders, :next_cursor, :state, :problems, keyword_init: true)
@@ -226,9 +229,11 @@ end
 #   StoreIdentity (provider_store_id, display_name, store_url)
 #   Product (provider_product_id, name, url, currency, list_price_minor, active)
 #   ProductPage (products, next_cursor)  `state` is the addon's new import state (cursors), saved by the host.
-#   OrderItem (provider_product_id, quantity, gross_minor)
+#   OrderItem (provider_product_id, quantity, gross_minor, license_key)
+#   Customer (provider_customer_id, email, name, username)  The buyer as the store reports them (11-12); any
+#                             field may be nil.
 #   Order (provider_order_id, ordered_at, status, currency, gross_minor, fee_minor, refunded_minor, codes,
-#      items)
+#      items, customer, responses)  `responses`: the buyer's checkout answers, as [{ "label" =>, "answer" => }].
 #   OrderPage (orders, next_cursor, state, problems)  `problems`: provider order IDs skipped with a reason (for
 #                             example an unparseable price), shown to the owner as import problems.
 #   AttributionCode (provider_code_id, code, kind, terms_summary)

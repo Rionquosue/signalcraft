@@ -3,8 +3,8 @@
 ## What it does
 
 Imports your products and orders from itch.io and Jinxxy so sales can be
-matched to the posts and platforms that led to them. Buyer personal data is
-discarded before anything is stored.
+matched to the posts and platforms that led to them. Buyers, their checkout
+answers and license keys are kept as customers ([customers.md](customers.md)).
 
 ## How to use it
 
@@ -19,12 +19,14 @@ start an import, and (for Jinxxy) manage attribution codes. Import problems are 
 - Links to a store's product pages are tracked and tied to the product.
 - **itch.io** (`plugins/itch_io`, 02-7): warns about unscoped personal keys;
   games become products; purchases are read per game from an hour before the
-  newest one seen; prices parsed per currency; buyer data dropped.
+  newest one seen; prices parsed per currency; the buyer's email (and itch.io account when
+  present) kept.
 - **Jinxxy** (`plugins/jinxxy`, 02-8, Creator API 1.2.2): polled every 15
   minutes (Jinxxy has no webhooks). Order details are fetched only for new
   or changed orders, at most 25 per import, stopping early near the 120
   requests a minute limit; codes used come from the order's discount items;
-  customer, license and checkout data dropped; discount codes can be linked
+  the buyer, checkout answers (such as a Discord or VRChat username) and
+  license keys kept; discount codes can be linked
   to a social account for attribution.
 
 ## Code

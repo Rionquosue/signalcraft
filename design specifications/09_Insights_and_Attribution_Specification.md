@@ -55,7 +55,7 @@ Only human clicks are used for attribution and click counts. Bot counts are kept
 
 ## Orders and profit
 
-Commerce addons import products and orders on a schedule (default every 15 minutes). Orders carry no buyer personal data.
+Commerce addons import products and orders on a schedule (default every 15 minutes). Buyer details and checkout answers are kept as customers (11-12).
 
 **Net revenue per order** = gross − refunded − store fees.
 

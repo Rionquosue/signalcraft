@@ -92,7 +92,9 @@ module Stores
       fee = order.fee_minor.nil? ? @store.estimated_fee_minor(gross) : order.fee_minor.to_i
       StoreOrder.transaction do
         record = @store.store_orders.find_or_initialize_by(provider_order_id: order.provider_order_id.to_s)
-        attributes = { workspace_id: @store.workspace_id, ordered_at: order.ordered_at, status: status,
+        responses = Array(order.responses).map { |r| { "label" => r["label"].to_s[0, 200], "answer" => r["answer"].to_s[0, 2000] } }
+        customer = Stores::Customers.new(@store).record!(order.customer, responses: responses, ordered_at: order.ordered_at)
+        attributes = { customer_id: customer&.id || record.customer_id, responses: responses.presence || record.responses, workspace_id: @store.workspace_id, ordered_at: order.ordered_at, status: status,
                        currency: order.currency.to_s.upcase, gross_minor: gross, refunded_minor: [refunded, gross].min,
                        fee_minor: [fee, gross].min, fee_estimated: order.fee_minor.nil?, codes: Array(order.codes).first(10).map(&:to_s) }
         record.assign_attributes(attributes)
@@ -106,7 +108,8 @@ module Stores
             p.assign_attributes(workspace_id: @store.workspace_id, name: "Product #{provider_id}", active: false)
           end
           record.store_order_items.create!(store_product: product, quantity: items.sum { |i| i.quantity.to_i.clamp(1, 1_000_000) },
-                                           gross_minor: items.sum { |i| i.gross_minor.to_i })
+                                           gross_minor: items.sum { |i| i.gross_minor.to_i },
+                                           license_keys: items.filter_map { |i| i.license_key.to_s.presence }.presence)
         end
         # Late or changed orders are attributed at once (09, Attribution model).
         Insights::Attribution.new(@store.workspace, now: @now).allocate(record.reload)

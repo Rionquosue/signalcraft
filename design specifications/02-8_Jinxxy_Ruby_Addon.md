@@ -64,7 +64,7 @@ settings:
 | Orders | `fetch_orders` runs every 15 minutes, reading `/orders` sorted by `updated_at` descending. The list has no update time, so the addon keeps a "seen" mark per order (status and payout) and fetches `GET /orders/{id}` only for new or changed orders. Once every order has been read, paging stops at a page with no changes; the first import resumes where the previous run stopped. Orders are deduplicated by order ID, and refunds update the existing order. |
 | Request budget | At most 25 order details per import, and the import stops early while fewer than 30 requests of the minute's 120 remain, so other tools on the same key keep working. A 429 delays the import (host back-off). |
 | Codes | `DISCOUNT` items name their code by ID; the store's codes are read once per import, only when an order has one. |
-| Personal data | Email, user, checkout fields and licenses are discarded inside the addon. Only order ID, products, amounts, status, codes used and time are returned. |
+| Customers | `email` and `user` (ID, name, username) become the customer; `checkout_fields` (label, answer, such as a Discord or VRChat username) are the order's responses; each item's `license.key` is kept (11-12). |
 
 ## Exact attribution with codes
 
@@ -86,7 +86,7 @@ Discount codes reduce revenue per sale, and Insights computes net revenue after 
 
 ## Addon-specific tests
 
-Customer data removal, refund and partial-refund updates, codes on orders, an unchanged import reading one list page, stopping near the rate limit and resuming, 429 handling, and the discount-code request body (`test/addons/jinxxy_test.rb` against `test/support/fake_jinxxy.rb`).
+Buyer, responses and license keys kept encrypted, one customer across orders, refund and partial-refund updates, codes on orders, an unchanged import reading one list page, stopping near the rate limit and resuming, 429 handling, and the discount-code request body (`test/addons/jinxxy_test.rb` against `test/support/fake_jinxxy.rb`).
 
 ## Verify before production
 

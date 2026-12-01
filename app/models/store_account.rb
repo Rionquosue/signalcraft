@@ -8,6 +8,7 @@ class StoreAccount < ApplicationRecord
   belongs_to :connector, class_name: "User", foreign_key: :connected_by, optional: true
   has_many :store_products, dependent: :delete_all
   has_many :store_orders, dependent: :delete_all
+  has_many :store_customers, dependent: :delete_all
   has_many :attribution_codes, dependent: :delete_all
 
   string_enum :connection_status, SocialAccount::CONNECTION_STATUSES

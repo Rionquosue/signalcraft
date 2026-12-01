@@ -208,6 +208,26 @@ CREATE TABLE public.credential_refresh_leases (
 
 
 --
+-- Name: customers; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.customers (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    workspace_id uuid NOT NULL,
+    email text,
+    email_digest bytea,
+    name text,
+    responses text,
+    first_order_at timestamp with time zone,
+    last_order_at timestamp with time zone,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT customers_check CHECK (((email IS NULL) = (email_digest IS NULL))),
+    CONSTRAINT customers_email_digest_check CHECK ((octet_length(email_digest) = 32))
+);
+
+
+--
 -- Name: fx_rates; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1569,6 +1589,23 @@ CREATE TABLE public.store_accounts (
 
 
 --
+-- Name: store_customers; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.store_customers (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    workspace_id uuid NOT NULL,
+    customer_id uuid NOT NULL,
+    store_account_id uuid NOT NULL,
+    provider_customer_id text NOT NULL,
+    username text,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT store_customers_provider_customer_id_check CHECK (((length(provider_customer_id) >= 1) AND (length(provider_customer_id) <= 255)))
+);
+
+
+--
 -- Name: store_order_items; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -1577,6 +1614,7 @@ CREATE TABLE public.store_order_items (
     store_product_id uuid NOT NULL,
     quantity integer NOT NULL,
     gross_minor bigint NOT NULL,
+    license_keys text,
     CONSTRAINT store_order_items_gross_minor_check CHECK ((gross_minor >= 0)),
     CONSTRAINT store_order_items_quantity_check CHECK ((quantity >= 1))
 );
@@ -1602,6 +1640,8 @@ CREATE TABLE public.store_orders (
     codes text[] DEFAULT '{}'::text[] NOT NULL,
     imported_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    customer_id uuid,
+    responses text,
     CONSTRAINT store_orders_check CHECK ((refunded_minor <= gross_minor)),
     CONSTRAINT store_orders_check1 CHECK (((status = 'completed'::text) = (refunded_minor = 0))),
     CONSTRAINT store_orders_codes_check CHECK ((cardinality(codes) <= 10)),
@@ -1981,6 +2021,22 @@ ALTER TABLE ONLY public.cost_entries
 
 ALTER TABLE ONLY public.credential_refresh_leases
     ADD CONSTRAINT credential_refresh_leases_pkey PRIMARY KEY (social_account_id);
+
+
+--
+-- Name: customers customers_id_workspace_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.customers
+    ADD CONSTRAINT customers_id_workspace_id_key UNIQUE (id, workspace_id);
+
+
+--
+-- Name: customers customers_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.customers
+    ADD CONSTRAINT customers_pkey PRIMARY KEY (id);
 
 
 --
@@ -2672,6 +2728,22 @@ ALTER TABLE ONLY public.store_accounts
 
 
 --
+-- Name: store_customers store_customers_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.store_customers
+    ADD CONSTRAINT store_customers_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: store_customers store_customers_store_account_id_provider_customer_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.store_customers
+    ADD CONSTRAINT store_customers_store_account_id_provider_customer_id_key UNIQUE (store_account_id, provider_customer_id);
+
+
+--
 -- Name: store_order_items store_order_items_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -2870,6 +2942,13 @@ CREATE INDEX audit_events_workspace_time_idx ON public.audit_events USING btree 
 --
 
 CREATE INDEX cost_entries_workspace_period_idx ON public.cost_entries USING btree (workspace_id, period_start);
+
+
+--
+-- Name: customers_email_digest_key; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX customers_email_digest_key ON public.customers USING btree (workspace_id, email_digest) WHERE (email_digest IS NOT NULL);
 
 
 --
@@ -3405,10 +3484,24 @@ CREATE INDEX store_accounts_import_due_idx ON public.store_accounts USING btree 
 
 
 --
+-- Name: store_customers_customer_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX store_customers_customer_idx ON public.store_customers USING btree (customer_id);
+
+
+--
 -- Name: store_order_items_product_idx; Type: INDEX; Schema: public; Owner: -
 --
 
 CREATE INDEX store_order_items_product_idx ON public.store_order_items USING btree (store_product_id);
+
+
+--
+-- Name: store_orders_customer_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX store_orders_customer_idx ON public.store_orders USING btree (customer_id) WHERE (customer_id IS NOT NULL);
 
 
 --
@@ -3622,6 +3715,14 @@ ALTER TABLE ONLY public.cost_entries
 
 ALTER TABLE ONLY public.credential_refresh_leases
     ADD CONSTRAINT credential_refresh_leases_social_account_id_fkey FOREIGN KEY (social_account_id) REFERENCES public.social_accounts(id) ON DELETE CASCADE;
+
+
+--
+-- Name: customers customers_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.customers
+    ADD CONSTRAINT customers_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id);
 
 
 --
@@ -4273,6 +4374,22 @@ ALTER TABLE ONLY public.store_accounts
 
 
 --
+-- Name: store_customers store_customers_customer_id_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.store_customers
+    ADD CONSTRAINT store_customers_customer_id_workspace_id_fkey FOREIGN KEY (customer_id, workspace_id) REFERENCES public.customers(id, workspace_id) ON DELETE CASCADE;
+
+
+--
+-- Name: store_customers store_customers_store_account_id_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.store_customers
+    ADD CONSTRAINT store_customers_store_account_id_workspace_id_fkey FOREIGN KEY (store_account_id, workspace_id) REFERENCES public.store_accounts(id, workspace_id);
+
+
+--
 -- Name: store_order_items store_order_items_store_order_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -4286,6 +4403,14 @@ ALTER TABLE ONLY public.store_order_items
 
 ALTER TABLE ONLY public.store_order_items
     ADD CONSTRAINT store_order_items_store_product_id_fkey FOREIGN KEY (store_product_id) REFERENCES public.store_products(id);
+
+
+--
+-- Name: store_orders store_orders_customer_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.store_orders
+    ADD CONSTRAINT store_orders_customer_id_fkey FOREIGN KEY (customer_id) REFERENCES public.customers(id) ON DELETE SET NULL;
 
 
 --
@@ -4447,6 +4572,7 @@ ALTER TABLE ONLY public.workspace_plugins
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261201000003'),
 ('20261201000002'),
 ('20261201000001'),
 ('20261130000002'),
