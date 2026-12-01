@@ -91,6 +91,24 @@ class ChannelQueuesControllerTest < ActionDispatch::IntegrationTest
     post pause_channel_queue_path(@queue)
     assert_not @queue.reload.paused?
   end
+
+  test "a drag previews placing the card before another one, or last (11-3)" do
+    travel_to Time.utc(2026, 10, 23, 12, 0) do
+      queue = channel_queues(:studio_bluesky)
+      daily_slots!(queue, "09:00")
+      first = queued_target(body: "First")
+      second = queued_target(body: "Second")
+      third = queued_target(body: "Third")
+      ids = [first, second, third].map { |t| t.queue_entry.id }
+      assert_equal [ids[2], ids[0], ids[1]], queue.order_after_move(ids[2], nil, before: ids[0])
+      assert_equal [ids[1], ids[2], ids[0]], queue.order_after_move(ids[0], nil, before: "end")
+
+      sign_in_as users(:bob)
+      get new_channel_queue_move_path(queue, entry_id: ids[2], before: ids[0])
+      assert_response :success
+      assert_select "input[name=before][value=?]", ids[0]
+    end
+  end
 end
 
 #
@@ -106,3 +124,4 @@ end
 #   test "a move against a changed queue is refused and can be retried"
 #   test "pausing and resuming with a preview of what moves"
 #   test "viewers can see posting times but not change them"
+#   test "a drag previews placing the card before another one, or last (11-3)"

@@ -15,6 +15,10 @@ Rails.application.routes.draw do
       post :unschedule
       post :cancel
       post :copy
+      get :copy_to, action: :copy_to_preview
+      post :copy_to
+      get :reschedule, action: :reschedule_preview
+      post :reschedule
     end
   end
 

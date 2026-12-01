@@ -88,3 +88,13 @@
   .board { grid-auto-flow: row; grid-auto-columns: auto; }
 }
 .badges { display: inline-flex; gap: 6px; flex-wrap: wrap; }
+
+/* Drag and drop (sheet 11-3) */
+[data-drag-target="item"] { cursor: grab; }
+.dragging { opacity: 0.5; }
+.drop-here { outline: 2px dashed var(--accent); outline-offset: 4px; border-radius: var(--radius-card); }
+.drop-before { box-shadow: 0 -3px 0 var(--accent); }
+.expand { margin: -4px 0 12px; font-size: 12px; }
+.expand summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+.copy-menu .menu-panel { left: 0; right: auto; }
+@media (prefers-reduced-motion: reduce) { .dragging { opacity: 0.7; } }

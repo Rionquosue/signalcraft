@@ -1,7 +1,9 @@
 <%# One account's column (sheet 06, The publishing desk). %>
 <% zone = @workspace.default_timezone %>
 <% next_slot = next_free_slot(queue, targets) %>
-<section class="column" aria-labelledby="account-<%= account.id %>">
+<section class="column" aria-labelledby="account-<%= account.id %>"
+         data-drag-target="zone" data-account-id="<%= account.id %>"
+         data-action="dragover->drag#over dragleave->drag#leave drop->drag#drop">
   <header class="colhead">
     <span class="avatar" aria-hidden="true"><%= account_initial(account) %></span>
     <div class="grow">

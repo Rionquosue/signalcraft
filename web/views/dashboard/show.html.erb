@@ -20,7 +20,8 @@
   <% if retry_queue %>
     <p class="banner">
       <%= link_to "Try the move again", new_channel_queue_move_path(retry_queue, entry_id: params[:retry_entry],
-                                                                     direction: params[:retry_direction]) %>
+                                                                     direction: params[:retry_direction],
+                                                                     before: params[:retry_before]) %>
     </p>
   <% end %>
 <% end %>
@@ -67,7 +68,8 @@
   <% if @view == "list" %>
     <%= render "list", targets: @targets, zone: @workspace.default_timezone %>
   <% else %>
-    <div class="board">
+    <div class="board" data-controller="<%= "drag" if @can_publish %>">
+      <p class="visually-hidden" data-drag-target="status" role="status" aria-live="polite"></p>
       <% @accounts.each do |account| %>
         <%= render "column", account: account, queue: account.channel_queue,
                              targets: @targets_by_account.fetch(account.id, []),

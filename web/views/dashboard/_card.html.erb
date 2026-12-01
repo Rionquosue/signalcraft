@@ -3,7 +3,15 @@
 <% entry = target.queue_entry %>
 <% position = entry && waiting.index(entry.id) %>
 <% platform = platform_name(target.social_account) %>
-<article class="card" aria-label="<%= target.social_account.display_name %>, <%= display_time(target.due_at, zone) %>">
+<% draggable = @can_publish && target.editable? && !show_account %>
+<article class="card" aria-label="<%= target.social_account.display_name %>, <%= display_time(target.due_at, zone) %>"
+  <% if draggable %>
+    data-drag-target="item" data-action="dragstart->drag#start dragend->drag#end"
+    data-label="<%= target.social_account.display_name %> <%= display_time(target.due_at, zone) %>"
+    data-account-id="<%= target.social_account_id %>" data-entry-id="<%= entry&.id %>"
+    data-copy-url="<%= copy_to_post_target_path(target) %>"
+    <% if position && queue %>data-move-url="<%= new_channel_queue_move_path(queue, entry_id: entry.id) %>"<% end %>
+  <% end %>>
   <div class="cardtop">
     <span class="time" title="<%= time_with_offset(target.due_at, target.social_account.timezone) %>">
       <%= target.due_at ? target.due_at.in_time_zone(zone).strftime("%H:%M") : "No slot yet" %>
@@ -16,7 +24,11 @@
       <%= mode_label(target) %>
     </span>
   </div>
-  <p class="preview-text"><%= target.effective_body.presence || "(No text)" %></p>
+  <% body = target.effective_body.to_s %>
+  <p class="preview-text"><%= body.presence || "(No text)" %></p>
+  <% if body.length > 220 || body.count("\n") > 3 %>
+    <details class="expand"><summary>Expand</summary><p class="preview-full"><%= body %></p></details>
+  <% end %>
   <% media = target.effective_media %>
   <% if media.any? %>
     <div class="media"><%= media_summary(media) %></div>
@@ -43,6 +55,17 @@
           <% if position < waiting.size - 1 %>
             <%= link_to "Move down", new_channel_queue_move_path(queue, entry_id: entry.id, direction: "down") %>
           <% end %>
+        <% end %>
+        <% others = @all_accounts.to_a - [target.social_account] if @all_accounts %>
+        <% if target.editable? && others.present? %>
+          <details class="menu copy-menu">
+            <summary class="linkbutton">Copy to another account…</summary>
+            <div class="menu-panel">
+              <% others.each do |other| %>
+                <%= link_to "#{other.display_name} · #{platform_name(other)}", copy_to_post_target_path(target, account_id: other.id) %>
+              <% end %>
+            </div>
+          </details>
         <% end %>
         <% if target.needs_attention? && target.attention_schedule_missed? %>
           <%= button_to "Publish now", publish_now_post_target_path(target), class: "linkbutton" %>

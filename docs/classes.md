@@ -24,7 +24,7 @@ is added, renamed or removed.
 | `PostTargetsController` | `app/controllers/post_targets_controller.rb` | Per-platform actions on one target: its own content (design specifications/05, Editing a queued post for one platform) and its schedule, which is a separate action from content edits. |
 | `PostsController` | `app/controllers/posts_controller.rb` | The composer (design specifications/05, Composer and independent publishing times): one shared draft, one target per selected account, each with its own mode and time. |
 | `ProfileLinksController` | `app/controllers/profile_links_controller.rb` | Profile links on the Accounts page (design specifications/11-1): add one for a store product or approved site, or remove it. |
-| `QueueMovesController` | `app/controllers/queue_moves_controller.rb` | Keyboard-accessible Move up / Move down for queued targets. |
+| `QueueMovesController` | `app/controllers/queue_moves_controller.rb` | Move up / Move down for queued targets, and dropping a dragged card before another one (11-3). |
 | `RedirectsController` | `app/controllers/redirects_controller.rb` | GET /r/{code} (design specifications/09, Redirect): logs the click and redirects to the link's destination. |
 | `RelayMediaController` | `app/controllers/relay_media_controller.rb` | Media a relay fetches for one delivery (design specifications/10). |
 | `RelayPullController` | `app/controllers/relay_pull_controller.rb` | Relay pull mode: endpoints Rails provides to a relay that cannot accept connections (design specifications/10, Pull mode), under /integrations/{plugin_id}/relay/v1. |

@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
-# Keyboard-accessible Move up / Move down for queued targets. A move is
+# Move up / Move down for queued targets, and dropping a dragged card
+# before another one (11-3). A move is
 # previewed with its changed dates, then committed against the queue
 # version it was previewed with (design specifications/05, Queue view).
 class QueueMovesController < ApplicationController
@@ -10,7 +11,7 @@ class QueueMovesController < ApplicationController
   before_action -> { require_publisher!(@queue.workspace_id) }
 
   def new
-    @order = @queue.order_after_move(params.require(:entry_id), params.require(:direction))
+    @order = @queue.order_after_move(params.require(:entry_id), params[:direction], before: params[:before])
     @changes = @queue.allocator.plan(order: @order).select(&:moved?)
     @version = @queue.version
   end
@@ -21,7 +22,7 @@ class QueueMovesController < ApplicationController
   rescue Scheduling::QueueAllocator::StaleQueue => e
     # Keep the intended move so it can be retried against the new order.
     redirect_to root_path(workspace_id: @queue.workspace_id, retry_entry: params[:entry_id],
-                          retry_direction: params[:direction]),
+                          retry_direction: params[:direction], retry_before: params[:before]),
                 alert: e.message
   end
 

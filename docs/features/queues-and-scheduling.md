@@ -13,8 +13,13 @@ giving two posts the same slot.
   queued cards in sheet 05's status language.
 - **Slots:** edit an account's weekdays and local times; the editor shows the
   next ten occurrences.
-- **Reorder:** Move up / Move down on a card, with a preview of the changed
-  dates before saving.
+- **Reorder:** drag a card to a new place in its column, or use Move up /
+  Move down; either way a preview shows the changed dates before saving.
+- **Copy to another account:** drag a card onto another account's column, or
+  use "Copy to another account…" on the card. A page asks "Add a copy for
+  {account}?" and shows that platform's problems first; the original stays.
+- **Views:** Columns or List, an account filter, and Expand on long cards.
+  "Add a post" on a free slot opens the composer with that account chosen.
 - **Pause / Resume:** pausing stops that account only; resuming shows which
   posts move and to when.
 
@@ -51,6 +56,5 @@ giving two posts the same slot.
 
 ## Not built yet
 
-- Drag-and-drop on the queue page and calendar, the copy-to-another-account
-  dialog, "Add to this slot", card Expand, list view and account filters
-  (sheet 11-3). Move up/down works today.
+- Dragging with touch (long-press): phones and tablets use Move up/down,
+  "Copy to another account…" and "Reschedule…" instead.

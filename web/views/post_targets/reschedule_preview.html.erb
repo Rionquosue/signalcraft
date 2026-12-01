@@ -1,0 +1,19 @@
+<% content_for :title, "Reschedule · SignalCraft" %>
+<%# Calendar drag or "Reschedule…" (sheet 11-3): confirm the new time; the target becomes Fixed time. %>
+<% account = @target.social_account %>
+<div class="card narrow">
+  <h1>Reschedule for <%= account.display_name %></h1>
+  <p class="sub"><%= platform_name(account) %> · times in <%= @zone %></p>
+  <p>Now: <strong><%= display_time(@target.due_at, @zone) %></strong> (<%= mode_label(@target) %>)</p>
+  <%= form_with url: reschedule_post_target_path(@target), class: "form" do %>
+    <%= label_tag :date, "New date" %>
+    <%= date_field_tag :date, @new_local&.to_date || params[:date], required: true, class: "textinput" %>
+    <%= label_tag :time, "New time" %>
+    <%= time_field_tag :time, (@new_local || @target.due_at&.in_time_zone(@zone))&.strftime("%H:%M"), required: true, class: "textinput" %>
+    <p class="sub">This publication becomes Fixed time. The post's other platforms keep their times.</p>
+    <div class="actions">
+      <%= submit_tag "Reschedule", class: "button primary", name: nil %>
+      <%= link_to "Cancel", calendar_path(workspace_id: @target.workspace_id), class: "button" %>
+    </div>
+  <% end %>
+</div>

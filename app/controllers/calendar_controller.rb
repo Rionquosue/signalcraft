@@ -11,6 +11,7 @@ class CalendarController < ApplicationController
   def show
     @workspace = selected_workspace(params[:workspace_id])
     return unless @workspace
+    @can_publish = publisher?(@workspace.id)
 
     @zone = ActiveSupport::TimeZone[@workspace.default_timezone] || Time.zone
     @view = params[:view] == "month" ? "month" : "week"

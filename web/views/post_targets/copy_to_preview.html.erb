@@ -1,0 +1,20 @@
+<% content_for :title, "Add a copy · SignalCraft" %>
+<%# Dropping a card on another account's column (sheet 11-3): a copy, never a move. %>
+<% platform = platform_name(@account) %>
+<div class="card narrow">
+  <h1>Add a copy for <%= @account.display_name %>?</h1>
+  <p class="sub"><%= platform %> · goes into its queue as a new publication of the same post.</p>
+  <p class="preview-full"><%= @copy.effective_body.presence || "(No text)" %></p>
+  <p class="sub">The <%= platform_name(@target.social_account) %> publication on <%= @target.social_account.display_name %> stays as it is.</p>
+  <% if @problem %>
+    <p class="error-text" role="alert"><%= platform %>: <%= @problem %></p>
+    <div class="actions">
+      <%= link_to "Back to the queue", root_path(workspace_id: @target.workspace_id), class: "button" %>
+    </div>
+  <% else %>
+    <div class="actions">
+      <%= button_to "Add the copy", copy_to_post_target_path(@target), params: { account_id: @account.id }, class: "button primary" %>
+      <%= link_to "Cancel", root_path(workspace_id: @target.workspace_id), class: "button" %>
+    </div>
+  <% end %>
+</div>

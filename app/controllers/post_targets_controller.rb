@@ -102,7 +102,73 @@ class PostTargetsController < ApplicationController
     redirect_to edit_post_path(post), notice: "Copied to a new draft. The original publication is unchanged."
   end
 
+  # Dragging a card onto another account's column (11-3): never a move. The
+  # preview names the account and that platform's problems; confirming adds
+  # a copy for that account to the same post, in its queue.
+  def copy_to_preview
+    @account = @target.workspace.social_accounts.find(params.require(:account_id))
+    @copy = build_copy(@account)
+    @problem = @copy.scheduling_problem
+  end
+
+  def copy_to
+    account = @target.workspace.social_accounts.find(params.require(:account_id))
+    copy = PostTarget.transaction do
+      target = build_copy(account)
+      target.save!
+      target.schedule!(by: current_user, mode: "queue")
+      target
+    end
+    redirect_to root_path(workspace_id: copy.workspace_id),
+                notice: "Added a copy for #{account.display_name}. The original publication is unchanged."
+  end
+
+  # Dragging a calendar entry to another day (11-3), or "Reschedule…": shows
+  # the old and new time; confirming makes the target Fixed time.
+  def reschedule_preview
+    @zone = @target.workspace.default_timezone
+    @new_local = new_local_time
+  end
+
+  def reschedule
+    zone = @target.workspace.default_timezone
+    local = new_local_time
+    return redirect_to(reschedule_post_target_path(@target), alert: "Choose a date and time.") unless local
+
+    wall = Scheduling::WallClock.local(local.year, local.month, local.day, local.hour, local.min)
+    @target.schedule!(by: current_user, mode: "manual", local_at: wall, timezone: zone)
+    redirect_to calendar_path(workspace_id: @target.workspace_id, date: local.to_date.iso8601),
+                notice: "Rescheduled for #{local.strftime('%-d %b, %H:%M')} (Fixed time). Other platforms are unchanged."
+  rescue Scheduling::WallClock::Nonexistent, Scheduling::WallClock::Ambiguous => e
+    redirect_to reschedule_post_target_path(@target, date: params[:date], time: params[:time]), alert: e.message
+  end
+
   private
+
+  # The requested day, at `time` or the current local time, in the display timezone.
+  def new_local_time
+    zone = ActiveSupport::TimeZone[@target.workspace.default_timezone]
+    date = begin
+      Date.iso8601(params[:date].to_s)
+    rescue Date::Error
+      nil
+    end
+    return nil unless date
+
+    current = (@target.due_at || Time.current).in_time_zone(zone)
+    hour, minute = params[:time].to_s.match(/\A(\d{1,2}):(\d{2})\z/)&.captures&.map(&:to_i) || [current.hour, current.min]
+    zone.local(date.year, date.month, date.day, hour, minute)
+  end
+
+  # A new draft target on the same post for `account`, with this copy's own text.
+  def build_copy(account)
+    occurrence = (@target.post.post_targets.where(social_account: account).maximum(:occurrence) || 0) + 1
+    target = @target.post.post_targets.new(workspace_id: @target.workspace_id, social_account: account,
+                                           occurrence: occurrence, mode: "queue", state: "draft", provider_options: {},
+                                           creator: current_user, updater: current_user)
+    target.body_override = @target.effective_body if @target.body_overridden?
+    target
+  end
 
   def set_target
     @target = accessible(PostTarget).find(params[:id])
@@ -137,7 +203,14 @@ end
 #   unschedule
 #   cancel
 #   copy                      "Copy to new draft" for targets that can no longer be edited.
+#   copy_to_preview           Dragging a card onto another account's column (11-3): never a move.
+#   copy_to
+#   reschedule_preview        Dragging a calendar entry to another day (11-3), or "Reschedule…": shows the old
+#                             and new time; confirming makes the target Fixed time.
+#   reschedule
 #   (private)
+#   new_local_time            The requested day, at `time` or the current local time, in the display timezone.
+#   build_copy(account)       A new draft target on the same post for `account`, with this copy's own text.
 #   set_target
 #   target_tab_path           The composer, opened on this target's tab.
 #   publish_now_notice

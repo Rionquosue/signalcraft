@@ -26,7 +26,10 @@ views.
 
 `test/controllers/history_calendar_drafts_test.rb`.
 
+Dragging an entry to another day, or "Reschedule…" on the entry, opens a
+confirmation with the new date and time; confirming makes that publication
+Fixed time and leaves the post's other platforms as they are.
+
 ## Not built yet
 
-Drag on the calendar to reschedule (sheet 11-3); rescheduling is done from
-the post today.
+Nothing from sheet 11-3; touch dragging uses "Reschedule…" instead.

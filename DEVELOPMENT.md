@@ -71,7 +71,7 @@ Each item has a spec sheet; the index (`design specifications/11_Remaining_Featu
 |---|---|
 | 11-1 | Done |
 | 11-2 | Done, except autosave before a new post's first save |
-| 11-3 | Drag to reorder, drag to another account, calendar drag-to-reschedule, "Add to this slot", Expand, list view, account filter |
+| 11-3 | Done with mouse and keyboard; touch dragging (long-press) not built |
 | 11-4 | Done, except video thumbnails and "Use in new post" |
 | 11-5 | Done |
 | 11-6 | Members, invitations, roles, workspace settings, display preferences |

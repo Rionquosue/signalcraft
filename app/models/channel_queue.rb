@@ -71,9 +71,16 @@ class ChannelQueue < ApplicationRecord
   end
 
   # The order that results from moving one waiting entry up or down.
-  def order_after_move(entry_id, direction, now: Time.current)
+  # `direction` is "up" or "down"; `before` (another waiting entry's ID, or
+  # "end") places the entry there instead, as a drag does (11-3).
+  def order_after_move(entry_id, direction, before: nil, now: Time.current)
     ids = waiting_entries(now: now).map(&:id)
     index = ids.index(entry_id.to_s) or raise ActiveRecord::RecordNotFound
+    if before.present?
+      moved = ids.delete_at(index)
+      position = before.to_s == "end" ? ids.size : (ids.index(before.to_s) or raise ActiveRecord::RecordNotFound)
+      return ids.insert(position, moved)
+    end
     swap = direction.to_s == "up" ? index - 1 : index + 1
     return ids if swap.negative? || swap >= ids.size
 
@@ -154,8 +161,8 @@ end
 #   enqueue!(target, now: Time.current)  Adds a target at the end of the queue and gives it the next free slot.
 #   dequeue!(target, now: Time.current)  Removes a target from the queue; later entries move up.
 #   reorder!(order, expected_version:, by:, now:)  `order` lists the waiting entries' ids in their new order.
-#   order_after_move(entry_id, direction, now: Time.current)  The order that results from moving one waiting
-#                             entry up or down.
+#   order_after_move(entry_id, direction, before:, now:)  The order that results from moving one waiting entry
+#                             up or down.
 #   replace_slots!(slots, timezone:, by:, expected_version:, now:)  Replaces the recurring slots (`slots`:
 #                             [[iso_weekday, "HH:MM"], ...]) and time zone, then moves waiting entries onto the
 #                             new occurrences.

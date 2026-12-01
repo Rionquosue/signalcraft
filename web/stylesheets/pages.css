@@ -75,3 +75,5 @@
   .folders { position: static; display: flex; gap: 4px; flex-wrap: wrap; }
   .folders .rail-heading { flex-basis: 100%; }
 }
+.calendar .chip-item { min-width: 0; overflow: hidden; }
+.calendar .chip-item .sub { text-overflow: ellipsis; }

@@ -100,6 +100,36 @@ class PostTargetsControllerTest < ActionDispatch::IntegrationTest
     delete media_post_target_path(first)
     assert_equal [shared.id], first.reload.effective_media.map(&:media_asset_id)
   end
+
+  test "dropping a card on another account previews a copy and only adds one when confirmed (11-3)" do
+    daily_slots!(channel_queues(:studio_bluesky), "09:00")
+    other = SocialAccount.create!(social_accounts(:studio_bluesky).attributes.except("id", "created_at", "updated_at")
+                                    .merge("provider_account_id" => "did:plc:copy", "display_name" => "Copy target"))
+    daily_slots!(other.reload.channel_queue, "10:00")
+    before = PostTarget.count
+
+    get copy_to_post_target_path(@target, account_id: other.id)
+    assert_select "h1", "Add a copy for Copy target?"
+    assert_equal before, PostTarget.count, "the preview changes nothing"
+
+    post copy_to_post_target_path(@target), params: { account_id: other.id }
+    copy = PostTarget.find_by!(social_account: other, post: @target.post)
+    assert copy.scheduled?
+    assert @target.reload.scheduled?, "the original stays"
+  end
+
+  test "rescheduling from the calendar makes only that target Fixed time (11-3)" do
+    zone = @target.workspace.default_timezone
+    day = (Time.current + 3.days).in_time_zone(zone).to_date
+    get reschedule_post_target_path(@target, date: day.iso8601)
+    assert_select "input[name=date][value=?]", day.iso8601
+
+    post reschedule_post_target_path(@target), params: { date: day.iso8601, time: "10:15" }
+    @target.reload
+    assert @target.manual?
+    assert_equal [day, "10:15"], [@target.due_at.in_time_zone(zone).to_date, @target.due_at.in_time_zone(zone).strftime("%H:%M")]
+    assert_equal @sibling.due_at, @sibling.reload.due_at
+  end
 end
 
 #
@@ -115,3 +145,5 @@ end
 #   test "a missed fixed-time target can be published now"
 #   test "targets in other workspaces are not found"
 #   test "one platform's media can differ while the others keep the shared media and every target its slot"
+#   test "dropping a card on another account previews a copy and only adds one when confirmed (11-3)"
+#   test "rescheduling from the calendar makes only that target Fixed time (11-3)"
