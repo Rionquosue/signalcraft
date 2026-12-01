@@ -20,8 +20,11 @@ remote media handle.
   days are never marked.
 - **Unmark:** any new reference clears `gc_marked_at` in the same transaction
   that adds it.
-- **Delete:** entries marked more than 7 days ago are deleted, again
-  rechecking references.
+- **Delete:** entries marked more than 7 days ago are removed, again
+  rechecking references: a modified version's entry is deleted; an
+  original's entry is set to `expired` instead, so its path stays known and
+  the library scan doesn't import the file again. "Remove from this
+  workspace" (11-4) expires the entry the same way.
 - **Files:** after an entry is deleted, its file is deleted only if it is a
   modified version and no entry in any workspace points to it. **Originals
   are never deleted**, including rejected uploads; owners remove those from

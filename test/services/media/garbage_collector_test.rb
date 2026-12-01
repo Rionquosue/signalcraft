@@ -32,8 +32,10 @@ class Media::GarbageCollectorTest < ActiveSupport::TestCase
     Media::GarbageCollector.new.run
     travel 8.days
     Media::GarbageCollector.new.run
-    refute MediaAsset.exists?(original.id)
+    assert original.reload.expired?, "an original's entry is expired, not deleted"
     assert Media::Library.absolute("old.png").exist?, "originals are never deleted from the folder"
+    File.utime((Time.current - 1.hour).to_time, (Time.current - 1.hour).to_time, Media::Library.absolute("old.png"))
+    assert_equal 0, Media::LibraryScan.new.run.imported, "the scan doesn't bring it back"
     assert AuditEvent.where(action: "media.gc").exists?
   end
 

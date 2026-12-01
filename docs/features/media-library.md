@@ -94,9 +94,11 @@ client), `uploads_controller_test`, `media_assets_controller_test`,
 
 - **Clean-up** (daily, in `MediaCleanupJob`): an index entry no post,
   target, attempt, provider handle, fetch link, relay grant, active job or
-  version uses is marked after 7 days, and deleted 7 days after that unless
-  something used it again. A deleted modified version's file is removed once
-  no workspace indexes it; originals' files are never removed.
+  version uses is marked after 7 days, and removed 7 days after that unless
+  something used it again. A modified version's entry is deleted, and its
+  file once no workspace indexes it. An original's entry is kept as expired
+  (hidden), so the library scan doesn't import the file again; originals'
+  files are never removed.
 - **Deadline:** a processing job still active after
   `media_processing_deadline_minutes` (default 60) is abandoned; a check
   that was abandoned leaves the file "Couldn't check this file" with Try again.

@@ -107,8 +107,10 @@ class MediaAssetsControllerTest < ActionDispatch::IntegrationTest
 
     PostMedia.where(media_asset: @asset).delete_all
     delete media_asset_path(@asset)
-    refute MediaAsset.exists?(@asset.id)
+    assert @asset.reload.expired?
     assert Media::Library.absolute("photo.png").exist?
+    get media_assets_path
+    assert_select ".media-item", 0
   end
 
   test "a file whose check failed can be tried again (11-5)" do

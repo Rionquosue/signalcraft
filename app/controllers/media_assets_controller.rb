@@ -26,10 +26,13 @@ class MediaAssetsController < ApplicationController
     end
 
     asset.transaction do
-      ProcessingRequest.where(source_asset_id: asset.id).or(ProcessingRequest.where(result_asset_id: asset.id))
-                       .where.not(state: ProcessingRequest::ACTIVE_STATES).delete_all
-      asset.variants.each(&:destroy!)
-      asset.destroy!
+      asset.variants.each do |variant|
+        ProcessingRequest.where(result_asset_id: variant.id).where.not(state: ProcessingRequest::ACTIVE_STATES).delete_all
+        variant.destroy!
+      end
+      # Expired, not deleted: the path stays known, so the library scan
+      # doesn't import the file into this workspace again.
+      asset.update!(state: "expired", gc_marked_at: nil)
     end
     redirect_back_or_to media_assets_path, notice: "Removed from this workspace. The file stays in the library folder."
   rescue ActiveRecord::InvalidForeignKey, ActiveRecord::RecordNotDestroyed

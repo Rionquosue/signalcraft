@@ -4,8 +4,10 @@ module Media
   # Removes media index entries nothing uses any more (design specifications/
   # 08, Retention; 11-5): marks unreferenced entries older than GRACE, clears
   # the mark when something uses them again, and deletes entries still
-  # unreferenced GRACE after marking. A modified version's file is deleted
-  # once no workspace indexes it; originals' files are never deleted.
+  # unreferenced GRACE after marking: a modified version's entry is deleted
+  # (and its file once no workspace indexes it); an original's entry is
+  # expired instead, so the library scan doesn't bring it back. Originals'
+  # files are never deleted.
   class GarbageCollector
     GRACE = 7.days
 
@@ -41,6 +43,8 @@ module Media
     def unreferenced
       scope = MediaAsset.where.not(state: "uploading")
       REFERENCES.each { |condition| scope = scope.where(condition) }
+      # Originals already removed from the index stay as expired entries.
+      scope = scope.where.not("media_assets.kind = 'original' AND media_assets.state = 'expired'")
       # A video's thumbnail lives as long as the video (11-4).
       scope = scope.where("media_assets.variant_key IS NULL OR media_assets.variant_key NOT LIKE 'thumbnail-%'")
       scope.where("NOT EXISTS (SELECT 1 FROM media_assets v WHERE v.source_asset_id = media_assets.id)")
@@ -59,11 +63,16 @@ module Media
 
         @workspaces = (@workspaces || Hash.new(0)).tap { |counts| counts[asset.workspace_id] += 1 }
         ProcessingRequest.where(source_asset_id: id).or(ProcessingRequest.where(result_asset_id: id)).delete_all
-        path = asset.library_path
-        variant = asset.variant?
-        asset.destroy!
+        if asset.original?
+          # Kept as an expired entry: its path stays known, so the library
+          # scan doesn't import the file again.
+          asset.update!(state: "expired", gc_marked_at: nil)
+        else
+          path = asset.library_path
+          asset.destroy!
+          remove_file(path) if path
+        end
         @result.deleted += 1
-        remove_file(path) if variant && path
       end
     end
 
