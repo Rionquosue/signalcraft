@@ -19,6 +19,18 @@ the others.
 - **In-flight posts:** a target that has started publishing can't be edited;
   "Copy to new draft" starts a new post from it.
 - **Save draft** keeps text and schedule choices without scheduling.
+- **Autosave:** the shared text and each platform's text save 2 seconds after
+  typing stops and when the field loses focus, with Saving… / Saved / Save
+  failed · Retry under the field. Unsaved text survives a reload in the same
+  tab, leaving the page warns while something is unsaved, and the Schedule
+  buttons are disabled until everything is saved. If someone saved the same
+  text elsewhere first, the latest version is shown with "Use the latest
+  version" or "Keep my text"; nothing is overwritten silently.
+- **Use this time for all:** sets every editable row of the schedule table
+  to Fixed time at one date and time, and says which rows changed.
+- **Per-post platform options:** addons may declare `target_options` (today
+  Mastodon visibility and content warning, YouTube visibility and title).
+  The platform tab shows them; empty means the workspace setting.
 
 ## How it works
 
@@ -35,7 +47,8 @@ the others.
 | Part | Where |
 |---|---|
 | Pages | `PostsController`, `PostTargetsController`, `web/views/posts/` |
-| Form logic | `Composer`, `MediaSelection` concern |
+| Form logic | `Composer`, `MediaSelection` concern, `Publishing::TargetOptions` |
+| Browser scripts | `web/javascript/controllers/autosave_controller.js`, `schedule_all_controller.js` |
 | Models | `Post`, `PostTarget`, `PostMedia`, `PostTargetMedia` |
 
 ## Tests
@@ -44,5 +57,6 @@ the others.
 
 ## Not built yet
 
-- Autosave, "Use this time for all", per-platform options such as visibility, title or content warning, and "Edit for {platform}" on cards (sheet 11-2).
+- Autosave on the New post page before the first save (the post is created
+  when you choose accounts and save).
 - "Track clicks" toggle, store-link picker and profile-link hints (sheet 11-1).

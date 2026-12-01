@@ -1,0 +1,29 @@
+<%# Per-post options the addon declares (sheet 11-2). Empty means the workspace setting. %>
+<% options = Publishing::TargetOptions.declared(target.social_account.plugin) %>
+<% if options.any? %>
+  <fieldset class="field target-options">
+    <legend class="label">Options for <%= platform %></legend>
+    <% workspace = WorkspacePlugin.find_by(workspace_id: target.workspace_id, plugin_id: target.social_account.plugin_id)&.resolved_settings || {} %>
+    <% options.each do |option| %>
+      <% key = option["key"] %>
+      <% id = "post_target_options_#{key}" %>
+      <% current = (target.provider_options || {})[key] %>
+      <% fallback = workspace[key].presence || option["default"] %>
+      <%= label_tag id, option["label"] || key.humanize %>
+      <% case option["type"] %>
+      <% when "enum" %>
+        <%= select_tag "post_target[options][#{key}]",
+                       options_for_select([["Workspace setting#{" (#{fallback})" if fallback}", ""]] + option["values"].map { |v| [v.humanize, v] }, current),
+                       id: id, class: "select" %>
+      <% when "boolean" %>
+        <%= select_tag "post_target[options][#{key}]",
+                       options_for_select([["Workspace setting", ""], ["Yes", "true"], ["No", "false"]], current.nil? ? "" : current.to_s),
+                       id: id, class: "select" %>
+      <% else %>
+        <%= text_field_tag "post_target[options][#{key}]", current, id: id, class: "textinput",
+                           maxlength: option["max_length"], placeholder: fallback.presence || "Workspace setting" %>
+      <% end %>
+      <% if option["help"] %><p class="sub"><%= option["help"] %></p><% end %>
+    <% end %>
+  </fieldset>
+<% end %>

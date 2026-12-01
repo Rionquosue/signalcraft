@@ -204,6 +204,39 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
     schedule(record, { record.post_targets.sole.id => { mode: "queue" } })
     assert record.post_targets.sole.reload.scheduled?
   end
+
+  test "autosave saves the shared text and refuses a stale version (11-2)" do
+    record = create_post
+    version = record.reload.lock_version
+    patch autosave_post_path(record), params: { body: "Autosaved", lock_version: version }, as: :json
+    assert_response :success
+    assert_equal "Autosaved", record.reload.body
+    assert_equal record.lock_version, response.parsed_body["lock_version"]
+
+    patch autosave_post_path(record), params: { body: "Stale", lock_version: version }, as: :json
+    assert_response :conflict
+    assert_equal ["conflict", "Autosaved"], response.parsed_body.values_at("error", "body")
+    assert_equal "Autosaved", record.reload.body
+  end
+
+  test "autosave of one platform's text changes only that target (11-2)" do
+    record = create_post
+    bluesky, second = targets_of(record)
+    patch post_target_path(bluesky), params: { post_target: { body: "Only here" }, lock_version: bluesky.lock_version }, as: :json
+    assert_response :success
+    assert_equal ["Only here", "Shared launch text"], [bluesky.reload.effective_body, second.reload.effective_body]
+
+    patch post_target_path(bluesky), params: { post_target: { body: "Old tab" }, lock_version: 0 }, as: :json
+    assert_response :conflict
+  end
+
+  test "the schedule table offers one time for every account (11-2)" do
+    record = create_post
+    get edit_post_path(record)
+    assert_select "[data-controller=schedule-all] button", "Use this time for all"
+    assert_select "tr[data-schedule-row]", 2
+    assert_select "[data-controller=autosave] textarea[data-autosave-target=field]", 2
+  end
 end
 
 #
@@ -230,3 +263,6 @@ end
 #   ready_asset(name)
 #   test "shared media is attached in the chosen order with alt text"
 #   test "media satisfies providers that require it"
+#   test "autosave saves the shared text and refuses a stale version (11-2)"
+#   test "autosave of one platform's text changes only that target (11-2)"
+#   test "the schedule table offers one time for every account (11-2)"

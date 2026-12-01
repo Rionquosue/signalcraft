@@ -10,7 +10,9 @@ class PostTargetsController < ApplicationController
   before_action :set_target
   before_action -> { require_publisher!(@target.workspace_id) }
 
-  rescue_from PostTarget::NotEditable, PostTarget::ScheduleError do |error|
+  rescue_from PostTarget::NotEditable, PostTarget::ScheduleError, Publishing::TargetOptions::Invalid do |error|
+    next render(json: { error: error.message }, status: :unprocessable_content) if request.format.json?
+
     redirect_to target_tab_path, alert: error.message
   end
 
@@ -22,15 +24,34 @@ class PostTargetsController < ApplicationController
       body = params.dig(:post_target, :body).to_s
       changes[:body] = body if @target.body_overridden? || body != @target.post.body
     end
+    if params.dig(:post_target, :options)
+      options = Publishing::TargetOptions.clean(@target.social_account.plugin,
+                                                params[:post_target][:options].permit!.to_h)
+      changes[:provider_options] = options unless options == (@target.provider_options || {})
+    end
     if params.key?(:target_media)
       media = selected_media(@target.workspace, :target_media)
       changes[:media] = media unless media == media_list(@target.effective_media)
     end
+    return autosaved(changes) if request.format.json?
     return redirect_to(target_tab_path, notice: "No changes.") if changes.empty?
 
     @target.edit_for_platform!(by: current_user, **changes)
     redirect_to target_tab_path,
                 notice: "Saved for #{@target.social_account.display_name}. Other platforms are unchanged."
+  end
+
+  # Autosave of this platform's text (11-2), with the same version check as
+  # the shared text.
+  def autosaved(changes)
+    version = Integer(params[:lock_version], exception: false)
+    if version != @target.lock_version
+      return render json: { error: "conflict", body: @target.effective_body, lock_version: @target.lock_version },
+                    status: :conflict
+    end
+
+    @target.edit_for_platform!(by: current_user, **changes.slice(:body)) if changes.key?(:body)
+    render json: { saved_at: Time.current.iso8601, lock_version: @target.reload.lock_version }
   end
 
   def reset_body
@@ -99,6 +120,8 @@ end
 #
 # PostTargetsController (this file)
 #   update                    Text for this platform only.
+#   autosaved(changes)        Autosave of this platform's text (11-2), with the same version check as the shared
+#                             text.
 #   reset_body
 #   reset_media
 #   publish_now

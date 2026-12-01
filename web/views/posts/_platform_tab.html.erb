@@ -12,7 +12,9 @@
 
   <% if target.editable? %>
     <%= form_with url: post_target_path(target), method: :patch do |form| %>
-      <div class="field">
+      <div class="field" data-controller="autosave" data-autosave-url-value="<%= post_target_path(target) %>"
+           data-autosave-version-value="<%= target.lock_version %>" data-autosave-param-value="post_target.body"
+           data-autosave-key-value="autosave:target:<%= target.id %>">
         <%= label_tag "post_target_body", "Text for #{platform}", class: "label" %>
         <% if target.body_overridden? %>
           <span class="badge neutral">Edited for <%= platform %></span>
@@ -20,9 +22,12 @@
           <span class="sub">Following the shared draft</span>
         <% end %>
         <%= text_area_tag "post_target[body]", target.effective_body, id: "post_target_body", rows: 5,
-                          maxlength: 20_000, class: "textinput" %>
-        <p class="sub"><%= target.effective_body.length %> characters. Saving changes only this platform; its time is unchanged.</p>
+                          maxlength: 20_000, class: "textinput",
+                          data: { autosave_target: "field", action: "input->autosave#changed focusout->autosave#blurred" } %>
+        <p class="sub"><%= target.effective_body.length %> characters. Saved automatically; only this platform changes and its time is unchanged.</p>
+        <%= render "autosave_status" %>
       </div>
+      <%= render "target_options", target: target, platform: platform %>
       <%= render "target_media", target: target, platform: platform, library: @library || [] %>
       <div class="actions">
         <%= form.submit "Save for #{platform}", class: "button" %>

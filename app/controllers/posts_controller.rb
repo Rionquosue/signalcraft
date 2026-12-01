@@ -8,8 +8,8 @@ class PostsController < ApplicationController
   include WorkspaceAccess
   include MediaSelection
 
-  before_action :set_post, only: %i[edit update]
-  before_action -> { require_publisher!(@post.workspace_id) }, only: :update
+  before_action :set_post, only: %i[edit update autosave]
+  before_action -> { require_publisher!(@post.workspace_id) }, only: %i[update autosave]
   before_action :load_library, only: %i[edit update]
 
   def new
@@ -75,6 +75,20 @@ class PostsController < ApplicationController
     end
   end
 
+  # Autosave of the shared text (11-2). Answers 409 with the current text
+  # when someone else saved since this page's version, so nothing is
+  # overwritten silently.
+  def autosave
+    version = Integer(params[:lock_version], exception: false)
+    if version != @post.lock_version
+      return render json: { error: "conflict", body: @post.body, lock_version: @post.lock_version }, status: :conflict
+    end
+
+    body = params[:body].to_s
+    @post.update_shared_body!(body, by: current_user) if body != @post.body
+    render json: { saved_at: Time.current.iso8601, lock_version: @post.reload.lock_version }
+  end
+
   private
 
   # Mixed immediate and future targets get a confirmation listing which
@@ -122,6 +136,7 @@ end
 #   create
 #   edit
 #   update                    Saves the shared text, then applies the footer action to the schedule table.
+#   autosave                  Autosave of the shared text (11-2).
 #   (private)
 #   needs_now_confirmation?   Mixed immediate and future targets get a confirmation listing which accounts
 #                             publish now (05, Composer and independent publishing times).

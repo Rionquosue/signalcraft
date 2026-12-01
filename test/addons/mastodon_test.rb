@@ -29,9 +29,10 @@ class MastodonAddonTest < ActionDispatch::IntegrationTest
     SocialAccount.find_by(provider_account_id: FakeMastodon::ACCOUNT_ID)
   end
 
-  def publish!(account, text)
+  def publish!(account, text, options: nil)
     target = new_target(account: account, body: text)
     target.post.update!(body: text)
+    target.edit_for_platform!(by: users(:bob), provider_options: options) if options
     target.publish_now!(by: users(:bob))
     3.times do
       with_addon_http(@http) { perform_enqueued_jobs { Publishing::Dispatcher.new(owner: "test").run } }
@@ -74,6 +75,16 @@ class MastodonAddonTest < ActionDispatch::IntegrationTest
     status = @server.statuses.sole
     assert_equal ["unlisted", "Launch"], status.values_at("visibility", "spoiler_text")
     assert_equal status["id"], target.remote_post_id
+  end
+
+  test "a post's own visibility and content warning win over the workspace's (11-2)" do
+    account = connect!
+    WorkspacePlugin.find_by(plugin: @plugin).update_settings!({ "visibility" => "public", "content_warning" => "Launch" },
+                                                             by: users(:alice))
+    target = publish!(account, "Just for followers", options: { "visibility" => "private" })
+
+    assert target.published?, target.state
+    assert_equal ["private", "Launch"], @server.statuses.sole.values_at("visibility", "spoiler_text")
   end
 
   test "a lost response is reconciled from recent statuses" do
@@ -173,10 +184,11 @@ end
 #
 # MastodonAddonTest (this file)
 #   connect!(code: "good-code")
-#   publish!(account, text)
+#   publish!(account, text, options: nil)
 #   test "registers one app per server, signs in with PKCE and reads the server's limits"
 #   test "an unallowlisted plain-HTTP server cannot be connected"
 #   test "publishes with the workspace's visibility and the target's idempotency key"
+#   test "a post's own visibility and content warning win over the workspace's (11-2)"
 #   test "a lost response is reconciled from recent statuses"
 #   test "the server's character limit is enforced, counting links as 23 characters"
 #   test "a revoked token asks for reconnection"

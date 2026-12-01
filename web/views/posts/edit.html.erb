@@ -56,10 +56,14 @@
 
   <%= form_with url: post_path(@post), method: :patch, class: "composer-form" do |form| %>
     <div class="summary">
-      <div class="field">
+      <div class="field" data-controller="autosave" data-autosave-url-value="<%= autosave_post_path(@post) %>"
+           data-autosave-version-value="<%= @post.lock_version %>" data-autosave-param-value="body"
+           data-autosave-key-value="autosave:post:<%= @post.id %>">
         <%= label_tag "post_body", "Shared text", class: "label" %>
-        <%= text_area_tag "post[body]", @post.body, id: "post_body", rows: 5, maxlength: 20_000, class: "textinput" %>
-        <p class="sub">Changing the shared text updates every account that has not been edited separately.</p>
+        <%= text_area_tag "post[body]", @post.body, id: "post_body", rows: 5, maxlength: 20_000, class: "textinput",
+                          data: { autosave_target: "field", action: "input->autosave#changed focusout->autosave#blurred" } %>
+        <p class="sub">Changing the shared text updates every account that has not been edited separately. Saved automatically.</p>
+        <%= render "autosave_status" %>
       </div>
 
       <%= render "media_picker", post: @post, library: @library %>
@@ -78,7 +82,7 @@
             or choose another mode to keep it scheduled.</p>
         <% end %>
         <%= hidden_field_tag :confirmed_now, "1" %>
-        <%= form.button "Confirm and publish", name: "commit_action", value: @confirm_action, class: "button primary" %>
+        <%= form.button "Confirm and publish", name: "commit_action", value: @confirm_action, class: "button primary", data: { autosave_gate: "" } %>
       </div>
     <% end %>
 
@@ -93,17 +97,17 @@
         <% if now_rows.any? %>
           <% later = ready - now_rows.size %>
           <% label = "Publish #{now_rows.size} now" + (later.positive? ? ", schedule #{later}" : "") %>
-          <%= form.button label, name: "commit_action", value: "schedule", class: "button primary" %>
+          <%= form.button label, name: "commit_action", value: "schedule", class: "button primary", data: { autosave_gate: "" } %>
         <% else %>
           <%= form.button "Schedule #{pluralize(ready, 'publication')}", name: "commit_action", value: "schedule",
-                          class: "button primary" %>
+                          class: "button primary", data: { autosave_gate: "" } %>
         <% end %>
       <% else %>
         <%= form.button "Schedule #{pluralize(@composer.actionable_rows.size, 'publication')}", class: "button primary",
                         disabled: true, aria: { describedby: "schedule-problems" } %>
         <% if ready.positive? %>
           <%= form.button "Schedule #{ready} ready only", name: "commit_action", value: "schedule_ready",
-                          class: "button" %>
+                          class: "button", data: { autosave_gate: "" } %>
         <% end %>
       <% end %>
     </div>

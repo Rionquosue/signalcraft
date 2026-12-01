@@ -87,8 +87,9 @@ test "an identical copy of a ready original is rejected as a duplicate" do
     second = transcode(source, variant_key: "mp4-720-trim")
     process!
 
+    # Both jobs are due at once, so either may finish first and take the plain name.
     assert_equal ["food/tortilla_modified_mp4_1280x720.mp4", "food/tortilla_modified_mp4_1280x720_2.mp4"],
-                 [first.reload.result_asset.library_path, second.reload.result_asset.library_path]
+                 [first.reload.result_asset.library_path, second.reload.result_asset.library_path].sort
   end
 
   test "another workspace reuses an existing modified version of the same file without processing" do

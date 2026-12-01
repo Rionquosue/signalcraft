@@ -33,8 +33,11 @@ module Publishing
       @attempt = attempt
       @social_account = attempt.post_target.social_account
       @checkpoints = Checkpoints.new(attempt)
-      @settings = WorkspacePlugin.find_by(workspace_id: @social_account.workspace_id,
-                                          plugin_id: @social_account.plugin_id)&.resolved_settings || {}
+      workspace_settings = WorkspacePlugin.find_by(workspace_id: @social_account.workspace_id,
+                                                   plugin_id: @social_account.plugin_id)&.resolved_settings || {}
+      # This post's own options win over the workspace's (11-2).
+      @settings = TargetOptions.merge(workspace_settings, @social_account.plugin,
+                                      (attempt.snapshot || {})["provider_options"])
     end
 
     # Decrypted only here, inside the addon call that needs them.

@@ -49,8 +49,9 @@ options that can differ per post.
 - **Storage:** values are stored in `post_targets.provider_options`
   (existing column), validated against the declaration; unknown keys are
   refused. Changing them creates a new revision of that target only.
-- **Addons** read `target.provider_options[key]` first and fall back to their
-  workspace setting.
+- **Addons** see the post's options through `context.settings`: the host
+  merges the target's declared options over the workspace settings when the
+  post is sent (`Publishing::TargetOptions`), so addons need no change.
 - First declarations: Mastodon `visibility` and `content_warning`; YouTube
   `title` and `privacy_status`, matching their existing workspace settings.
 

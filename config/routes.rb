@@ -4,7 +4,9 @@ Rails.application.routes.draw do
   resource :session, only: %i[new create destroy]
 
   # Composer and per-platform editing (design specifications/05).
-  resources :posts, only: %i[new create edit update]
+  resources :posts, only: %i[new create edit update] do
+    patch :autosave, on: :member
+  end
   resources :post_targets, only: %i[update] do
     member do
       delete :body, action: :reset_body

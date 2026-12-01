@@ -34,8 +34,10 @@ module SignalCraft
 
       TOP_LEVEL_KEYS = %w[
         id kind name version plugin_api entrypoint config_schema_version
-        checkpoint_schema_version auth capabilities settings hosts
+        checkpoint_schema_version auth capabilities settings target_options hosts
       ].freeze
+      # Per-post options (design specifications/11-2): a subset of setting types.
+      TARGET_OPTION_TYPES = %w[boolean enum string].freeze
       REQUIRED_KEYS = %w[id kind name version plugin_api entrypoint].freeze
 
       # capability => [type, extra]
@@ -59,7 +61,7 @@ module SignalCraft
       }.freeze
 
       attr_reader :id, :kind, :name, :version, :plugin_api, :entrypoint, :config_schema_version,
-                  :checkpoint_schema_version, :auth, :capabilities, :settings, :hosts, :raw
+                  :checkpoint_schema_version, :auth, :capabilities, :settings, :target_options, :hosts, :raw
 
       # Parses and validates. Raises Invalid with every problem found.
       def self.build(data, host_api_version: SignalCraft::PLUGIN_API_VERSION)
@@ -84,7 +86,8 @@ module SignalCraft
           "plugin_api" => plugin_api.to_s, "entrypoint" => entrypoint,
           "config_schema_version" => config_schema_version,
           "checkpoint_schema_version" => checkpoint_schema_version,
-          "auth" => auth, "capabilities" => capabilities, "settings" => settings, "hosts" => hosts
+          "auth" => auth, "capabilities" => capabilities, "settings" => settings,
+          "target_options" => target_options, "hosts" => hosts
         }
       end
 
@@ -114,6 +117,7 @@ module SignalCraft
         @auth = auth_field(data["auth"])
         @capabilities = capabilities_field(data["capabilities"])
         @settings = settings_field(data["settings"])
+        @target_options = settings_field(data["target_options"], name: "target_options", types: TARGET_OPTION_TYPES)
         @hosts = hosts_field(data["hosts"])
         freeze
       end
@@ -250,19 +254,19 @@ module SignalCraft
         end
       end
 
-      def settings_field(value)
+      def settings_field(value, name: "settings", types: SETTING_TYPES)
         return [].freeze if value.nil?
-        return invalid("'settings' must be a list", [].freeze) unless value.is_a?(Array)
+        return invalid("'#{name}' must be a list", [].freeze) unless value.is_a?(Array)
 
         keys = []
         value.each_with_index.map do |item, index|
-          label = "settings[#{index}]"
+          label = "#{name}[#{index}]"
           unless item.is_a?(Hash)
             @errors << "#{label} must be a mapping"
             next
           end
           item = item.transform_keys(&:to_s)
-          (item.keys - %w[key type values values_from default label help]).each do |unknown|
+          (item.keys - %w[key type values values_from default label help max_length]).each do |unknown|
             @errors << "#{label}: unknown field '#{unknown}'"
           end
           key = item["key"]
@@ -270,7 +274,10 @@ module SignalCraft
           @errors << "#{label}: duplicate key '#{key}'" if keys.include?(key)
           keys << key
           type = item["type"]
-          @errors << "#{label}: 'type' must be one of #{SETTING_TYPES.join(', ')}" unless SETTING_TYPES.include?(type)
+          @errors << "#{label}: 'type' must be one of #{types.join(', ')}" unless types.include?(type)
+          if item.key?("max_length") && !(type == "string" && item["max_length"].is_a?(Integer) && item["max_length"].positive?)
+            @errors << "#{label}: 'max_length' must be a positive integer on a string"
+          end
           validate_setting_values(label, item)
           @errors << "#{label}: secret settings cannot have a default" if type == "secret" && item.key?("default")
           item.freeze
@@ -331,6 +338,7 @@ end
 #   SETTING_TYPES
 #   DYNAMIC_VALUE_SOURCES
 #   TOP_LEVEL_KEYS
+#   TARGET_OPTION_TYPES       Per-post options (design specifications/11-2): a subset of setting types.
 #   REQUIRED_KEYS
 #   SOCIAL_CAPABILITIES       capability => [type, extra]
 #   COMMERCE_CAPABILITIES
@@ -351,7 +359,7 @@ end
 #   auth_field(value)
 #   capabilities_field(value)
 #   capability_value(key, type, item)
-#   settings_field(value)
+#   settings_field(value, name:, types:)
 #   validate_setting_values(label, item)
 #   hosts_field(value)
 #   invalid(message, fallback)

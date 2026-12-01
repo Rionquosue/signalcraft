@@ -204,6 +204,7 @@ is added, renamed or removed.
 | `Publishing::RelayPull::Refused` | `app/services/publishing/relay_pull.rb` | A request the protocol refuses; `status` and `code` are what the relay is told. |
 | `Publishing::Results` | `app/services/publishing/results.rb` | Writes publishing outcomes (design specifications/04, Result mapping to target state; 08, Record a provider result). |
 | `Publishing::Snapshot` | `app/services/publishing/snapshot.rb` | The immutable TargetSnapshot recorded on each publish attempt before any network activity (design specifications/04, Social addon DTO definitions). |
+| `Publishing::TargetOptions` | `app/services/publishing/target_options.rb` | Per-post platform options an addon declares in its manifest's `target_options` (design specifications/11-2): validated before they are stored on a target, and merged over the workspace's addon settings when the post is sent, so addons read them through `context.settings`. |
 
 ## `app/services/scheduling/`
 

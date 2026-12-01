@@ -34,6 +34,15 @@ settings:
     type: string
     label: Title
     help: Video title; defaults to the first line of the post text
+target_options:
+  - key: privacy_status
+    type: enum
+    values: [public, unlisted, private]
+    label: Visibility
+  - key: title
+    type: string
+    max_length: 100
+    label: Title
 hosts:
   - accounts.google.com
   - oauth2.googleapis.com

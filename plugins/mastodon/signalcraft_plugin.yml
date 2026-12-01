@@ -31,3 +31,12 @@ settings:
     type: string
     label: Content warning
     help: Shown before the post text on every post, if set.
+target_options:
+  - key: visibility
+    type: enum
+    values: [public, unlisted, private]
+    label: Visibility
+  - key: content_warning
+    type: string
+    max_length: 500
+    label: Content warning

@@ -70,7 +70,7 @@ Each item has a spec sheet; the index (`design specifications/11_Remaining_Featu
 | Sheet | Feature |
 |---|---|
 | 11-1 | "Track clicks" toggle, store-link picker, per-account profile links |
-| 11-2 | Composer autosave, "Use this time for all", per-post platform options, "Edit for {platform}" from cards |
+| 11-2 | Done, except autosave before a new post's first save |
 | 11-3 | Drag to reorder, drag to another account, calendar drag-to-reschedule, "Add to this slot", Expand, list view, account filter |
 | 11-4 | Media page as a library browser: versions under their original, platform chips, folders, missing files, usage |
 | 11-5 | Media garbage collection, storage use on the dashboard, processing deadline, linking duplicate uploads |

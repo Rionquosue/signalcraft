@@ -1,3 +1,9 @@
+<div class="use-for-all" data-controller="schedule-all">
+  <%= label_tag "use_for_all_at", "One time for every account", class: "sub" %>
+  <%= datetime_local_field_tag "use_for_all_at", nil, data: { schedule_all_target: "time" }, form: "" %>
+  <button type="button" class="button" data-action="schedule-all#apply">Use this time for all</button>
+  <p class="sub" data-schedule-all-target="message" role="status" aria-live="polite"></p>
+</div>
 <div class="tablewrap">
   <table class="schedule">
     <thead>
@@ -9,7 +15,7 @@
         <% target = row.target %>
         <% field = "schedule[#{target.id}]" %>
         <% input_id = "schedule_#{target.id}" %>
-        <tr class="<%= 'invalid' unless row.ready? %>">
+        <tr class="<%= 'invalid' unless row.ready? %>" data-schedule-row="<%= target.social_account.display_name %> (<%= platform_name(target.social_account) %>)">
           <th scope="row">
             <%= platform_name(target.social_account) %> / <%= target.social_account.display_name %>
           </th>
