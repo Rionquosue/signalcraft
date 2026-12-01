@@ -22,8 +22,12 @@ class RelayPullController < ActionController::API
   end
 
   # GET deliveries?limit=20: leases due deliveries.
+  # GET deliveries?limit=20&wait=25: waits up to 25 seconds when nothing is due (11-8).
   def deliveries
-    render json: { deliveries: @pull.lease(params.fetch(:limit, 20)) }
+    render json: { deliveries: @pull.wait_and_lease(params.fetch(:limit, 20), wait: params.fetch(:wait, 25)) }
+  rescue Publishing::RelayPull::Busy
+    response.headers["Retry-After"] = "5"
+    render json: { deliveries: [] }
   end
 
   # POST deliveries/{key}/result: idempotent; a different result for a finished delivery is a conflict.

@@ -155,7 +155,7 @@ Base: `{PUBLIC_BASE_URL or private Rails URL}/integrations/{plugin_id}/relay/v1`
 | Method / path | Purpose |
 |---|---|
 | `PUT /destinations/{destination_id}` | The relay reports the destination's display name, `can_post`, `problem`, limits and options (the same body as push mode's GET response). Required before the first delivery and at least daily. |
-| `GET /deliveries?limit=20` | Returns up to `limit` due deliveries for this link's destinations, each in the POST body format above plus `lease_expires_at`. Fetching leases them for 120 seconds; leased deliveries are not returned to another poll until the lease expires. Long-poll: waits up to 25 seconds when nothing is due. |
+| `GET /deliveries?limit=20` | Returns up to `limit` due deliveries for this link's destinations, each in the POST body format above plus `lease_expires_at`. Fetching leases them for 120 seconds; leased deliveries are not returned to another poll until the lease expires. Long-poll: waits up to 25 seconds when nothing is due; the optional `wait` parameter (0 to 25 seconds) shortens it (11-8). |
 | `POST /deliveries/{idempotency_key}/result` | Reports the outcome in the GET delivery format above. Idempotent: repeating an identical result returns 200; a different result for a finished delivery returns 409. |
 | `POST /deliveries/{idempotency_key}/extend` | Extends the lease by 120 seconds while a large upload is in progress. |
 

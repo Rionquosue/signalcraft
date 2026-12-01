@@ -60,6 +60,69 @@ module Publishing
       account
     end
 
+    MAX_WAIT = 25
+    # Too many relays are already waiting in this process (11-8).
+    class Busy < StandardError; end
+
+    @waiting = 0
+    @current = {}
+    @lock = Mutex.new
+
+    class << self
+      attr_reader :lock
+
+      # Takes a waiting place for `link_id`; the newest waiter for a link
+      # replaces the previous one, which then stops waiting.
+      def enter(link_id, ticket)
+        lock.synchronize do
+          raise Busy if @waiting >= SignalCraft.settings.relay_long_poll_max
+
+          @waiting += 1
+          @current[link_id] = ticket
+        end
+      end
+
+      def leave(link_id, ticket)
+        lock.synchronize do
+          @waiting -= 1
+          @current.delete(link_id) if @current[link_id] == ticket
+        end
+      end
+
+      def current?(link_id, ticket) = lock.synchronize { @current[link_id] == ticket }
+    end
+
+    # Like #lease, but when nothing is due waits up to `wait` seconds (at most
+    # 25) for a delivery to become due (10, Pull mode; 11-8). Wakes on the
+    # relay_due notification and also looks again every second. A newer wait
+    # for the same link ends this one with an empty list. Raises Busy when
+    # too many relays are waiting in this process.
+    def wait_and_lease(limit, wait:)
+      leased = lease(limit)
+      wait = wait.to_i.clamp(0, MAX_WAIT)
+      return leased if leased.any? || wait.zero?
+
+      ticket = SecureRandom.hex(8)
+      link_id = token.link_id.to_s
+      self.class.enter(link_id, ticket)
+      begin
+        listen(link_id, ticket) do
+          deadline = Process.clock_gettime(Process::CLOCK_MONOTONIC) + wait
+          loop do
+            remaining = deadline - Process.clock_gettime(Process::CLOCK_MONOTONIC)
+            break if remaining <= 0 || !self.class.current?(link_id, ticket)
+
+            yield_to_notification([remaining, 1.0].min)
+            leased = lease(limit)
+            break if leased.any?
+          end
+        end
+      ensure
+        self.class.leave(link_id, ticket)
+      end
+      leased
+    end
+
     # Leases up to `limit` due deliveries for LEASE and returns their bodies.
     # Leases that ran out first become unknown and are never handed out again.
     def lease(limit)
@@ -108,6 +171,19 @@ module Publishing
 
     private
 
+    def listen(_link_id, _ticket)
+      @raw = RelayDelivery.connection.raw_connection
+      @raw.exec("LISTEN relay_due")
+      yield
+    ensure
+      @raw&.exec("UNLISTEN relay_due")
+    end
+
+    # Waits for a notification (any link: the lease that follows checks this one).
+    def yield_to_notification(seconds)
+      @raw.wait_for_notify(seconds)
+    end
+
     def registration
       PluginAppRegistration.create_or_find_by!(plugin_id: plugin.plugin_id, instance_host: "relay-pull") do |record|
         record.assign_attributes(credentials_source: "operator_config",
@@ -147,11 +223,21 @@ end
 #   initialize(plugin, token)
 #   register_destination(destination_id, details)  The relay reports a destination, which becomes (or updates) a
 #                             social account of the link's workspace.
+#   MAX_WAIT
+#   lock (readers)
+#   self.enter(link_id, ticket)  Takes a waiting place for `link_id`; the newest waiter for a link replaces the
+#                             previous one, which then stops waiting.
+#   self.leave(link_id, ticket)
+#   self.current?(link_id, ticket)
+#   wait_and_lease(limit, wait:)  Like #lease, but when nothing is due waits up to `wait` seconds (at most 25)
+#                             for a delivery to become due (10, Pull mode; 11-8).
 #   lease(limit)              Leases up to `limit` due deliveries for LEASE and returns their bodies.
 #   delivery(idempotency_key)  This link's delivery with the idempotency key; raises Refused (404) if none.
 #   report_result(delivery, result)  Records the relay's result.
 #   extend_lease(delivery)    More time for a large upload; only while the lease is still held.
 #   (private)
+#   listen(_link_id, _ticket)
+#   yield_to_notification(seconds)  Waits for a notification (any link: the lease that follows checks this one).
 #   registration
 #   expire_leases!
 #   body_for(delivery)

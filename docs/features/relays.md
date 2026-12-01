@@ -27,6 +27,13 @@ SignalCraft talks to them over the relay protocol of sheet 10.
   results. Results are idempotent; a different result for a finished
   delivery is refused. Leases that run out become "unknown" and are never
   handed out again, so nothing is sent twice.
+- **Long-polling:** `GET deliveries?wait=25` waits up to 25 seconds when
+  nothing is due and returns as soon as something is, woken by a database
+  notification and rechecking every second. A newer wait for the same link
+  ends the older one; beyond `relay_long_poll_max` waiters per process the
+  answer is an empty list with `Retry-After: 5`. Route
+  `/integrations/*/relay/v1/deliveries` to the media role, whose threads
+  suit slow requests.
 - Link tokens are stored only as digests.
 
 ## Code
@@ -41,7 +48,7 @@ SignalCraft talks to them over the relay protocol of sheet 10.
 
 ## Settings
 
-`relay_media_base_url` (defaults to `public_base_url`; may be a private
+`relay_long_poll_max` (default 8), `relay_media_base_url` (defaults to `public_base_url`; may be a private
 address such as `http://web:3000` on a shared Docker network).
 
 ## Tests
@@ -51,5 +58,4 @@ address such as `http://web:3000` on a shared Docker network).
 
 ## Not built yet
 
-Long-polling: a pull request that finds nothing due returns at once instead
-of waiting up to 25 seconds (sheet 11-8).
+Nothing from sheet 11-8.

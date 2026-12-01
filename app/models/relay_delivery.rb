@@ -9,6 +9,14 @@ class RelayDelivery < ApplicationRecord
 
   string_enum :mode, %w[push pull], prefix: true
   string_enum :status, %w[due leased queued sending delivered failed unknown cancelled]
+
+  # Wakes a relay waiting on this link (11-8). Sent on commit, so the waiter
+  # can see the delivery when it looks.
+  after_commit :notify_waiters, if: -> { mode_pull? && due? && (previously_new_record? || saved_change_to_status?) }
+
+  def notify_waiters
+    self.class.connection.execute("NOTIFY relay_due, #{self.class.connection.quote(link_id.to_s)}")
+  end
 end
 
 #
@@ -21,3 +29,4 @@ end
 #                             :relay_media_grants
 #   mode (string_enum)
 #   status (string_enum)
+#   notify_waiters

@@ -17,6 +17,8 @@ class TelegramPullTest < ActionDispatch::IntegrationTest
   end
 
   def relay(method, path, body = nil)
+    # Tests don't long-poll unless they ask to (11-8).
+    path = "#{path}?wait=0" if path == "/deliveries"
     send(method, "/integrations/telegram_bot/relay/v1#{path}", params: body&.to_json, headers: @auth)
     response.parsed_body
   end
@@ -98,6 +100,29 @@ class TelegramPullTest < ActionDispatch::IntegrationTest
     relay :post, "/deliveries/#{'k' * 32}/result", { status: "delivered" }
     assert_response :not_found
   end
+
+  test "an empty poll waits up to the requested time, and too many waiters are told to retry (11-8)" do
+    register!
+    started = Process.clock_gettime(Process::CLOCK_MONOTONIC)
+    assert_empty relay(:get, "/deliveries?wait=1")["deliveries"]
+    assert_operator Process.clock_gettime(Process::CLOCK_MONOTONIC) - started, :>=, 0.9
+
+    with_settings(relay_long_poll_max: 0) do
+      assert_empty relay(:get, "/deliveries?wait=5")["deliveries"]
+      assert_equal "5", response.headers["Retry-After"]
+    end
+  end
+
+  test "a newer wait for the same link ends the earlier one (11-8)" do
+    Publishing::RelayPull.enter("link-1", "first")
+    Publishing::RelayPull.enter("link-1", "second")
+    refute Publishing::RelayPull.current?("link-1", "first")
+    assert Publishing::RelayPull.current?("link-1", "second")
+  ensure
+    Publishing::RelayPull.leave("link-1", "first")
+    Publishing::RelayPull.leave("link-1", "second")
+  end
+
 end
 
 #
@@ -114,3 +139,5 @@ end
 #   test "a reported destination becomes an account; due deliveries are leased once and results recorded"
 #   test "an expired lease becomes unknown and is never reissued"
 #   test "unknown fields are rejected and other links' deliveries are invisible"
+#   test "an empty poll waits up to the requested time, and too many waiters are told to retry (11-8)"
+#   test "a newer wait for the same link ends the earlier one (11-8)"

@@ -46,6 +46,7 @@ YAML or `<KEY>_FILE` in the environment.
 | `provider_pending_timeout_seconds` / `PROVIDER_PENDING_TIMEOUT_SECONDS` | integer | Default `3600`. | `app/services/publishing/claimer.rb` |
 | `public_base_url` / `PUBLIC_BASE_URL` | url | Required. | `app/controllers/relay_pull_controller.rb`, `app/controllers/integrations_controller.rb`, `app/services/accounts/connection.rb`, `app/models/tracked_link.rb`, `app/models/webhook_endpoint.rb`, `app/models/relay_media_grant.rb`, `config/application.rb`, `config/environments/production.rb` |
 | `public_media_base_url` / `PUBLIC_MEDIA_BASE_URL` | url | — | `app/models/signed_media_url.rb` |
+| `relay_long_poll_max` / `RELAY_LONG_POLL_MAX` | integer | Relay pull requests that may wait for a delivery at once, per process (11-8). Default `8`. | `app/services/publishing/relay_pull.rb` |
 | `publish_concurrency` / `PUBLISH_CONCURRENCY` | integer | Default `2`. | `config/queue.yml` |
 | `rails_max_threads` / `RAILS_MAX_THREADS` | integer | Default `3`. | `config/puma.rb`, `config/database.yml` |
 | `relay_media_base_url` / `RELAY_MEDIA_BASE_URL` | url | Where relays fetch delivery media (10); defaults to PUBLIC_BASE_URL. May be a private address such as http://web:3000 on a shared Docker network. | `app/models/relay_media_grant.rb` |

@@ -5,7 +5,8 @@
 #   docker compose -f deploy/compose.yaml up -d --build
 #
 # Put a TLS reverse proxy in front of 127.0.0.1:3000 (web) and route
-# /uploads/*, /media/* and /fetch/* to 127.0.0.1:3001 (media role).
+# /uploads/*, /media/*, /fetch/* and /integrations/*/relay/v1/deliveries
+# (relay long-polling) to 127.0.0.1:3001 (media role).
 #
 # Networks: "database" and "media_processing" are internal (no internet);
 # only "outbound" reaches providers. PostgreSQL and FFmpeg publish no ports.

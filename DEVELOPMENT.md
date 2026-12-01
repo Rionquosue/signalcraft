@@ -76,7 +76,7 @@ Each item has a spec sheet; the index (`design specifications/11_Remaining_Featu
 | 11-5 | Done |
 | 11-6 | Done |
 | 11-7 | Done (accent-insensitive only where the `unaccent` extension is installed) |
-| 11-8 | Relay pull-mode long-polling |
+| 11-8 | Done |
 | 11-9 | Bluesky video and atproto OAuth |
 | 11-10 | TikTok photo posts |
 | 11-11 | Deployment smoke test in CI, rollback rehearsal, Jinxxy confirmation |
@@ -122,7 +122,7 @@ bin/setup-deploy --public-url https://social.example.org   # once; never overwri
 docker compose -f deploy/compose.yaml up -d --build
 ```
 
-Put a TLS reverse proxy in front of `127.0.0.1:3000`, routing `/uploads/*`, `/media/*` and `/fetch/*` to `127.0.0.1:3001`; the app only answers its public host name.
+Put a TLS reverse proxy in front of `127.0.0.1:3000`, routing `/uploads/*`, `/media/*`, `/fetch/*` and `/integrations/*/relay/v1/deliveries` to `127.0.0.1:3001`; the app only answers its public host name.
 
 The media library is mounted at `/var/www/signalcraft/medialibrary` in the web, media and worker roles, from `deploy/medialibrary` by default (`SIGNALCRAFT_MEDIA_LIBRARY` to use another folder). `bin/setup-deploy` creates it; the containers write as UID 10001, so run the `chown` it prints if it isn't run as root.
 
