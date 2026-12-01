@@ -2,14 +2,14 @@
 
 A self-hosted social publishing workspace. You write a post once and schedule it to several platforms, each at its own time and with its own wording if you want. You then see which platforms actually lead to sales of your itch.io and Jinxxy products.
 
-> **Status:** early development. The design specifications are complete; the core Rails application is being built on the `dev` branch. No addons are implemented yet.
+> **Status:** in development on the `dev` branch. The core application and all ten addons are built and tested against fake versions of each platform; the deployment is tested end to end. Remaining features have spec sheets (11 series) and are listed in [DEVELOPMENT.md](DEVELOPMENT.md).
 
 ## What it does
 
 - **One draft, many destinations.** A shared post can go to Bluesky at 09:00, Mastodon at 12:30 and Instagram tomorrow at 08:00. Each platform's copy can have different text, media and options without affecting the others.
-- **Queues per account.** Recurring time slots per account, drag-to-reorder with keyboard alternatives, pause and resume, and correct handling of daylight-saving changes.
+- **Queues per account.** Recurring time slots per account, reordering with a preview of the new dates, pause and resume, and correct handling of daylight-saving changes.
 - **Safe publishing.** No post is ever sent twice blindly. If a platform's response is lost, the app checks what happened before doing anything else.
-- **Media pipeline.** Uploads are stored in PostgreSQL and converted for each platform by an isolated FFmpeg service. Images you have protected against AI training (for example with Nightshade) are published unchanged.
+- **Media library.** Every original and every version made for a platform is a plain file in one folder (`/var/www/signalcraft/medialibrary`), with readable names such as `tortilla_modified_webp_1920x1080.webp`. Files you copy into the folder are picked up automatically. Media is checked and converted by an isolated FFmpeg service. Images you have protected against AI training (for example with Nightshade) are published unchanged.
 - **Insights.** Tracked links show clicks from each platform, post and account. Store sales are matched to those clicks to estimate revenue and profit per source. Platform-reported metrics (views, likes, replies, watch time) appear wherever the platform provides them.
 
 ## Integrations
@@ -26,7 +26,8 @@ A self-hosted social publishing workspace. You write a post once and schedule it
 |---|---|---|
 | Rails application | Ruby on Rails 8, Hotwire, Solid Queue | Web UI, media endpoints and background worker roles from one image |
 | FFmpeg service | Go API on Alpine, sandboxed FFmpeg | Validates and converts media on a private network |
-| Database | Your existing PostgreSQL (13 or later) | All application data and media; no Redis, no object storage |
+| Database | PostgreSQL (13 or later; bundled in the compose file, or your existing server) | All application data; no Redis, no object storage |
+| Media library | A plain folder on persistent storage | Original and converted media files |
 | Addons | Ruby gems | One per platform or store, behind a common addon API |
 | Relay bots | YAGPDB fork (Go), your Telegram bot | Post to Discord and Telegram through a shared HTTP protocol |
 
@@ -49,6 +50,7 @@ All sheets are in [`design specifications/`](design%20specifications/).
 | [08 Schema SQL](design%20specifications/08_schema.sql) / [tests](design%20specifications/08_schema_tests.sql) | Reference DDL and constraint tests |
 | [09 Insights and attribution](design%20specifications/09_Insights_and_Attribution_Specification.md) | Tracked links, click filtering, sales attribution, profit, post metrics |
 | [10 Relay bot protocol](design%20specifications/10_Relay_Bot_Protocol_Specification.md) | HTTP contract between Rails and the Discord and Telegram bots |
+| [11 Remaining features](design%20specifications/11_Remaining_Features.md) | Index of the sheets for features not built yet (11-1 to 11-11) |
 
 ### Addons
 
@@ -81,7 +83,7 @@ code layout rules, the bug-check list, and the indexes of files
 
 ## Application code
 
-The `dev` branch holds the core Rails application as it is being built; see [DEVELOPMENT.md](DEVELOPMENT.md) for what exists, the directory layout (`/var/www/signalcraft`, with `plugins/` and `config/`), configuration and tests.
+The `dev` branch holds the application. [DEVELOPMENT.md](DEVELOPMENT.md) covers what exists, what's left, deployment, configuration and tests. [`docs/features/`](docs/features/README.md) has one document per built feature: what it does, how to use it and where its code is.
 
 ## Checking the schema
 
@@ -96,15 +98,15 @@ dropdb signalcraft_schema_check
 
 The test file runs inside a transaction that is rolled back. It prints one `PASS` line per check and ends with `ALL TESTS PASSED`.
 
-## Before implementation
+## Before going live
 
 The sheets record each platform's public documentation as of October 2026. Provider rules, prices and limits change, so every addon sheet ends with a "Verify at implementation" list. The largest open items:
 
-- **Jinxxy:** API endpoint details, order fields and webhooks. Its API reference could not be loaded while the sheets were written.
+- **Jinxxy:** API endpoint details, order fields and webhooks are implemented from the sheet's sources and still need confirming against Jinxxy's API reference (sheet 11-11).
 - **X:** current API pricing.
 - **Sandbox:** the FFmpeg sandbox (Landlock and seccomp) must be proven on the target host's kernel.
 - **Public address:** tracked links, Instagram publishing and Bluesky OAuth all require the server to be reachable from the internet.
 
 ---
 
-*Disclaimer: This README and the design specifications in this repository were written by Claude, an AI model made by Anthropic, at the direction of the repository owner. They are proposals that have not been implemented or independently reviewed. Facts about third-party services were checked against public sources in October 2026 and may be out of date. Verify them before relying on them, and treat nothing here as legal, financial or security advice.*
+*Disclaimer: This README and the design specifications in this repository were written by Claude, an AI model made by Anthropic, at the direction of the repository owner. The code on the `dev` branch implements them and is tested against fake versions of each platform, but neither has been independently reviewed. Facts about third-party services were checked against public sources in October 2026 and may be out of date. Verify them before relying on them, and treat nothing here as legal, financial or security advice.*

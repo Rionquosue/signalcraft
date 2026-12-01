@@ -15,7 +15,7 @@ are in `for_agents/script_structure.md`.
 8. **Settings** are declared in `lib/signal_craft/settings.rb`; `config/signalcraft.example.yml` shows them. Secrets go in files under `config/secrets/` (development) or Docker secrets (deployment), never in the repository.
 9. **Executables** go in `bin/`, without an extension, and start with a comment saying what they do.
 10. **Tests** mirror the file they test under `test/`; shared fakes and helpers go in `test/support/`.
-11. **Docs** for agents go in `docs/for_agents/`; indexes (`filestructure.md`, `variables.md`, `classes.md`) in `docs/`. Owner-facing docs stay at the root.
+11. **Docs** for agents go in `docs/for_agents/`; feature documents in `docs/features/`; indexes (`filestructure.md`, `variables.md`, `classes.md`) in `docs/`. Owner-facing docs stay at the root. Spec sheets for unbuilt features are the 11 series in `design specifications/`.
 12. When a folder or important file is added, moved or removed, update the tree below in the same commit.
 
 ## Tree
@@ -26,9 +26,10 @@ signalcraft/
 ├── DEVELOPMENT.md             Status table, local setup, deployment, database notes
 ├── ACCEPTANCE.md              Manual acceptance checklist
 ├── Dockerfile                 Production image (web, jobs and media roles)
-├── design specifications/     Authoritative design sheets 01–09 and 08_schema.sql
+├── design specifications/     Authoritative design sheets 01–10, the 11 series for unbuilt features, 08_schema.sql
 ├── docs/
 │   ├── for_agents/            Rules for AI agents: for_agents, script_structure, bugcheck
+│   ├── features/              One document per built feature
 │   ├── filestructure.md       This file
 │   ├── variables.md           Settings, environment variables, secret files, recurring jobs
 │   └── classes.md             Index of classes and modules

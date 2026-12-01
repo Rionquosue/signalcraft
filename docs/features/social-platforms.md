@@ -1,0 +1,71 @@
+# Social platforms
+
+Six social addons publish posts and read metrics. Each is tested end to end
+against a fake version of the platform's API (`test/support/fake_*.rb`,
+`test/addons/*_test.rb`). Provider rules change; each addon's sheet ends
+with a "Verify at implementation" list.
+
+## Bluesky (`plugins/bluesky`, sheet 02-5)
+
+- **Sign-in:** handle and app password. Publishing uses short-lived session
+  tokens; the app password is used only to start a new session when the
+  refresh token is no longer accepted.
+- **Posts:** text with link facets (byte offsets for multi-byte text) and
+  grapheme-based limits; up to 4 images with alt text, resized to fit about
+  1 MB and 2000 px when needed.
+- **Safety:** after a lost response, it finds the post by its exact creation
+  time and text before deciding anything. Rate limits honour the reset time.
+- **Metrics:** likes, replies, reposts and quotes (Bluesky reports no views).
+- **Not built yet:** video and atproto OAuth (sheet 11-9).
+
+## Mastodon (`plugins/mastodon`, sheet 02-6)
+
+- **Sign-in:** one OAuth app per server, registered on first connection;
+  PKCE. Revoked on disconnect.
+- **Posts:** per-server character limits, visibility and content-warning
+  settings, idempotent statuses, media including servers that answer 202
+  while processing.
+- **Safety and metrics:** reconciliation after a lost response; favourites,
+  boosts and replies.
+
+## X (`plugins/x`, sheet 02-4)
+
+- **Sign-in:** the operator's registered app (`provider_app_credentials`),
+  PKCE with rotating refresh tokens.
+- **Posts:** weighted 280-character limit, images and chunked video with
+  processing polls, alt text.
+- **Cost:** paid API. Each post and metric read is priced and counted
+  against `provider_budgets`; the composer shows the price.
+- **Metrics:** read at 24 hours and 7 days only, to limit cost.
+
+## Instagram (`plugins/instagram`, sheet 02-1)
+
+- **Sign-in:** Instagram Login with 60-day tokens.
+- **Posts:** Instagram fetches media by URL, so it needs
+  `public_media_base_url`. JPEG and MP4 copies are made as needed;
+  containers (single, reel, story, carousel) are created at publish time,
+  polled, then published. The daily publishing limit is respected.
+- **Links:** captions aren't clickable (profile links are sheet 11-1).
+
+## TikTok (`plugins/tiktok`, sheet 02-2)
+
+- **Sign-in:** the operator's app, PKCE; creator info is checked before
+  posting. Posts are private-only until the app passes TikTok's audit.
+- **Videos:** uploaded in Content-Range chunks with progress saved in
+  checkpoints, so a retry continues; a fresh upload starts if TikTok's upload
+  URL expired. Publish status is polled.
+- **Not built yet:** photo posts (sheet 11-10).
+
+## YouTube (`plugins/youtube`, sheet 02-3)
+
+- **Sign-in:** the operator's Google project, PKCE with offline access.
+- **Videos:** title from the setting or the post's first line; resumable
+  uploads continue from YouTube's confirmed offset.
+- **Quota:** the shared daily quota is treated as a provider-app rate limit
+  until midnight Pacific time.
+- **Safety:** reconciliation from the channel's uploads playlist.
+
+## Shared behavior
+
+Everything in [publishing.md](publishing.md) applies: exactly-once sending,
+media preparation, checkpoints, rate limits and reconciliation.

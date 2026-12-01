@@ -1,6 +1,16 @@
 # Developing SignalCraft
 
-This is the core Rails application described in `design specifications/02_Rails_Container_Design.md`. Addons (sheets 02-1 to 02-10) are not implemented yet.
+This is the Rails application described in `design specifications/02_Rails_Container_Design.md`, with all ten addons (sheets 02-1 to 02-10).
+
+## Documentation
+
+| Where | What |
+|---|---|
+| [`docs/features/`](docs/features/README.md) | One document per built feature: what it does, how to use it, how it works, code, settings, tests, what's missing |
+| [`design specifications/11_Remaining_Features.md`](design%20specifications/11_Remaining_Features.md) | Spec sheets 11-1 to 11-11 for everything not built yet, with a suggested order |
+| [`docs/for_agents/`](docs/for_agents/for_agents.md) | Rules for AI agents and coding tools |
+| [`docs/filestructure.md`](docs/filestructure.md), [`docs/variables.md`](docs/variables.md), [`docs/classes.md`](docs/classes.md) | Indexes of folders, settings and other variables, and classes |
+| [`ACCEPTANCE.md`](ACCEPTANCE.md) | Acceptance criteria of sheets 02 and 05 and how each is verified |
 
 ## What exists so far
 
@@ -21,8 +31,9 @@ This is the core Rails application described in `design specifications/02_Rails_
 | Queue page: account columns, queue cards with sheet 05 status language | Done, tested |
 | Health endpoints `/health/live` and `/health/ready` | Done |
 | Docker image, entrypoint and the single-unit deployment (`deploy/compose.yaml`: PostgreSQL, migrate, web, media, worker and the FFmpeg service on internal networks; `bin/setup-deploy` generates config and secrets with matching FFmpeg keys) | Built and tested end to end with `bin/deploy-smoke` |
-| FFmpeg client: streamed multipart uploads from PostgreSQL chunks, polling, resumable verified downloads, retries, restart recovery, remote cleanup (`SignalCraft::FfmpegClient`, `app/services/media`, `MediaProcessingJob` every 2 seconds) | Done, tested against a fake service and the real FFmpeg service |
+| FFmpeg client: streamed multipart uploads from library files, polling, resumable verified downloads, retries, restart recovery, remote cleanup (`SignalCraft::FfmpegClient`, `app/services/media`, `MediaProcessingJob` every 2 seconds) | Done, tested against a fake service and the real FFmpeg service |
 | Chunked, resumable uploads (`/uploads`, `Media::Uploads`, upload Stimulus controller) with size, per-user and workspace quota limits, 24-hour expiry and automatic validation; Media page; ranged previews of validated media with safety headers (`/media/:id`, `Media::Preview`) | Done, tested (including a browser upload) |
+| Media library (02, Media library; schema 1.4): every original and modified version is a plain file in `/var/www/signalcraft/medialibrary` with a readable name (`tortilla_modified_webp_1920x1080.webp`); per-workspace index; platforms each version was made for (`media_asset_targets`); versions reused across workspaces; scan every 10 minutes imports new files from all subfolders, links hand-placed versions to their source, marks missing files and follows moves (`Media::Library`, `Media::LibraryScan`) | Done, tested, including the deployment smoke test |
 | Shared media in the composer: pick ready uploads, order and alt text; shown in the per-account preview | Done, tested |
 | Accounts page; connecting through addons with host-owned OAuth state (single-use, session-bound, 10 minutes) and PKCE, or a declarative credential form for app passwords and API keys; reconnect must match the same provider account; disconnect deletes the stored sign-in (`Accounts::Connection`, `/integrations/{plugin_id}/…`) | Done, tested against a fake addon |
 | Credential refresh under the account lease with a version check, before expiry and after `AuthenticationExpired` (`Accounts::CredentialRefresh`); re-encryption after key rotation (`bin/rails signalcraft:reencrypt`) | Done, tested |
@@ -39,7 +50,7 @@ This is the core Rails application described in `design specifications/02_Rails_
 | YouTube addon (`plugins/youtube`, 02-3): PKCE with offline access through the operator's Google project, title from the setting or the first line, resumable uploads that resume from YouTube's confirmed offset, shared daily quota as a provider-app rate limit until midnight Pacific, reconciliation from the uploads playlist | Done, tested end to end against a fake API |
 | Relay protocol, push mode (`SignalCraft::RelayAddon`, sheet 10): connect with relay URL, destination and token; destination limits and options as capabilities; idempotent deliveries with single-delivery media URLs (`/integrations/{plugin_id}/relay/media/{token}`, `relay_media_base_url`); polling queued deliveries; relay error shape mapped to delivery states | Done, tested against a fake relay |
 | Discord (`plugins/discord_yagpdb`, 02-9) and Telegram (`plugins/telegram_bot`, 02-10) addons on the relay base, push mode | Done |
-| Relay pull mode (`RelayPullController`, `/integrations/{plugin_id}/relay/v1`): link tokens shown once and stored as digests, destinations reported by the relay become accounts, 120-second leases with extend, idempotent results, expired leases become unknown and are never reissued | Done, tested with Telegram; long-polling (waiting up to 25 s when nothing is due) not yet |
+| Relay pull mode (`Publishing::RelayPull`, `RelayPullController`, `/integrations/{plugin_id}/relay/v1`): link tokens shown once and stored as digests, destinations reported by the relay become accounts, 120-second leases with extend, idempotent results, expired leases become unknown and are never reissued | Done, tested with Telegram; long-polling (waiting up to 25 s when nothing is due) not yet |
 | Paid-API budgets (`Publishing::Budget`, `provider_usage`): estimate reserved under the month's lock before sending, committed after, released when nothing was sent; no budget or not enough left blocks as `budget_exhausted`; composer shows the price | Done, tested with X |
 | History (outcomes with attempt details and service links), Calendar (week and month, display timezone, agenda on narrow screens) and Drafts pages | Done, tested; calendar drag-to-reschedule not yet |
 | Tracked links (09): approved destinations in each target's text replaced with its own `/r/{code}` link when the snapshot is taken (not on profile-only platforms, not when `tracked_links` is off); redirect with UTM tags and `no-store`; clicks classified as human or bot (known agents, non-browser requests, publish bursts) with a daily-rotating visitor digest, referrer host only, daily totals; raw clicks and old secrets cleaned up; Settings → Tracked links for approved sites | Done, tested; composer "Track clicks" toggle and profile links not yet |
@@ -50,30 +61,48 @@ This is the core Rails application described in `design specifications/02_Rails_
 | Store webhooks (`/integrations/{plugin_id}/webhooks/{token}`, 04): URL and signing secret issued per store and shown once, digest-only tokens, rotation with a one-day overlap, the addon verifies signatures over the raw body, events deduplicated per store | Done, tested with Jinxxy |
 | Jinxxy addon (`plugins/jinxxy`, 02-8): API key, products, orders updated since a cursor (refunds update orders), customer and license data discarded, signed webhooks rejecting stale events, discount attribution codes linked to a social account | Done, tested against a fake API; endpoint paths and the signature scheme follow the sheet's sources and are to be confirmed against the API reference |
 | Revenue by source (09): ECB reference rates (nightly, converted through EUR, up to 7 days stale, otherwise excluded and flagged); attribution model v1 per order line (code 100%, click share by age with the workspace's half-life and window, or unattributed; shares sum to 1), recomputed nightly and when orders arrive; per platform and account posts, human clicks, orders, net revenue in the reporting currency, costs (paid API usage and manual monthly costs), profit and profit per post; "Not enough data" and "Where to focus" | Done, tested |
-| Per-platform media overrides in the UI, media garbage collection, composer "Track clicks" toggle and profile links, calendar drag-to-reschedule, relay long-polling | Not started |
+| Everything in sheets 11-1 to 11-11 (below) | Not started |
+
+## What's left
+
+Each item has a spec sheet; the index (`design specifications/11_Remaining_Features.md`) suggests an order.
+
+| Sheet | Feature |
+|---|---|
+| 11-1 | "Track clicks" toggle, store-link picker, per-account profile links |
+| 11-2 | Composer autosave, "Use this time for all", per-post platform options, "Edit for {platform}" from cards |
+| 11-3 | Drag to reorder, drag to another account, calendar drag-to-reschedule, "Add to this slot", Expand, list view, account filter |
+| 11-4 | Media page as a library browser: versions under their original, platform chips, folders, missing files, usage |
+| 11-5 | Media garbage collection, storage use on the dashboard, processing deadline, linking duplicate uploads |
+| 11-6 | Members, invitations, roles, workspace settings, display preferences |
+| 11-7 | Search |
+| 11-8 | Relay pull-mode long-polling |
+| 11-9 | Bluesky video and atproto OAuth |
+| 11-10 | TikTok photo posts |
+| 11-11 | Deployment smoke test in CI, rollback rehearsal, Jinxxy confirmation |
 
 ### Media processing
 
 `Media.validate!(asset)` queues a `metadata` request for an uploaded original; the result sets its verified content type, media kind and probe data, or rejects it. `Media.request!(asset, operation:, output_format:, variant_key:, parameters:)` queues a variant. `MediaProcessingJob` claims due `processing_requests` with SKIP LOCKED and a lease that also fences every later write, then:
 
-- streams the source chunks to `POST /v1/jobs` under the request's idempotency key;
+- streams the source file from the media library to `POST /v1/jobs` under the request's idempotency key;
 - polls every 2 seconds with jitter;
-- streams the result into a new `uploading` variant asset, resuming an interrupted download with a byte range after the whole chunks already stored;
-- verifies the size and SHA-256, commits the asset, and only then deletes the remote job.
+- streams the result into the library's hidden `.incoming` folder, resuming an interrupted download with a byte range after the bytes already received;
+- verifies the size and SHA-256, moves the file beside its source under its modified-version name, commits the asset, and only then deletes the remote job.
+
+When another workspace already has the same version of the same file, `Media.request!` indexes that file instead of processing again.
 
 Retryable failures (network, 429/503, `processing_timeout`, `resource_limit`, `processing_failed`, a job lost in a processor restart) resubmit under a new idempotency key with capped backoff, up to five attempts. Validation errors fail at once. Finished jobs whose remote copy was not confirmed deleted are retried by `Media::RemoteCleanup` on every pass.
 
 Point `ffmpeg_base_url` and `ffmpeg_api_key_file` (in `config/signalcraft.yml`) at a running FFmpeg service. Without a key, media requests wait and nothing else is affected.
 
-Known limits: there is no overall deadline for a job that stays `processing`; and an identical copy of a ready original is rejected as `duplicate_media` rather than linked to the existing asset.
+Known limits (sheet 11-5): there is no overall deadline for a job that stays `processing`; and an identical copy of a ready original is rejected as `duplicate_media` rather than linked to the existing asset.
 
 ### Known limits of the publishing path
 
 - Addons that only fetch media by URL (Instagram, TikTok) need `public_media_base_url`, served by the media role.
-- Addons that register an app per server (Mastodon) need a registration hook before their first connection; other addons use the operator-configured registration.
 - An addon only publishes when its workspace has enabled it in Settings → Plugins.
-- Tracked links are not substituted into snapshots yet (sheet 09).
-- The composer has no autosave; "Save draft" saves text and schedule choices.
+- The composer has no autosave; "Save draft" saves text and schedule choices (sheet 11-2).
 
 ## Deployment
 
@@ -93,9 +122,13 @@ bin/setup-deploy --public-url https://social.example.org   # once; never overwri
 docker compose -f deploy/compose.yaml up -d --build
 ```
 
-Put a TLS reverse proxy in front of `127.0.0.1:3000`, routing `/uploads/*`, `/media/*` and `/fetch/*` to `127.0.0.1:3001`; the app only answers its public host name. Back up `deploy/config/` with the database: it holds the encryption keys.
+Put a TLS reverse proxy in front of `127.0.0.1:3000`, routing `/uploads/*`, `/media/*` and `/fetch/*` to `127.0.0.1:3001`; the app only answers its public host name.
 
-`bin/deploy-smoke` brings up a throwaway copy with prebuilt images (`signalcraft:latest`, `ffmpeg-service:latest`) and checks that every role is ready, that the web role cannot reach FFmpeg, that PostgreSQL and FFmpeg publish no ports, that the application role cannot change the schema, and that an image uploaded through the media role is validated by the FFmpeg service.
+The media library is mounted at `/var/www/signalcraft/medialibrary` in the web, media and worker roles, from `deploy/medialibrary` by default (`SIGNALCRAFT_MEDIA_LIBRARY` to use another folder). `bin/setup-deploy` creates it; the containers write as UID 10001, so run the `chown` it prints if it isn't run as root.
+
+Back up three things together: the database, `deploy/config/` (it holds the encryption keys) and the media library.
+
+`bin/deploy-smoke` brings up a throwaway copy with prebuilt images (`signalcraft:latest`, `ffmpeg-service:latest`) and checks that every role is ready, that the web role cannot reach FFmpeg, that PostgreSQL and FFmpeg publish no ports, that the application role cannot change the schema, that an image uploaded through the media role lands in the media library under its own name and is validated by the FFmpeg service, and that a restored database backup still indexes it.
 
 ## Directory layout
 
@@ -107,6 +140,7 @@ In a deployment the application lives at `/var/www/signalcraft`:
 | `/var/www/signalcraft/plugins` | Addon gems, one directory each, baked into the image at build time. See `plugins/README.md`. |
 | `/var/www/signalcraft/config/signalcraft.yml` | Operator configuration, mounted read-only. Template: `config/signalcraft.example.yml`. |
 | `/var/www/signalcraft/config/secrets/` | Secret files, mounted read-only. |
+| `/var/www/signalcraft/medialibrary` | The pooled media library: originals and modified versions as plain files, in any subfolders. Development uses `storage/medialibrary`. |
 
 The rest of `config/` is the application's own Rails configuration, so only `signalcraft.yml` and `secrets/` are mounted, not the whole directory.
 
@@ -149,8 +183,9 @@ Membership.create!(workspace: workspace, user: user, role: "owner")
 | `bin/check-schema-sync` | The migration SQL matches `design specifications/08_schema.sql` | Ruby only |
 | `bin/rails test` | Models, controllers, addon sync, enum and database agreement | Gems and PostgreSQL |
 | `psql -f "design specifications/08_schema_tests.sql"` | Database constraints | PostgreSQL |
+| `bin/deploy-smoke` | The whole deployment, end to end | Docker and prebuilt images; not in CI yet (sheet 11-11) |
 
-CI (`.github/workflows/ci.yml`) runs all four on every push to `main` and `dev`; all pass on `dev`. Test failures are also reported as check-run annotations (`bin/ci-annotate-failures`), grouped by cause.
+CI (`.github/workflows/ci.yml`) runs the first four on every push to `main` and `dev`; all pass on `dev`. Test failures are also reported as check-run annotations (`bin/ci-annotate-failures`), grouped by cause.
 
 ## Lockfile and structure dump
 
@@ -165,6 +200,7 @@ CI (`.github/workflows/ci.yml`) runs all four on every push to `main` and `dev`;
 - Enum values in models must match the database's check constraints; `test/models/enum_consistency_test.rb` enforces this.
 - Primary keys are UUIDv7 values generated in `ApplicationRecord`.
 - Schema 1.3 added `approved_link_domains` and `visitor_digest_secrets` (sheet 08, Changes in 1.3).
+- Schema 1.4 added `media_assets.library_path` and `missing_at` and the `media_asset_targets` table, and moved media out of the database; `media_chunks` now holds only uploads in progress (sheet 08, Changes in 1.4).
 
 ## Passwords
 

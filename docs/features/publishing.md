@@ -1,0 +1,54 @@
+# Publishing
+
+## What it does
+
+Sends each due post to its platform exactly once. When the result is
+uncertain, it checks with the platform before doing anything else.
+
+## How it works
+
+- **Dispatch** (`DispatchJob` every `dispatch_interval_seconds`): drains the
+  outbox, then claims due targets with `FOR UPDATE SKIP LOCKED`, a lease and
+  a fencing token. Each claim opens (or reuses) a publish intent and records
+  an attempt with a frozen snapshot of the content. This is committed before
+  any HTTP call.
+- **Readiness:** account connected, addon enabled, queue not paused,
+  throttles clear, budget available and media ready. Anything else blocks the
+  target with a reason (sheet 05 status language) instead of failing it.
+- **Media preparation:** the addon may ask for an adjusted copy (made by the
+  FFmpeg service and stored beside the original in the media library), then
+  uploads it with `prepare_media`. Provider handles are encrypted and reused.
+  Protected images are never altered: a platform that can't take them as
+  they are is blocked. Waiting for media doesn't count as a retry.
+- **Results:** published, pending (polled later), or an error. Errors that
+  may have reached the provider (`UnknownOutcome`) are reconciled, never
+  resent. Retries happen only when nothing was sent, with backoff.
+- **Checkpoints:** an addon's resumable state (for example an upload offset)
+  carries to the next attempt of the same intent when the previous attempt
+  sent nothing.
+- **Paid APIs:** `Publishing::Budget` reserves the estimated cost under the
+  month's lock before sending, commits it after, and releases it when nothing
+  was sent. Without budget left the target is blocked as `budget_exhausted`.
+- **Stale work:** expired leases are recovered; superseded workers write
+  nothing because the fencing token no longer matches.
+
+## Code
+
+| Part | Where |
+|---|---|
+| Dispatch and claims | `Publishing::Dispatcher`, `Publishing::Claimer`, `DispatchJob` |
+| Sending | `Publishing::Executor`, `Publishing::Context`, `PublishAttemptJob` |
+| Results and reconciliation | `Publishing::Results`, `Publishing::Reconciler`, `ReconcileAttemptJob` |
+| Readiness, snapshots, media | `Publishing::Readiness`, `Publishing::Snapshot`, `Publishing::MediaPreparation` |
+| Budgets | `Publishing::Budget`, `ProviderUsage` |
+| Models | `PublishIntent`, `PublishAttempt`, `PluginCheckpoint`, `ProviderThrottle`, `OutboxEvent` |
+
+## Settings
+
+`dispatch_interval_seconds`, `publish_concurrency`,
+`provider_pending_timeout_seconds`, `provider_budgets`.
+
+## Tests
+
+`dispatcher_test` (duplicate passes, crash after sending, superseded claims,
+retries), `snapshot_test`, and the addon tests in `test/addons/`.

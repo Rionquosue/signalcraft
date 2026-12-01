@@ -47,9 +47,9 @@ YAML or `<KEY>_FILE` in the environment.
 | `public_media_base_url` / `PUBLIC_MEDIA_BASE_URL` | url | — | `app/models/signed_media_url.rb` |
 | `publish_concurrency` / `PUBLISH_CONCURRENCY` | integer | Default `2`. | `config/queue.yml` |
 | `rails_max_threads` / `RAILS_MAX_THREADS` | integer | Default `3`. | `config/puma.rb`, `config/database.yml` |
-| `relay_media_base_url` / `RELAY_MEDIA_BASE_URL` | url | How long a signed provider-fetch URL stays valid (02, Signed provider fetches). Where relays fetch delivery media (10); defaults to PUBLIC_BASE_URL. May be a private address such as http://web:3000 on a shared Docker network. | `app/models/relay_media_grant.rb` |
+| `relay_media_base_url` / `RELAY_MEDIA_BASE_URL` | url | Where relays fetch delivery media (10); defaults to PUBLIC_BASE_URL. May be a private address such as http://web:3000 on a shared Docker network. | `app/models/relay_media_grant.rb` |
 | `secret_key_base` / `SECRET_KEY_BASE` | string | Required. Secret: read only from `secret_key_base_file` / `SECRET_KEY_BASE_FILE`. | `config/application.rb` |
-| `signed_media_url_ttl_seconds` / `SIGNED_MEDIA_URL_TTL_SECONDS` | integer | Default `3600`. | `app/models/signed_media_url.rb` |
+| `signed_media_url_ttl_seconds` / `SIGNED_MEDIA_URL_TTL_SECONDS` | integer | How long a signed provider-fetch URL stays valid (02, Signed provider fetches). Default `3600`. | `app/models/signed_media_url.rb` |
 | `store_poll_minutes` / `STORE_POLL_MINUTES` | integer | Default `15`. | `app/services/stores/importer.rb` |
 | `tracked_links` / `TRACKED_LINKS` | enum | Off on LAN-only deployments, where PUBLIC_BASE_URL is not reachable from the internet. Default `"on"`. | `app/services/links/tracker.rb` |
 | `web_concurrency` / `WEB_CONCURRENCY` | integer | Default `1`. | `config/puma.rb` |
