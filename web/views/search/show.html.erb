@@ -1,0 +1,80 @@
+<% content_for :title, "Search · SignalCraft" %>
+<%# Search results (sheet 11-7), grouped, current workspace only. %>
+<div class="workhead">
+  <div>
+    <h1>Search</h1>
+    <% if @workspace %><p class="sub"><%= @workspace.name %></p><% end %>
+  </div>
+</div>
+
+<% if @workspace.nil? %>
+  <div class="empty"><p>You're not a member of any workspace yet.</p></div>
+<% else %>
+  <%= form_with url: search_path, method: :get, class: "inline-form", html: { role: "search" } do %>
+    <%= hidden_field_tag :workspace_id, @workspace.id %>
+    <%= label_tag :search_page_q, "Search for", class: "visually-hidden" %>
+    <%= search_field_tag :q, @query, id: "search_page_q", class: "textinput", minlength: 2, autofocus: @query.empty? %>
+    <%= submit_tag "Search", class: "button primary", name: nil %>
+  <% end %>
+
+  <% if !@search.valid? %>
+    <p class="sub">Type at least 2 characters.</p>
+  <% elsif @results.empty? %>
+    <div class="empty"><p>Nothing matches “<%= @query %>”.</p></div>
+  <% else %>
+    <% if @results.posts.any? %>
+      <section class="search-group" aria-labelledby="search-posts">
+        <h2 id="search-posts">Posts</h2>
+        <ul class="search-list">
+          <% @results.posts.first(Search::LIMIT).each do |post| %>
+            <li class="card">
+              <%= link_to post.body.to_s.lines.first.presence || "(No text)", edit_post_path(post) %>
+              <p class="sub">
+                <% post.post_targets.each do |target| %>
+                  <%= target.social_account.display_name %> (<%= platform_name(target.social_account) %>): <%= target_state_label(target) %><%= " · #{display_time(target.due_at, @workspace.default_timezone)}" if target.due_at %><br>
+                <% end %>
+              </p>
+            </li>
+          <% end %>
+        </ul>
+        <% if @results.posts.size > Search::LIMIT %><p class="sub">More posts match; add words to narrow it down.</p><% end %>
+      </section>
+    <% end %>
+    <% if @results.media.any? %>
+      <section class="search-group" aria-labelledby="search-media">
+        <h2 id="search-media">Media</h2>
+        <ul class="media-grid">
+          <% @results.media.first(Search::LIMIT).each do |asset| %>
+            <li class="media-item">
+              <%= render "media_assets/preview", asset: asset %>
+              <p class="name"><%= asset.file_name || asset.original_filename %></p>
+              <p class="sub"><%= File.dirname(asset.library_path.to_s).then { |d| d == "." ? "Library" : d } %></p>
+            </li>
+          <% end %>
+        </ul>
+      </section>
+    <% end %>
+    <% if @results.accounts.any? %>
+      <section class="search-group" aria-labelledby="search-accounts">
+        <h2 id="search-accounts">Accounts</h2>
+        <ul class="search-list">
+          <% @results.accounts.first(Search::LIMIT).each do |account| %>
+            <li><%= link_to account.display_name, accounts_path(workspace_id: @workspace.id, anchor: dom_id(account)) %>
+              <span class="sub"><%= platform_name(account) %> · <%= account_status(account) %></span></li>
+          <% end %>
+        </ul>
+      </section>
+    <% end %>
+    <% if @results.products.any? %>
+      <section class="search-group" aria-labelledby="search-products">
+        <h2 id="search-products">Products</h2>
+        <ul class="search-list">
+          <% @results.products.first(Search::LIMIT).each do |product| %>
+            <li><%= link_to product.name, product.url %>
+              <span class="sub"><%= product.store_account.display_name %><%= " · #{number_to_currency(product.list_price_minor / 100.0, unit: product.currency + ' ')}" if product.list_price_minor %></span></li>
+          <% end %>
+        </ul>
+      </section>
+    <% end %>
+  <% end %>
+<% end %>

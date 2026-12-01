@@ -83,3 +83,9 @@
   .brand { flex: 1; }
   .work { padding: 16px; }
 }
+
+/* Top-bar search (sheet 11-7) */
+.topbar-search { margin: 0; flex: 0 1 260px; }
+.topbar-search .textinput { min-height: 36px; padding: 6px 10px; }
+@media (max-width: 899px) { .topbar-search { flex-basis: 160px; } }
+@media (max-width: 599px) { .topbar-search { display: none; } }

@@ -75,7 +75,7 @@ Each item has a spec sheet; the index (`design specifications/11_Remaining_Featu
 | 11-4 | Done, except video thumbnails and "Use in new post" |
 | 11-5 | Done |
 | 11-6 | Members, invitations, roles, workspace settings, display preferences |
-| 11-7 | Search |
+| 11-7 | Done (accent-insensitive only where the `unaccent` extension is installed) |
 | 11-8 | Relay pull-mode long-polling |
 | 11-9 | Bluesky video and atproto OAuth |
 | 11-10 | TikTok photo posts |

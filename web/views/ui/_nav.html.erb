@@ -1,5 +1,10 @@
 <%# Navigation items, used by the rail and the phone menu (sheet 06). %>
 <% main, workspace = shell_nav_items %>
+<% if local_assigns[:menu] %>
+  <%= form_with url: search_path, method: :get, class: "menu-search", html: { role: "search" } do %>
+    <%= search_field_tag :q, nil, placeholder: "Search", "aria-label": "Search", id: "menu-search", class: "textinput", minlength: 2 %>
+  <% end %>
+<% end %>
 <% main.each do |item| %>
   <%= render "ui/nav_item", item: item %>
 <% end %>

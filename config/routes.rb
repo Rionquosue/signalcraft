@@ -35,6 +35,7 @@ Rails.application.routes.draw do
   # Tracked links (design specifications/09).
   get "r/:code" => "redirects#show", as: :tracked_redirect, constraints: { code: /[A-Za-z0-9]{10}/ }
 
+  get "search" => "search#show", as: :search
   get "history" => "history#index", as: :history
   get "calendar" => "calendar#show", as: :calendar
   get "drafts" => "drafts#index", as: :drafts

@@ -25,3 +25,4 @@ Features still to be built have spec sheets in the 11 series
 | Post metrics and Post performance | [post-metrics.md](post-metrics.md) | 04, 09 |
 | Stores (itch.io, Jinxxy) | [stores.md](stores.md) | 02-7, 02-8, 04, 09 |
 | Revenue by source | [revenue-by-source.md](revenue-by-source.md) | 09 |
+| Search | [search.md](search.md) | 11-7 |

@@ -28,6 +28,7 @@ is added, renamed or removed.
 | `RedirectsController` | `app/controllers/redirects_controller.rb` | GET /r/{code} (design specifications/09, Redirect): logs the click and redirects to the link's destination. |
 | `RelayMediaController` | `app/controllers/relay_media_controller.rb` | Media a relay fetches for one delivery (design specifications/10). |
 | `RelayPullController` | `app/controllers/relay_pull_controller.rb` | Relay pull mode: endpoints Rails provides to a relay that cannot accept connections (design specifications/10, Pull mode), under /integrations/{plugin_id}/relay/v1. |
+| `SearchController` | `app/controllers/search_controller.rb` | /search?q=… (design specifications/11-7): grouped results for the current workspace only. |
 | `SessionsController` | `app/controllers/sessions_controller.rb` | Signing in and out with e-mail and password (design specifications/02, User login passwords). |
 | `StoresController` | `app/controllers/stores_controller.rb` | Accounts → Stores (design specifications/05; 04, Commerce addon contract; 09): connecting itch.io and Jinxxy, fee settings, importing on demand. |
 | `UploadsController` | `app/controllers/uploads_controller.rb` | Chunked uploads (design specifications/02, Chunked upload protocol). |
@@ -140,6 +141,7 @@ is added, renamed or removed.
 | `Composer` | `app/services/composer.rb` | The composer's schedule table: one row per target with its mode and time (design specifications/05, Composer and independent publishing times). |
 | `Media` | `app/services/media.rb` | Media validation and variants through the FFmpeg service (design specifications/02, Media library and Validation, previews and processing; 03). |
 | `PluginRegistrySync` | `app/services/plugin_registry_sync.rb` | Records the addons found in the plugins directory in the `plugins` table (design specifications/04, Manifest and discovery; 08, plugins). |
+| `Search` | `app/services/search.rb` | Top-bar search (design specifications/11-7): posts, media, accounts and store products of one workspace, matched case-insensitively anywhere in the field (and accent-insensitively where the unaccent extension is installed). |
 
 ## `app/services/accounts/`
 

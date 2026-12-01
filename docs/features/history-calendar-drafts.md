@@ -14,6 +14,9 @@ Three views of the workspace's posts beyond the queue.
 
 - History reads publish intents and attempts, so every attempt's outcome and
   receipt is visible.
+- Dragging an entry to another day, or "Reschedule…" on the entry, opens a
+  confirmation with the new date and time; confirming makes that publication
+  Fixed time and leaves the post's other platforms as they are.
 - Calendar converts each target's UTC time to the display timezone; the
   agenda is also the accessible fallback.
 
@@ -25,10 +28,6 @@ views.
 ## Tests
 
 `test/controllers/history_calendar_drafts_test.rb`.
-
-Dragging an entry to another day, or "Reschedule…" on the entry, opens a
-confirmation with the new date and time; confirming makes that publication
-Fixed time and leaves the post's other platforms as they are.
 
 ## Not built yet
 

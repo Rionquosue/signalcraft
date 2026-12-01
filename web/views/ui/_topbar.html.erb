@@ -3,10 +3,15 @@
 <header class="topbar">
   <details class="menu nav-menu">
     <summary>Menu</summary>
-    <nav class="menu-panel" aria-label="Main"><%= render "ui/nav" %></nav>
+    <nav class="menu-panel" aria-label="Main"><%= render "ui/nav", menu: true %></nav>
   </details>
   <%= link_to root_path, class: "brand" do %><span class="wordmark" aria-hidden="true">S</span>SignalCraft<% end %>
   <span class="sub topbar-workspace"><%= workspace&.name %></span>
+  <%= form_with url: search_path, method: :get, class: "topbar-search", html: { role: "search" }, data: { controller: "search-shortcut" } do %>
+    <%= hidden_field_tag :workspace_id, workspace&.id, id: nil %>
+    <%= search_field_tag :q, params[:q], placeholder: "Search  /", "aria-label": "Search", minlength: 2,
+                         id: "topbar-search", class: "textinput", data: { search_shortcut_target: "input" } %>
+  <% end %>
   <% if shell_can_publish? %>
     <%= link_to new_post_path(workspace_id: workspace.id), class: "button primary", aria: { label: "New post" } do %>+<span class="new-post-label">&nbsp;New post</span><% end %>
   <% end %>
