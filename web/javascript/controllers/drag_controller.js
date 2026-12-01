@@ -4,12 +4,74 @@ import { Controller } from "@hotwired/stimulus"
 // Every drop opens a page that previews the change before anything is
 // saved: a reorder preview, "Add a copy for {account}?", or the reschedule
 // confirmation. Each has a keyboard alternative (Move up/down, "Copy to
-// another account…", "Reschedule…"). Uses the browser's own drag events.
+// another account…", "Reschedule…"). Uses the browser's own drag events
+// with a mouse; on touch screens a long press (400 ms) picks the card up.
 export default class extends Controller {
   static targets = ["item", "zone", "status"]
 
   connect() {
     this.itemTargets.forEach((item) => { item.draggable = true })
+    this.touchDown = (event) => this.pressStart(event)
+    this.element.addEventListener("pointerdown", this.touchDown)
+    // While a card is held, the page doesn't scroll under the finger.
+    this.blockScroll = (event) => { if (this.held) event.preventDefault() }
+    document.addEventListener("touchmove", this.blockScroll, { passive: false })
+  }
+
+  disconnect() {
+    this.element.removeEventListener("pointerdown", this.touchDown)
+    document.removeEventListener("touchmove", this.blockScroll)
+  }
+
+  // --- Touch: long press, move, lift ---------------------------------------
+
+  pressStart(event) {
+    if (event.pointerType === "mouse") return
+    const item = event.target.closest("[data-drag-target='item']")
+    if (!item || !this.element.contains(item)) return
+
+    const origin = { x: event.clientX, y: event.clientY }
+    const cancel = () => { clearTimeout(this.pressTimer); window.removeEventListener("pointermove", early); window.removeEventListener("pointerup", cancel) }
+    const early = (move) => { if (Math.hypot(move.clientX - origin.x, move.clientY - origin.y) > 10) cancel() }
+    window.addEventListener("pointermove", early)
+    window.addEventListener("pointerup", cancel, { once: true })
+    this.pressTimer = setTimeout(() => {
+      cancel()
+      this.hold(item)
+    }, 400)
+  }
+
+  hold(item) {
+    this.held = item
+    this.dragged = item
+    item.classList.add("dragging")
+    navigator.vibrate?.(10)
+    this.say(`Holding ${item.dataset.label || "publication"}. Move and lift to drop.`)
+    this.moveTouch = (event) => this.touchOver(event)
+    this.liftTouch = (event) => this.touchDrop(event)
+    window.addEventListener("pointermove", this.moveTouch)
+    window.addEventListener("pointerup", this.liftTouch, { once: true })
+    window.addEventListener("pointercancel", this.liftTouch, { once: true })
+  }
+
+  touchOver(event) {
+    this.clear()
+    const under = document.elementFromPoint(event.clientX, event.clientY)
+    const zone = under?.closest("[data-drag-target='zone']")
+    if (zone) zone.classList.add("drop-here")
+    const card = under?.closest("[data-drag-target='item']")
+    if (card && card !== this.held) card.classList.add("drop-before")
+  }
+
+  touchDrop(event) {
+    window.removeEventListener("pointermove", this.moveTouch)
+    const item = this.held
+    this.held = null
+    const under = document.elementFromPoint(event.clientX, event.clientY)
+    const zone = under?.closest("[data-drag-target='zone']")
+    const url = zone && event.type === "pointerup" ? this.destination(item, zone, under.closest("[data-drag-target='item']")) : null
+    this.end()
+    if (url) window.Turbo ? Turbo.visit(url) : (window.location.href = url)
   }
 
   start(event) {
@@ -91,6 +153,11 @@ export default class extends Controller {
 // drag_controller.js (this file)
 //   static targets
 //   connect()
+//   disconnect()
+//   pressStart(event)
+//   hold(item)
+//   touchOver(event)
+//   touchDrop(event)
 //   start(event)
 //   end()
 //   over(event)

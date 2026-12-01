@@ -71,7 +71,7 @@ Each item has a spec sheet; the index (`design specifications/11_Remaining_Featu
 |---|---|
 | 11-1 | Done |
 | 11-2 | Done |
-| 11-3 | Done with mouse and keyboard; touch dragging (long-press) not built |
+| 11-3 | Done (mouse, keyboard and long-press on touch screens) |
 | 11-4 | Done |
 | 11-5 | Done |
 | 11-6 | Done |

@@ -56,5 +56,5 @@ giving two posts the same slot.
 
 ## Not built yet
 
-- Dragging with touch (long-press): phones and tablets use Move up/down,
-  "Copy to another account…" and "Reschedule…" instead.
+Nothing from sheet 11-3. On touch screens, hold a card for about half a
+second to pick it up, then move and lift.

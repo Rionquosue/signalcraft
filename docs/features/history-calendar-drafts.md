@@ -31,4 +31,5 @@ views.
 
 ## Not built yet
 
-Nothing from sheet 11-3; touch dragging uses "Reschedule…" instead.
+Nothing from sheet 11-3. On phones, empty days are hidden, so use
+"Reschedule…" to move an entry to one of them.

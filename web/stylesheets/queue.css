@@ -99,3 +99,5 @@
 .copy-menu .menu-panel { left: 0; right: auto; }
 @media (prefers-reduced-motion: reduce) { .dragging { opacity: 0.7; } }
 .copy-menu > summary { padding: 0; min-height: 0; font-weight: 400; }
+[data-drag-target="item"] { -webkit-touch-callout: none; }
+.dragging { user-select: none; }
