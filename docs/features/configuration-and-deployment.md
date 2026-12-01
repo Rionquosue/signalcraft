@@ -54,8 +54,21 @@ All settings are listed in `docs/variables.md`.
   the media library and validated by FFmpeg, backup and restore.
 - `test/controllers/health_controller_test.rb`.
 
+## Release checks
+
+- **CI:** the "Deployment smoke test" job builds both images and runs
+  `bin/deploy-smoke` on every push. The FFmpeg service is in a private
+  repository, so the job needs a read-only token for it in the
+  `FFMPEG_REPO_TOKEN` repository secret; without it the job is skipped with
+  a notice. A failed run keeps the compose logs as an artifact.
+- **Rollback rehearsal:** `bin/rollback-check <previous-release-ref>` builds
+  the previous release's image, migrates a fresh database with the current
+  image, then runs the smoke test with the previous image. Run it before
+  each release.
+- `bin/deploy-smoke` options: `SIGNALCRAFT_VERSION` (image tag),
+  `SMOKE_MIGRATE_VERSION` (migrate first with another tag), `SMOKE_LOG_DIR`
+  (keep the compose logs).
+
 ## Not built yet
 
-- `bin/deploy-smoke` doesn't run in CI (it needs the private FFmpeg
-  repository).
-- Rollback is documented in sheet 02 but not exercised.
+Nothing; the CI job only needs the secret.

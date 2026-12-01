@@ -1,0 +1,32 @@
+#!/usr/bin/env bash
+# Rollback rehearsal (design specifications/02, Rollback compatibility;
+# 11-11): the previous release must run against a database migrated by
+# this one. Builds signalcraft:previous from a git ref, migrates with
+# signalcraft:latest, then runs the deployment smoke test with the previous
+# image. Needs Docker, ffmpeg-service:latest and signalcraft:latest.
+#
+#   bin/rollback-check <previous-release-ref>
+#
+# DOCKERFILE picks another Dockerfile for the previous build (for example
+# one that trusts a local proxy CA); the default is the ref's own.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+ref="${1:?usage: bin/rollback-check <previous-release-ref>}"
+build="$(mktemp -d)"
+trap 'rm -rf "$build"' EXIT
+
+echo "== building signalcraft:previous from $ref"
+git archive "$ref" | tar -x -C "$build"
+docker build -q -f "${DOCKERFILE:-$build/Dockerfile}" -t signalcraft:previous "$build" >/dev/null
+
+echo "== smoke test of $ref against the schema of $(git rev-parse --short HEAD)"
+SMOKE_MIGRATE_VERSION=latest SIGNALCRAFT_VERSION=previous bin/deploy-smoke
+echo "ROLLBACK CHECK PASSED"
+
+#
+# ============================================================================
+# GLOSSARY: rollback-check
+# ============================================================================
+#
+# rollback-check (this file)
+#   SMOKE_MIGRATE_VERSION

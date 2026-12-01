@@ -79,7 +79,7 @@ Each item has a spec sheet; the index (`design specifications/11_Remaining_Featu
 | 11-8 | Done |
 | 11-9 | Video done; atproto OAuth not built |
 | 11-10 | Done; photo limits and the init endpoint still to verify against TikTok's documentation |
-| 11-11 | Deployment smoke test in CI, rollback rehearsal, Jinxxy confirmation |
+| 11-11 | CI job and `bin/rollback-check` done (the CI job needs a `FFMPEG_REPO_TOKEN` secret); Jinxxy confirmation open |
 
 ### Media processing
 
@@ -184,7 +184,8 @@ Membership.create!(workspace: workspace, user: user, role: "owner")
 | `bin/check-schema-sync` | The migration SQL matches `design specifications/08_schema.sql` | Ruby only |
 | `bin/rails test` | Models, controllers, addon sync, enum and database agreement | Gems and PostgreSQL |
 | `psql -f "design specifications/08_schema_tests.sql"` | Database constraints | PostgreSQL |
-| `bin/deploy-smoke` | The whole deployment, end to end | Docker and prebuilt images; not in CI yet (sheet 11-11) |
+| `bin/deploy-smoke` | The whole deployment, end to end | Docker and prebuilt images; runs in CI on pushes once the `FFMPEG_REPO_TOKEN` secret exists |
+| `bin/rollback-check <previous-ref>` | The previous release against this release's schema | Docker, `ffmpeg-service:latest` and `signalcraft:latest` |
 
 CI (`.github/workflows/ci.yml`) runs the first four on every push to `main` and `dev`; all pass on `dev`. Test failures are also reported as check-run annotations (`bin/ci-annotate-failures`), grouped by cause.
 

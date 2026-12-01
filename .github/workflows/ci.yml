@@ -85,3 +85,39 @@ jobs:
         with:
           name: structure.sql
           path: db/structure.sql
+
+  deploy-smoke:
+    name: Deployment smoke test
+    # Sheet 11-11. Builds both images and runs bin/deploy-smoke on pushes.
+    # The FFmpeg service lives in a private repository: the job needs a
+    # read-only token for it in the FFMPEG_REPO_TOKEN secret, and is skipped
+    # with a notice until the owner adds one.
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    env:
+      FFMPEG_REPO_TOKEN: ${{ secrets.FFMPEG_REPO_TOKEN }}
+    steps:
+      - name: Skipped without access to the FFmpeg service repository
+        if: env.FFMPEG_REPO_TOKEN == ''
+        run: echo "::notice::Deployment smoke test skipped. Add a FFMPEG_REPO_TOKEN secret with read access to Rionquosue/FFMPEG_container to run it."
+      - uses: actions/checkout@v4
+        if: env.FFMPEG_REPO_TOKEN != ''
+      - name: Build the SignalCraft image
+        if: env.FFMPEG_REPO_TOKEN != ''
+        run: docker build -t signalcraft:latest .
+      - name: Build the FFmpeg service image
+        if: env.FFMPEG_REPO_TOKEN != ''
+        run: |
+          git clone --depth 1 "https://x-access-token:${FFMPEG_REPO_TOKEN}@github.com/Rionquosue/FFMPEG_container.git" "$RUNNER_TEMP/ffmpeg"
+          docker build -t ffmpeg-service:latest "$RUNNER_TEMP/ffmpeg"
+      - name: Run bin/deploy-smoke
+        if: env.FFMPEG_REPO_TOKEN != ''
+        env:
+          SMOKE_LOG_DIR: ${{ runner.temp }}/smoke-logs
+        run: bin/deploy-smoke
+      - name: Keep the compose logs of a failed run
+        if: failure() && env.FFMPEG_REPO_TOKEN != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: deploy-smoke-logs
+          path: ${{ runner.temp }}/smoke-logs
