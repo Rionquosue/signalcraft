@@ -36,34 +36,40 @@ class Search
 
   def pattern = "%#{ActiveRecord::Base.sanitize_sql_like(@query)}%"
 
-  # "column ILIKE :q", accent-insensitive when possible.
-  def match(column)
-    self.class.unaccent? ? "unaccent(#{column}) ILIKE unaccent(:q)" : "#{column} ILIKE :q"
+  # An Arel condition: `attribute` contains the query, ignoring case (and
+  # accents when possible).
+  def match(attribute)
+    term = Arel::Nodes.build_quoted(pattern)
+    if self.class.unaccent?
+      Arel::Nodes::NamedFunction.new("unaccent", [attribute]).matches(Arel::Nodes::NamedFunction.new("unaccent", [term]))
+    else
+      attribute.matches(term)
+    end
   end
 
   def posts
-    overrides = PostTarget.where(workspace_id: @workspace.id).where(match("post_targets.body_override"), q: pattern).select(:post_id)
-    @workspace.posts.active.where(match("posts.body"), q: pattern).or(@workspace.posts.active.where(id: overrides))
+    overrides = PostTarget.where(workspace_id: @workspace.id).where(match(PostTarget.arel_table[:body_override])).select(:post_id)
+    @workspace.posts.active.where(match(Post.arel_table[:body])).or(@workspace.posts.active.where(id: overrides))
               .includes(post_targets: { social_account: :plugin }).order(updated_at: :desc).limit(@limit + 1).to_a
   end
 
   def media
-    alt = PostMedia.where(workspace_id: @workspace.id).where(match("post_media.alt_text"), q: pattern).select(:media_asset_id)
-    @workspace.media_assets.where(kind: "original").where.not(state: "expired")
-              .where("#{match('media_assets.library_path')} OR #{match('media_assets.original_filename')}", q: pattern)
-              .or(@workspace.media_assets.where(kind: "original", id: alt))
-              .order(created_at: :desc).limit(@limit + 1).to_a
+    table = MediaAsset.arel_table
+    alt = PostMedia.where(workspace_id: @workspace.id).where(match(PostMedia.arel_table[:alt_text])).select(:media_asset_id)
+    originals = @workspace.media_assets.where(kind: "original").where.not(state: "expired")
+    originals.where(match(table[:library_path]).or(match(table[:original_filename]))).or(originals.where(id: alt))
+             .order(created_at: :desc).limit(@limit + 1).to_a
   end
 
   def accounts
-    @workspace.social_accounts.includes(:plugin)
-              .where("#{match('social_accounts.display_name')} OR #{match('social_accounts.handle')}", q: pattern)
+    table = SocialAccount.arel_table
+    @workspace.social_accounts.includes(:plugin).where(match(table[:display_name]).or(match(table[:handle])))
               .order(:display_name).limit(@limit + 1).to_a
   end
 
   def products
     StoreProduct.joins(:store_account).includes(:store_account).where(workspace_id: @workspace.id)
-                .where(match("store_products.name"), q: pattern).order(:name).limit(@limit + 1).to_a
+                .where(match(StoreProduct.arel_table[:name])).order(:name).limit(@limit + 1).to_a
   end
 end
 
@@ -83,7 +89,8 @@ end
 #   results
 #   (private)
 #   pattern
-#   match(column)             "column ILIKE :q", accent-insensitive when possible.
+#   match(attribute)          An Arel condition: `attribute` contains the query, ignoring case (and accents when
+#                             possible).
 #   posts
 #   media
 #   accounts
