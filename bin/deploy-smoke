@@ -19,7 +19,8 @@ cleanup() {
     docker compose -p scsmoke -f "$dir/compose.yaml" logs --no-color > "$SMOKE_LOG_DIR/compose.log" 2>&1 || true
   fi
   docker compose -p scsmoke -f "$dir/compose.yaml" down -v --remove-orphans >/dev/null 2>&1 || true
-  rm -rf "$dir"
+  # Files the containers wrote belong to UID 10001.
+  rm -rf "$dir" 2>/dev/null || sudo -n rm -rf "$dir" 2>/dev/null || true
 }
 trap cleanup EXIT
 cp deploy/compose.yaml "$dir/" && cp -r deploy/postgres-init "$dir/"
