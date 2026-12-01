@@ -93,7 +93,7 @@ Deployment-wide: plugins, plugin_app_registrations, provider_throttles, provider
 
 **oauth_states** — `state_digest`, `session_id`, `user_id`, `workspace_id`, `plugin_app_registration_id`, optional `reauthorize_social_account_id`, encrypted `pkce_verifier`, `expires_at`, `consumed_at`. The database rejects lifetimes over 10 minutes. Single use is enforced by setting `consumed_at` with `UPDATE … WHERE consumed_at IS NULL` and checking one row changed.
 
-**webhook_endpoints** — `token_digest` (the opaque URL token), encrypted `webhook_secret`, `state` (active / rotating / revoked), `rotation_ends_at`. Bound to exactly one social account, one store account or one app registration (database-enforced).
+**webhook_endpoints** — `token_digest` (the opaque URL token), encrypted `webhook_secret`, `state` (active / rotating / revoked), `rotation_ends_at`. Bound to exactly one social account, one store account or one app registration (database-enforced). Store webhooks were removed from the application (04); the store binding is unused.
 
 **webhook_events** — deduplication per app registration (social events) or per store account (store events), with `outcome` and timestamps. An app-level event naming a provider account is fanned out to every connected social account with that registration and provider account ID.
 

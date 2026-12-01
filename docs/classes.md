@@ -34,7 +34,6 @@ is added, renamed or removed.
 | `SessionsController` | `app/controllers/sessions_controller.rb` | Signing in and out with e-mail and password (design specifications/02, User login passwords). |
 | `StoresController` | `app/controllers/stores_controller.rb` | Accounts → Stores (design specifications/05; 04, Commerce addon contract; 09): connecting itch.io and Jinxxy, fee settings, importing on demand. |
 | `UploadsController` | `app/controllers/uploads_controller.rb` | Chunked uploads (design specifications/02, Chunked upload protocol). |
-| `WebhooksController` | `app/controllers/webhooks_controller.rb` | Provider webhooks at /integrations/{plugin_id}/webhooks/{token} (design specifications/04). |
 
 ## `app/controllers/concerns/`
 
@@ -128,8 +127,6 @@ is added, renamed or removed.
 | `UploadSession` | `app/models/upload_session.rb` | Active Record model (design specifications/08). |
 | `User` | `app/models/user.rb` | Active Record model (design specifications/08). |
 | `VisitorDigestSecret` | `app/models/visitor_digest_secret.rb` | The day's random secret for visitor digests (design specifications/09, Privacy). |
-| `WebhookEndpoint` | `app/models/webhook_endpoint.rb` | A webhook URL issued to one account, store or app registration (design specifications/04, OAuth, webhooks and lifecycle). |
-| `WebhookEvent` | `app/models/webhook_event.rb` | Active Record model (design specifications/08). |
 | `Workspace` | `app/models/workspace.rb` | Active Record model (design specifications/08). |
 | `WorkspacePlugin` | `app/models/workspace_plugin.rb` | A workspace's enablement and settings for one installed addon. |
 | `WorkspacePlugin::InvalidSettings` | `app/models/workspace_plugin.rb` | Active Record model (design specifications/08). |

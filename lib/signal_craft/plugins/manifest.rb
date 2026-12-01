@@ -49,14 +49,14 @@ module SignalCraft
         "metrics_max_age_days" => :positive_integer
       }.freeze
       COMMERCE_CAPABILITIES = {
-        "webhooks" => :boolean, "refunds_visible" => :boolean, "fees_reported" => :boolean,
+        "refunds_visible" => :boolean, "fees_reported" => :boolean,
         "attribution_codes" => :attribution_codes, "order_history_days" => :optional_positive_integer
       }.freeze
       SOCIAL_DEFAULTS = SOCIAL_CAPABILITIES.to_h do |key, type|
         [key, { boolean: false, link_placement: "none", metrics: [], positive_integer: nil }.fetch(type)]
       end.freeze
       COMMERCE_DEFAULTS = {
-        "webhooks" => false, "refunds_visible" => false, "fees_reported" => false,
+        "refunds_visible" => false, "fees_reported" => false,
         "attribution_codes" => "none", "order_history_days" => nil
       }.freeze
 

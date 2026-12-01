@@ -102,7 +102,7 @@ The test file runs inside a transaction that is rolled back. It prints one `PASS
 
 The sheets record each platform's public documentation as of October 2026. Provider rules, prices and limits change, so every addon sheet ends with a "Verify at implementation" list. The largest open items:
 
-- **Jinxxy:** API endpoint details, order fields and webhooks are implemented from the sheet's sources and still need confirming against Jinxxy's API reference (sheet 11-11).
+- **Jinxxy:** checked against Jinxxy's API reference; amount units, refunded amounts and order currency are inferred and still need checking with a real key (sheet 02-8).
 - **X:** current API pricing.
 - **Sandbox:** the FFmpeg sandbox (Landlock and seccomp) must be proven on the target host's kernel.
 - **Public address:** tracked links, Instagram publishing and Bluesky OAuth all require the server to be reachable from the internet.

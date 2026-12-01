@@ -62,5 +62,4 @@ or check that covers it.
 ## Open
 
 - Jinxxy: amount units, refunded amounts, order currency and the largest list page are inferred (sheet 02-8, Verify before production); check them with a few read-only calls on a test key.
-- The store webhook endpoint is unused and untested now that Jinxxy turned out to have no webhooks.
 - Bluesky OAuth, Bluesky video and TikTok photo limits are verified only against fake services.

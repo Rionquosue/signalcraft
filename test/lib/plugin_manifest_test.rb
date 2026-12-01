@@ -47,7 +47,7 @@ class PluginManifestTest < Minitest::Test
       "id" => "example_store", "kind" => "commerce", "name" => "Example Store", "version" => "0.1.0",
       "plugin_api" => ">= 1.2, < 2.0", "entrypoint" => "ExampleStore::Adapter",
       "auth" => { "strategy" => "api_key" },
-      "capabilities" => { "webhooks" => true, "attribution_codes" => "discount" }
+      "capabilities" => { "attribution_codes" => "discount" }
     })
 
     assert manifest.commerce?

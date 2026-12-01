@@ -5,7 +5,7 @@
 class StoresController < ApplicationController
   include WorkspaceAccess
 
-  before_action :set_store, only: %i[edit update destroy import webhook codes create_code]
+  before_action :set_store, only: %i[edit update destroy import codes create_code]
   rescue_from Stores::Connection::Error, SignalCraft::SocialPublisher::Error do |error|
     redirect_to accounts_path(workspace_id: @workspace&.id), alert: error.message
   end
@@ -55,18 +55,6 @@ class StoresController < ApplicationController
     Stores::Connection.disconnect!(@store, by: current_user)
     redirect_to accounts_path(workspace_id: @store.workspace_id), notice: "#{@store.display_name} was disconnected."
   end
-
-# Issues the store's webhook URL and signing secret, shown once (04).
-def webhook
-  addon = Publishing::Addons.commerce_for(@store.plugin)
-  raise Stores::Connection::Error, "#{@store.display_platform} does not send webhooks." unless addon.respond_to?(:verify_webhook)
-
-  WebhookEndpoint.where(store_account: @store, state: "active").update_all(state: "rotating", rotation_ends_at: 1.day.from_now)
-  _endpoint, token, @secret = WebhookEndpoint.issue!(plugin_id: @store.plugin_id, store_account: @store)
-  @url = WebhookEndpoint.url_for(@store.plugin_id, token)
-  response.headers["Cache-Control"] = "no-store"
-  render :webhook
-end
 
 # Attribution codes (02-8, Exact attribution): each tied to one social account.
 def codes
@@ -127,4 +115,3 @@ end
 #   update
 #   import
 #   destroy
-#   webhook                   Issues the store's webhook URL and signing secret, shown once (04).

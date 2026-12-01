@@ -49,7 +49,7 @@ module SignalcraftItchIo
       "This is an unscoped personal API key: it can do everything your itch.io account can. Prefer a key limited to profile:games and game:view:purchases."
     end
 
-    def capabilities(context:) = { "webhooks" => false, "refunds_visible" => false, "fees_reported" => false, "attribution_codes" => "none" }
+    def capabilities(context:) = { "refunds_visible" => false, "fees_reported" => false, "attribution_codes" => "none" }
 
     # --- Importing -----------------------------------------------------------------
 

@@ -46,7 +46,7 @@ module SignalcraftJinxxy
                             store_url: me["username"].presence && "https://jinxxy.com/#{me['username']}")
     end
 
-    def capabilities(context:) = { "webhooks" => false, "refunds_visible" => true, "fees_reported" => false, "attribution_codes" => "discount" }
+    def capabilities(context:) = { "refunds_visible" => true, "fees_reported" => false, "attribution_codes" => "discount" }
 
     # --- Importing -----------------------------------------------------------------
 

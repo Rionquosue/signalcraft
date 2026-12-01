@@ -113,8 +113,6 @@ module SignalCraft
     # unparseable price), shown to the owner as import problems.
     OrderPage = Struct.new(:orders, :next_cursor, :state, :problems, keyword_init: true)
     AttributionCode = Struct.new(:provider_code_id, :code, :kind, :terms_summary, keyword_init: true)
-    # A verified store event; `order` is nil for events that carry no order.
-    VerifiedOrderEvent = Struct.new(:provider_event_id, :order, keyword_init: true)
 
     # One field of a declarative credential form (app password, API key).
     # `type` is "string" or "secret"; secrets are never shown again.
@@ -234,8 +232,6 @@ end
 #   OrderPage (orders, next_cursor, state, problems)  `problems`: provider order IDs skipped with a reason (for
 #                             example an unparseable price), shown to the owner as import problems.
 #   AttributionCode (provider_code_id, code, kind, terms_summary)
-#   VerifiedOrderEvent (provider_event_id, order)  A verified store event; `order` is nil for events that carry
-#                             no order.
 #   CredentialField (key, label, type, help, required)  One field of a declarative credential form (app
 #                             password, API key).
 #

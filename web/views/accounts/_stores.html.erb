@@ -17,9 +17,6 @@
           <div class="actions">
             <%= link_to "Fees", edit_store_path(store), class: "button" %>
             <% if store.connected? %><%= button_to "Import now", import_store_path(store), class: "button" %><% end %>
-            <% if store.plugin.manifest.dig("capabilities", "webhooks") %>
-              <%= button_to "Webhook URL", webhook_store_path(store), class: "button", form: { data: { turbo: false } } %>
-            <% end %>
             <% if store.plugin.manifest.dig("capabilities", "attribution_codes").to_s.in?(%w[discount affiliate]) %>
               <%= link_to "Attribution codes", codes_store_path(store), class: "button" %>
             <% end %>

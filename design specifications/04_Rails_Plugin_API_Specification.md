@@ -204,13 +204,12 @@ Commerce addons connect a storefront account. They never publish and have no que
 | account_identity | context → StoreIdentity | Required |
 | list_products | context, cursor → ProductPage | Required |
 | fetch_orders | context, since, cursor → OrderPage | Required |
-| verify_webhook | raw_body, headers, webhook_secret, now → VerifiedOrderEvent or Rejected | Required if `webhooks: true` |
 | create_attribution_code | context, product_ids, label, settings → AttributionCode | Optional; only when `attribution_codes` is supported |
 | migrate_state | as for social addons | Required when stored schema changes |
 
 | Type | Fields |
 |---|---|
-| CommerceCapabilities | webhooks, refunds_visible, fees_reported, attribution_codes (none, discount, affiliate), order_history_days, fetched_at |
+| CommerceCapabilities | refunds_visible, fees_reported, attribution_codes (none, discount, affiliate), order_history_days, fetched_at |
 | StoreIdentity | provider_store_id, display_name, store_url |
 | Product | provider_product_id, name, url, currency, list_price_minor, active |
 | Order | provider_order_id, ordered_at, status (completed, refunded, partially_refunded), currency, gross_minor, fee_minor (null when not reported), refunded_minor, codes[] (discount or affiliate codes used), items[] |
@@ -285,7 +284,7 @@ Host-generated OAuth state is single-use, session/account-bound and expires afte
 
 Host routes OAuth at `/integrations/{plugin_id}/callback`. These are application endpoints, distinct from the Ruby addon API.
 
-Webhooks use `/integrations/{plugin_id}/webhooks/{endpoint_token}`. The host issues each endpoint token as at least 128 bits of random data, stores only its hash in `webhook_endpoints`, and binds it to exactly one social account, one store account or one app registration and its webhook secret. On delivery the host:
+Webhooks use `/integrations/{plugin_id}/webhooks/{endpoint_token}`. The host issues each endpoint token as at least 128 bits of random data, stores only its hash in `webhook_endpoints`, and binds it to exactly one social account or one app registration and its webhook secret. Commerce addons don't receive webhooks; stores are polled (the schema's store binding is unused). On delivery the host:
 
 1. resolves the token by hash; an unknown or inactive token returns 404 without parsing the body, and is rate-limited;
 2. loads that endpoint's secret and passes the original raw bytes and relevant headers to `verify_webhook`;

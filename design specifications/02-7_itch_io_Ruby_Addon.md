@@ -34,7 +34,6 @@ auth:
   strategy: api_key        # OAuth with the scopes below is supported where an OAuth app is registered
   scopes: [profile:games, game:view:purchases]
 capabilities:
-  webhooks: false
   refunds_visible: false
   fees_reported: false
   attribution_codes: none

@@ -49,7 +49,7 @@ signalcraft/
 │       ├── metrics/           Post metric polling
 │       ├── publishing/        Dispatch, publish attempts, reconciliation, addon loading
 │       ├── scheduling/        Queues, slots and wall-clock times
-│       └── stores/            Store imports, webhooks, FX and attribution
+│       └── stores/            Store imports, FX and attribution
 ├── web/                       Everything that draws the web UI
 │   ├── views/                 Templates: one folder per controller; layouts/ and shared/ partials
 │   │   └── ui/                The app shell and shared UI pieces (top bar, navigation)

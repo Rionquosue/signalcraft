@@ -26,19 +26,14 @@ start an import, and (for Jinxxy) manage attribution codes. Import problems are 
   requests a minute limit; codes used come from the order's discount items;
   customer, license and checkout data dropped; discount codes can be linked
   to a social account for attribution.
-- **Webhooks** (`/integrations/{plugin_id}/webhooks/{token}`): URL and
-  signing secret are issued per store and shown once; tokens are stored as
-  digests; rotation keeps the old one for a day; the addon verifies the
-  signature over the raw body; events are deduplicated per store. No current
-  addon offers webhooks.
 
 ## Code
 
 | Part | Where |
 |---|---|
-| Pages | `StoresController`, `WebhooksController` |
+| Pages | `StoresController` |
 | Import | `Stores::Importer`, `Stores::Connection`, `Stores::Context`, `StoreImportJob` |
-| Models | `StoreAccount`, `StoreProduct`, `StoreOrder`, `StoreOrderItem`, `AttributionCode`, `WebhookEndpoint`, `WebhookEvent` |
+| Models | `StoreAccount`, `StoreProduct`, `StoreOrder`, `StoreOrderItem`, `AttributionCode` |
 
 ## Settings
 
@@ -52,4 +47,3 @@ start an import, and (for Jinxxy) manage attribution codes. Import problems are 
 
 - Jinxxy's amount units, refunded amounts and the list `limit` are inferred
   (sheet 02-8) and not yet checked with a real key.
-- The store webhook endpoint has no test now that Jinxxy doesn't use it.

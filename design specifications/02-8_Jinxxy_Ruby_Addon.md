@@ -43,7 +43,6 @@ auth:
   strategy: api_key
   scopes: [products_read, orders_read, discount_codes_read, discount_codes_write]
 capabilities:
-  webhooks: false            # Jinxxy has no webhooks
   refunds_visible: true
   fees_reported: false
   attribution_codes: discount

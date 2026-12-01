@@ -44,7 +44,7 @@ YAML or `<KEY>_FILE` in the environment.
 | `provider_app_credentials` / `PROVIDER_APP_CREDENTIALS` | string | Operator-registered provider apps (credentials_source operator_config), as JSON: { "x": { "client_id": "...", "client_secret": "..." }, ... }. Secret: read only from `provider_app_credentials_file` / `PROVIDER_APP_CREDENTIALS_FILE`. | `app/services/accounts/auth_context.rb` |
 | `provider_budgets` / `PROVIDER_BUDGETS` | budget_map | Monthly spend limit in US dollars per paid provider, e.g. { "x" => 25 }. Default `{}`. | `app/services/publishing/budget.rb` |
 | `provider_pending_timeout_seconds` / `PROVIDER_PENDING_TIMEOUT_SECONDS` | integer | Default `3600`. | `app/services/publishing/claimer.rb` |
-| `public_base_url` / `PUBLIC_BASE_URL` | url | Required. | `app/controllers/relay_pull_controller.rb`, `app/controllers/integrations_controller.rb`, `app/services/accounts/connection.rb`, `app/models/tracked_link.rb`, `app/models/webhook_endpoint.rb`, `app/models/relay_media_grant.rb`, `config/application.rb`, `config/environments/production.rb` |
+| `public_base_url` / `PUBLIC_BASE_URL` | url | Required. | `app/controllers/relay_pull_controller.rb`, `app/controllers/integrations_controller.rb`, `app/services/accounts/connection.rb`, `app/models/tracked_link.rb`, `app/models/relay_media_grant.rb`, `config/application.rb`, `config/environments/production.rb` |
 | `public_media_base_url` / `PUBLIC_MEDIA_BASE_URL` | url | — | `app/models/signed_media_url.rb` |
 | `relay_long_poll_max` / `RELAY_LONG_POLL_MAX` | integer | Relay pull requests that may wait for a delivery at once, per process (11-8). Default `8`. | `app/services/publishing/relay_pull.rb` |
 | `publish_concurrency` / `PUBLISH_CONCURRENCY` | integer | Default `2`. | `config/queue.yml` |
