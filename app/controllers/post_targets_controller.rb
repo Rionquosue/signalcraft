@@ -25,8 +25,13 @@ class PostTargetsController < ApplicationController
       changes[:body] = body if @target.body_overridden? || body != @target.post.body
     end
     if params.dig(:post_target, :options)
-      options = Publishing::TargetOptions.clean(@target.social_account.plugin,
-                                                params[:post_target][:options].permit!.to_h)
+      plugin = @target.social_account.plugin
+      submitted = params[:post_target][:options]
+      declared = Publishing::TargetOptions.declared(plugin).map { |option| option["key"] }
+      unknown = submitted.keys - declared
+      raise Publishing::TargetOptions::Invalid, "Unknown option: #{unknown.join(', ')}." if unknown.any?
+
+      options = Publishing::TargetOptions.clean(plugin, submitted.permit(*declared).to_h)
       changes[:provider_options] = options unless options == (@target.provider_options || {})
     end
     if params.key?(:target_media)
