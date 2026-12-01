@@ -21,7 +21,16 @@ with a "Verify at implementation" list.
   them, the post waits until the next day instead of failing); the file is
   streamed to Bluesky's video service, its job polled until processed, then
   embedded with alt text and aspect ratio.
-- **Not built yet:** atproto OAuth (sheet 11-9).
+- **atproto OAuth:** on a publicly reachable server (tracked links on),
+  Accounts offers "Sign in with Bluesky": the handle is resolved to its DID,
+  PDS and authorization server; a pushed authorization request with PKCE
+  and DPoP sends the person to Bluesky; the code is exchanged for
+  DPoP-bound tokens, refreshed the same way. Every call to the PDS then
+  carries a DPoP proof (with the server's nonce when it asks). The client
+  metadata is served at `/integrations/bluesky/client-metadata.json`. App
+  passwords stay available ("Use an app password") and are the only option
+  on LAN-only servers. Tested against a fake authorization server only:
+  verify scopes and metadata with Bluesky before relying on it.
 
 ## Mastodon (`plugins/mastodon`, sheet 02-6)
 

@@ -236,6 +236,63 @@ class BlueskyAddonTest < ActionDispatch::IntegrationTest
     SignalcraftBluesky::Addon.video_service = nil
   end
 
+
+  test "atproto OAuth: handle to PDS and authorization server, PAR with PKCE and DPoP, then DPoP-bound publishing (11-9)" do
+    SignalcraftBluesky::OAuth.plc_directory = @pds.origin
+    with_settings(tracked_links: "on") do
+      with_pds do
+        post integration_connect_path("bluesky"), params: { workspace_id: workspaces(:studio).id,
+                                                            registration_id: plugin_app_registrations(:bsky).id,
+                                                            handle: "@#{FakePds::HANDLE}" }
+      end
+      assert_match %r{/oauth/authorize\?}, response.location
+      par = @pds.pars.sole
+      assert_equal ["S256", FakePds::HANDLE, "atproto transition:generic"], par.values_at("code_challenge_method", "login_hint", "scope")
+      request_uri = URI.decode_www_form(URI(response.location).query).to_h["request_uri"]
+
+      with_pds do
+        get integration_callback_path("bluesky"), params: { state: par["state"], code: @pds.approve(request_uri), iss: @pds.origin }
+      end
+    end
+    account = SocialAccount.find_by!(provider_account_id: FakePds::DID)
+    credentials = JSON.parse(account.credentials)
+    assert_equal ["oauth", FakePds::DID, @pds.origin], credentials.values_at("auth", "did", "pds")
+    assert credentials["dpop_jwk"]["d"], "the DPoP key is kept, encrypted, with the account"
+
+    target = publish!(account, "Signed in with OAuth")
+    assert target.published?, target.state
+    assert_equal "Signed in with OAuth", @pds.records.sole[:value]["text"]
+  ensure
+    SignalcraftBluesky::OAuth.plc_directory = nil
+  end
+
+  test "atproto OAuth tokens are refreshed with DPoP; a refused refresh asks to reconnect (11-9)" do
+    oauth = SignalcraftBluesky::OAuth.new(@http)
+    dpop = SignalcraftBluesky::Dpop.generate
+    token = with_pds { @http.post("#{@pds.origin}/oauth/token", form: { grant_type: "refresh_token", refresh_token: "none" }) }
+    assert_equal 400, token.status, "a proof is required"
+
+    # Start a session the fake knows, then refresh it.
+    @pds.instance_variable_set(:@refresh, "ort-start")
+    credentials = { "auth" => "oauth", "did" => FakePds::DID, "handle" => FakePds::HANDLE, "pds" => @pds.origin,
+                    "refresh_jwt" => "ort-start", "dpop_jwk" => dpop.private_jwk, "token_endpoint" => "#{@pds.origin}/oauth/token",
+                    "client_id" => "https://example.test/integrations/bluesky/client-metadata.json" }
+    renewed = with_pds { oauth.refresh(credentials) }
+    assert_match(/\Aoat-/, renewed.credentials["access_jwt"])
+    assert_equal "refresh_token", @pds.token_requests.last["grant_type"]
+
+    @pds.reject_refresh = true
+    assert_raises(SignalCraft::SocialPublisher::ReauthorizationRequired) { with_pds { oauth.refresh(renewed.credentials) } }
+  end
+
+  test "the client metadata document is public (11-9)" do
+    delete session_path
+    get integration_client_metadata_path("bluesky")
+    assert_response :success
+    assert_equal [true, "none"], response.parsed_body.values_at("dpop_bound_access_tokens", "token_endpoint_auth_method")
+    assert_match %r{/integrations/bluesky/client-metadata.json\z}, response.parsed_body["client_id"]
+  end
+
 end
 
 #
@@ -264,3 +321,7 @@ end
 #   video!(bytes: Random.bytes(6000)
 #   test "a video is streamed to the video service, polled until processed and embedded with alt text (11-9)"
 #   test "the daily video limit makes the post wait instead of failing (11-9)"
+#   test "atproto OAuth: handle to PDS and authorization server, PAR with PKCE and DPoP, then DPoP-bound
+#      publishing (11-9)"
+#   test "atproto OAuth tokens are refreshed with DPoP; a refused refresh asks to reconnect (11-9)"
+#   test "the client metadata document is public (11-9)"

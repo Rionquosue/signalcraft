@@ -60,18 +60,23 @@ module Accounts
     end
 
     # Starts an OAuth sign-in and returns the provider URL to redirect to.
-    def start_oauth!(registration:, workspace:, session:, callback_url:, reauthorize: nil, now: Time.current)
+    # `login_hint` (a handle) and `pkce` serve addons that offer a sign-in
+    # alongside a credential form, such as Bluesky's atproto OAuth (11-9).
+    def start_oauth!(registration:, workspace:, session:, callback_url:, reauthorize: nil, login_hint: nil, pkce: nil,
+                     now: Time.current)
       state_token = OauthState.generate_token
-      verifier = PKCE.include?(strategy(registration.plugin)) ? SecureRandom.urlsafe_base64(48) : nil
-      OauthState.create!(state_digest: OauthState.digest(state_token), session: session, user: session.user,
-                         workspace: workspace, plugin_app_registration: registration,
-                         reauthorize_social_account: reauthorize, pkce_verifier: verifier,
-                         created_at: now, expires_at: now + OauthState::LIFETIME)
+      pkce = PKCE.include?(strategy(registration.plugin)) if pkce.nil?
+      verifier = pkce ? SecureRandom.urlsafe_base64(48) : nil
+      record = OauthState.create!(state_digest: OauthState.digest(state_token), session: session, user: session.user,
+                                  workspace: workspace, plugin_app_registration: registration,
+                                  reauthorize_social_account: reauthorize, pkce_verifier: verifier,
+                                  created_at: now, expires_at: now + OauthState::LIFETIME)
       challenge = verifier && Base64.urlsafe_encode64(Digest::SHA256.digest(verifier), padding: false)
       request = addon_for(registration).authorization_request(
-        context: AuthContext.new(app_registration: registration, workspace: workspace),
+        context: AuthContext.new(app_registration: registration, workspace: workspace, login_hint: login_hint),
         callback_url: callback_url, state: state_token, pkce_challenge: challenge
       )
+      record.update!(addon_state: JSON.generate(request.state)) if request.respond_to?(:state) && request.state
       request.url
     end
 
@@ -81,7 +86,8 @@ module Accounts
       raise Error, "This sign-in link has expired. Start again." unless state
 
       registration = state.plugin_app_registration
-      context = AuthContext.new(app_registration: registration, workspace: state.workspace)
+      addon_state = state.addon_state.present? ? JSON.parse(state.addon_state) : nil
+      context = AuthContext.new(app_registration: registration, workspace: state.workspace, oauth_state: addon_state)
       credential_set = addon_for(registration).exchange_authorization(
         context: context, callback_payload: params.except("state"), callback_url: callback_url,
         pkce_verifier: state.pkce_verifier
@@ -184,8 +190,7 @@ end
 #   default_registration(plugin, instance_host = nil)  The registration for the server the user named (or the
 #                             manifest's first host), created on first use.
 #   addon_for(registration)
-#   start_oauth!(registration:, workspace:, session:, callback_url:, reauthorize:, now:)  Starts an OAuth
-#                             sign-in and returns the provider URL to redirect to.
+#   start_oauth!              Starts an OAuth sign-in and returns the provider URL to redirect to.
 #   finish_oauth!(params:, session:, callback_url:)  Completes an OAuth sign-in from the provider's callback.
 #   credential_fields(registration, workspace:)  The declarative credential form for API-key and app-password
 #                             addons.

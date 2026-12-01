@@ -7,13 +7,20 @@
 class IntegrationsController < ApplicationController
   include WorkspaceAccess
 
+  allow_unauthenticated_access only: :client_metadata
   before_action :set_registration, only: %i[connect new_credentials create_credentials]
   rescue_from Accounts::Connection::Error, SignalCraft::SocialPublisher::Error do |error|
     redirect_to accounts_path(workspace_id: @workspace&.id), alert: error.message.presence || "The account could not be connected."
   end
 
   def connect
-    if Accounts::Connection.interactive?(@registration.plugin)
+    if params[:handle].present? && oauth_sign_in?(@registration.plugin)
+      # A sign-in offered beside the credential form (Bluesky atproto OAuth, 11-9).
+      url = Accounts::Connection.start_oauth!(registration: @registration, workspace: @workspace, session: Current.session,
+                                              callback_url: @registration.redirect_uri, reauthorize: @reauthorize,
+                                              login_hint: params[:handle].to_s.strip, pkce: true)
+      redirect_to url, allow_other_host: true
+    elsif Accounts::Connection.interactive?(@registration.plugin)
       url = Accounts::Connection.start_oauth!(registration: @registration, workspace: @workspace, session: Current.session,
                                               callback_url: @registration.redirect_uri, reauthorize: @reauthorize)
       redirect_to url, allow_other_host: true
@@ -65,7 +72,24 @@ def create_relay_link
   render :relay_link
 end
 
+  # The OAuth client metadata an addon publishes, such as Bluesky's (11-9).
+  # Public and cacheable: providers fetch it to learn about this server.
+  def client_metadata
+    plugin = Plugin.find_by!(plugin_id: params[:plugin_id])
+    addon = Publishing::Addons.publisher_for(plugin)
+    return head(:not_found) unless addon.respond_to?(:client_metadata)
+
+    expires_in 1.hour, public: true
+    render json: addon.client_metadata(base_url: SignalCraft.settings.public_base_url.to_s.chomp("/"))
+  end
+
   private
+
+  # Whether the addon offers a sign-in beside its form here (11-9).
+  def oauth_sign_in?(plugin)
+    addon = Publishing::Addons.publisher_for(plugin)
+    addon.respond_to?(:oauth_available?) && addon.oauth_available?
+  end
 
   def set_registration
     @workspace = current_user.workspaces.active.find(params.require(:workspace_id))
@@ -104,6 +128,8 @@ end
 # ============================================================================
 #
 # integrations_controller.rb (this file)
+#   client_metadata           The OAuth client metadata an addon publishes, such as Bluesky's (11-9).
+#   oauth_sign_in?(plugin)    Whether the addon offers a sign-in beside its form here (11-9).
 #   set_registration
 #   callback_params           Provider callback parameters, passed to the addon as data.
 #   credential_keys

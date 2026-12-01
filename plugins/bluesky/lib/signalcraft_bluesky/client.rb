@@ -11,9 +11,17 @@ module SignalcraftBluesky
     SP = SignalCraft::SocialPublisher
     HttpError = SignalCraft::HttpClient
 
-    def initialize(http, pds)
+    def initialize(http, pds, dpop: nil)
       @http = http
       @base = self.class.origin(pds)
+      @dpop = dpop
+    end
+
+    # A client for the account's PDS that signs requests with DPoP when the
+    # account signed in with atproto OAuth (11-9).
+    def self.for(http, credentials, base = credentials["pds"])
+      dpop = credentials["auth"] == "oauth" && credentials["dpop_jwk"] ? Dpop.from_jwk(credentials["dpop_jwk"]) : nil
+      new(http, base, dpop: dpop)
     end
 
     # An https origin for a host name; a full origin is kept as given.
@@ -46,12 +54,20 @@ module SignalcraftBluesky
 
     private
 
-    def call(verb, url, token:, sent:, json: nil, body: nil, content_type: nil, stream: nil)
-      headers = token ? { "Authorization" => "Bearer #{token}" } : {}
+    def call(verb, url, token:, sent:, json: nil, body: nil, content_type: nil, stream: nil, retried: false)
+      headers = authorization(verb, url, token)
       headers["Content-Type"] = content_type if content_type
       options = { headers: headers, json: json, body: body }
       options[:stream] = stream if stream
       response = @http.public_send(verb, url, **options)
+      # The PDS asks for a fresh DPoP nonce: once, with the nonce it gave.
+      if @dpop && !retried && response.status == 401 && response.headers["dpop-nonce"] &&
+         response.headers["www-authenticate"].to_s.include?("use_dpop_nonce")
+        @nonce = response.headers["dpop-nonce"]
+        return call(verb, url, token: token, sent: sent, json: json, body: body, content_type: content_type,
+                               stream: stream, retried: true)
+      end
+      @nonce = response.headers["dpop-nonce"] if @dpop && response.headers["dpop-nonce"]
       data = begin
         response.body.to_s.empty? ? {} : JSON.parse(response.body)
       rescue JSON::ParserError
@@ -70,6 +86,13 @@ module SignalcraftBluesky
       raise SP::UnknownOutcome, "The connection to Bluesky was lost" if sent
 
       raise SP::TransientFailure.new("The connection to Bluesky was lost", delivery_state: "not_submitted")
+    end
+
+    def authorization(verb, url, token)
+      return {} unless token
+      return { "Authorization" => "Bearer #{token}" } unless @dpop
+
+      { "Authorization" => "DPoP #{token}", "DPoP" => @dpop.proof(verb, url, nonce: @nonce, access_token: token) }
     end
 
     def error_for(response, data, sent)
@@ -109,7 +132,9 @@ end
 #
 # SignalcraftBluesky::Client (this file)
 #   SP
-#   initialize(http, pds)
+#   initialize(http, pds, dpop: nil)
+#   self.for(http, credentials, base)  A client for the account's PDS that signs requests with DPoP when the
+#                             account signed in with atproto OAuth (11-9).
 #   self.origin(host_or_url)  An https origin for a host name; a full origin is kept as given.
 #   get(method, params = {}, token: nil)  Queries (GET).
 #   post(method, body, token:, creates:)  Procedures (POST).
@@ -117,5 +142,6 @@ end
 #   upload_stream(method, params, size:, open:, content_type:, token:)  Streams a large upload (the video
 #                             service) without holding it in memory.
 #   (private)
-#   call(verb, url, token:, sent:, json:, body:, content_type:, stream:)
+#   call(verb, url, token:, sent:, json:, body:, content_type:, stream:, retried:)
+#   authorization(verb, url, token)
 #   error_for(response, data, sent)

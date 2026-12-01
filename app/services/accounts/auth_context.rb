@@ -4,11 +4,15 @@ module Accounts
   # Context handed to an addon while connecting or refreshing an account
   # (design specifications/04, Context services). Built per call.
   class AuthContext
-    attr_reader :app_registration, :social_account, :settings
+    attr_reader :app_registration, :social_account, :settings, :login_hint, :oauth_state
 
-    def initialize(app_registration:, workspace:, social_account: nil)
+    # `login_hint`: what the person typed to start a sign-in (a handle);
+    # `oauth_state`: the addon's own state saved when the sign-in started.
+    def initialize(app_registration:, workspace:, social_account: nil, login_hint: nil, oauth_state: nil)
       @app_registration = app_registration
       @social_account = social_account
+      @login_hint = login_hint
+      @oauth_state = oauth_state
       @settings = WorkspacePlugin.find_by(workspace: workspace, plugin_id: app_registration.plugin_id)&.resolved_settings || {}
     end
 
@@ -46,8 +50,10 @@ end
 # ============================================================================
 #
 # Accounts::AuthContext (this file)
-#   app_registration, social_account, settings (readers)
-#   initialize(app_registration:, workspace:, social_account:)
+#   app_registration, social_account, settings, login_hint, oauth_state (readers)
+#   initialize(app_registration:, workspace:, social_account:, login_hint:, oauth_state:)  `login_hint`: what
+#                             the person typed to start a sign-in (a handle); `oauth_state`: the addon's own
+#                             state saved when the sign-in started.
 #   instance_host
 #   redirect_uri
 #   client_credentials        The provider app's client credentials, decrypted only for this call.

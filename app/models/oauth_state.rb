@@ -16,6 +16,7 @@ class OauthState < ApplicationRecord
   belongs_to :reauthorize_social_account, class_name: "SocialAccount", optional: true
 
   encrypts :pkce_verifier
+  encrypts :addon_state
 
   # Marks the state used and returns it, or nil when it is unknown, expired,
   # already used or belongs to another session.

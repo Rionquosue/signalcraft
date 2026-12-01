@@ -276,6 +276,8 @@ is added, renamed or removed.
 |---|---|---|
 | `SignalcraftBluesky::Addon` | `plugins/bluesky/lib/signalcraft_bluesky/addon.rb` | The Bluesky social addon (design specifications/02-5; contract in 04). |
 | `SignalcraftBluesky::Client` | `plugins/bluesky/lib/signalcraft_bluesky/client.rb` | XRPC calls to the account's PDS through the host HTTP client, with provider errors mapped to the host's normalized errors (02-5, Errors). |
+| `SignalcraftBluesky::Dpop` | `plugins/bluesky/lib/signalcraft_bluesky/dpop.rb` | DPoP proofs for atproto OAuth (design specifications/11-9; RFC 9449): a P-256 key per account, and an ES256-signed JWT per request naming the method and URL, the server's nonce when it asked for one, and the access token's hash on resource requests. |
+| `SignalcraftBluesky::OAuth` | `plugins/bluesky/lib/signalcraft_bluesky/oauth.rb` | atproto OAuth for Bluesky (design specifications/11-9, 02-5): resolve the handle to its DID, PDS and authorization server, send a pushed authorization request with PKCE and DPoP, exchange the code for DPoP-bound tokens, and refresh them. |
 | `SignalcraftBluesky::Text` | `plugins/bluesky/lib/signalcraft_bluesky/text.rb` | Post text rules (design specifications/02-5, Publishing): length in graphemes and bytes, and links as rich-text facets with UTF-8 byte offsets. |
 
 ## `plugins/discord_yagpdb/`

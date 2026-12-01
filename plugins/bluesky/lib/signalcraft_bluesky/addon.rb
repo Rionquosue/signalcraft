@@ -42,7 +42,23 @@ module SignalcraftBluesky
       ]
     end
 
+    # --- atproto OAuth (11-9) -----------------------------------------------------
+
+    # Offered when the server is publicly reachable (its client metadata must
+    # be fetchable by Bluesky); otherwise only the app-password form.
+    def oauth_available? = SignalCraft.settings.tracked_links == "on"
+
+    def client_metadata(base_url:) = OAuth.client_metadata(base_url)
+
+    def authorization_request(context:, callback_url:, state:, pkce_challenge:)
+      OAuth.new(context.http).authorization_request(context, callback_url, state, pkce_challenge)
+    end
+
     def exchange_authorization(context:, callback_payload:, callback_url:, pkce_verifier:)
+      if context.oauth_state
+        return OAuth.new(context.http).exchange(context, callback_payload, callback_url, pkce_verifier)
+      end
+
       identifier = callback_payload["identifier"].to_s.strip.delete_prefix("@")
       app_password = callback_payload["app_password"].to_s.strip
       session = Client.new(context.http, context.instance_host)
@@ -53,7 +69,7 @@ module SignalcraftBluesky
     end
 
     def account_identity(context:, credentials:)
-      profile = Client.new(context.http, credentials["pds"])
+      profile = Client.for(context.http, credentials)
                       .get("app.bsky.actor.getProfile", { actor: credentials["did"] }, token: credentials["access_jwt"])
       SP::AccountIdentity.new(provider_account_id: credentials["did"], handle: profile["handle"] || credentials["handle"],
                               display_name: profile["displayName"].presence || profile["handle"] || credentials["handle"],
@@ -66,7 +82,9 @@ module SignalcraftBluesky
     # (04, Credential refresh).
     def refresh_credentials(context:)
       credentials = context.credentials
-      client = Client.new(context.http, credentials["pds"])
+      return OAuth.new(context.http).refresh(credentials) if credentials["auth"] == "oauth"
+
+      client = Client.for(context.http, credentials)
       session = client.post("com.atproto.server.refreshSession", nil, token: credentials["refresh_jwt"])
       credential_set(session, identifier: credentials["identifier"], app_password: credentials["app_password"],
                               entryway: credentials["entryway"])
@@ -86,7 +104,9 @@ module SignalcraftBluesky
 
     def revoke_credentials(context:)
       credentials = context.credentials
-      Client.new(context.http, credentials["pds"])
+      return nil if credentials["auth"] == "oauth" # tokens expire; there is no app-password session to end
+
+      Client.for(context.http, credentials)
             .post("com.atproto.server.deleteSession", nil, token: credentials["refresh_jwt"])
     end
 
@@ -124,7 +144,7 @@ module SignalcraftBluesky
 
       credentials = context.credentials
       bytes = media.read(limit: MAX_IMAGE_BYTES)
-      blob = Client.new(context.http, credentials["pds"]).upload("com.atproto.repo.uploadBlob", bytes,
+      blob = Client.for(context.http, credentials).upload("com.atproto.repo.uploadBlob", bytes,
                                                                   content_type: media.content_type,
                                                                   token: credentials["access_jwt"])
       SP::MediaResult.ready({ "blob" => blob.fetch("blob"), "width" => media.width, "height" => media.height },
@@ -155,7 +175,7 @@ module SignalcraftBluesky
       receipt = SP::PublishReceipt.new(submission_started_at: started, idempotency_key: idempotency_key,
                                        checkpoint: { "created_at" => created_at, "did" => credentials["did"] })
       begin
-        created = Client.new(context.http, credentials["pds"]).post(
+        created = Client.for(context.http, credentials).post(
           "com.atproto.repo.createRecord", { repo: credentials["did"], collection: COLLECTION, record: record },
           token: credentials["access_jwt"], creates: true
         )
@@ -172,7 +192,7 @@ module SignalcraftBluesky
       created_at = receipt.checkpoint && receipt.checkpoint["created_at"]
       return SP::ReconcileResult.new(status: "unknown") unless created_at
 
-      listed = Client.new(context.http, credentials["pds"]).get(
+      listed = Client.for(context.http, credentials).get(
         "com.atproto.repo.listRecords", { repo: credentials["did"], collection: COLLECTION, limit: RECONCILE_WINDOW },
         token: credentials["access_jwt"]
       )
@@ -187,7 +207,7 @@ module SignalcraftBluesky
     # Metrics from each post view (02-5, Metrics); Bluesky reports no views.
     def fetch_metrics(context:, published_posts:)
       credentials = context.credentials
-      client = Client.new(context.http, credentials["pds"])
+      client = Client.for(context.http, credentials)
       uris = published_posts.to_h { |post| ["at://#{credentials['did']}/#{COLLECTION}/#{post.remote_post_id}", post.remote_post_id] }
       found = {}
       uris.keys.each_slice(25) do |batch|
@@ -251,7 +271,7 @@ module SignalcraftBluesky
 
     # A short-lived token from the account's PDS for one method at another service.
     def service_token(context, credentials, audience, method)
-      Client.new(context.http, credentials["pds"])
+      Client.for(context.http, credentials)
             .get("com.atproto.server.getServiceAuth", { aud: audience, lxm: method, exp: Time.now.to_i + 1800 },
                  token: credentials["access_jwt"]).fetch("token")
     end
@@ -330,6 +350,10 @@ end
 #   video_service (writers)
 #   self.video_service
 #   credential_form(context:)
+#   oauth_available?          Offered when the server is publicly reachable (its client metadata must be
+#                             fetchable by Bluesky); otherwise only the app-password form.
+#   client_metadata(base_url:)
+#   authorization_request(context:, callback_url:, state:, pkce_challenge:)
 #   exchange_authorization(context:, callback_payload:, callback_url:, pkce_verifier:)
 #   account_identity(context:, credentials:)
 #   refresh_credentials(context:)  Refreshes the session; when the refresh token is no longer accepted, starts a

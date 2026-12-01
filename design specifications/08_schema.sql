@@ -184,6 +184,7 @@ CREATE TABLE oauth_states (
   plugin_app_registration_id    uuid NOT NULL REFERENCES plugin_app_registrations,
   reauthorize_social_account_id uuid,
   pkce_verifier                 text,              -- encrypted
+  addon_state                   text,              -- encrypted; the addon's sign-in state (11-9)
   created_at                    timestamptz NOT NULL DEFAULT now(),
   expires_at                    timestamptz NOT NULL,
   consumed_at                   timestamptz,

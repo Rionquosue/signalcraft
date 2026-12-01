@@ -77,7 +77,7 @@ Each item has a spec sheet; the index (`design specifications/11_Remaining_Featu
 | 11-6 | Done |
 | 11-7 | Done (accent-insensitive only where the `unaccent` extension is installed) |
 | 11-8 | Done |
-| 11-9 | Video done; atproto OAuth not built |
+| 11-9 | Done; atproto OAuth is tested against a fake authorization server and still to verify with Bluesky |
 | 11-10 | Done; photo limits and the init endpoint still to verify against TikTok's documentation |
 | 11-11 | CI job and `bin/rollback-check` done (the CI job needs a `FFMPEG_REPO_TOKEN` secret); Jinxxy confirmation open |
 
@@ -202,6 +202,7 @@ CI (`.github/workflows/ci.yml`) runs the first four on every push to `main` and 
 - Enum values in models must match the database's check constraints; `test/models/enum_consistency_test.rb` enforces this.
 - Primary keys are UUIDv7 values generated in `ApplicationRecord`.
 - Schema 1.3 added `approved_link_domains` and `visitor_digest_secrets` (sheet 08, Changes in 1.3).
+- Schema 1.6 added `oauth_states.addon_state` (11-9).
 - Schema 1.5 added `post_targets.track_links` (11-1) and `users.time_format` (11-6).
 - Schema 1.4 added `media_assets.library_path` and `missing_at` and the `media_asset_targets` table, and moved media out of the database; `media_chunks` now holds only uploads in progress (sheet 08, Changes in 1.4).
 

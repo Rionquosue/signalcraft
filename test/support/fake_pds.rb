@@ -1,6 +1,8 @@
 # frozen_string_literal: true
 
 require "base64"
+require "digest"
+require "openssl"
 require "json"
 require "puma"
 
@@ -12,13 +14,17 @@ class FakePds
   HANDLE = "tester.bsky.social"
   PASSWORD = "abcd-efgh-ijkl-mnop"
 
-  attr_reader :records, :calls, :blobs, :videos
+  attr_reader :records, :calls, :blobs, :videos, :pars, :token_requests
   attr_accessor :expire_access, :reject_refresh, :drop_next_create, :rate_limit_next, :video_polls, :video_limit_reached
 
   def initialize
     @records = []
     @blobs = []
     @videos = []
+    @pars = []
+    @token_requests = []
+    @codes = {}
+    @dpop_nonce = "nonce-1"
     @video_polls = 1
     @calls = []
     @generation = 0
@@ -39,10 +45,24 @@ class FakePds
 
   def call(env)
     request = Rack::Request.new(env)
+    oauth = oauth_call(env, request)
+    return oauth if oauth
+
     method = request.path.delete_prefix("/xrpc/")
     raw = request.post? ? request.body.read : ""
     body = env["CONTENT_TYPE"].to_s.include?("json") ? (JSON.parse(raw.presence || "{}") rescue {}) : {}
-    auth = env["HTTP_AUTHORIZATION"].to_s.delete_prefix("Bearer ")
+    header = env["HTTP_AUTHORIZATION"].to_s
+    auth = header.delete_prefix("Bearer ").delete_prefix("DPoP ")
+    # DPoP-bound tokens need a valid proof with the current nonce (11-9).
+    if header.start_with?("DPoP ")
+      problem = dpop_problem(env, request, token: auth)
+      if problem
+        return [401, { "content-type" => "application/json", "dpop-nonce" => @dpop_nonce,
+                       "www-authenticate" => %(DPoP error="use_dpop_nonce") }, [JSON.generate("error" => problem)]]
+      end
+    end
+    # OAuth tokens are DPoP-bound: never accepted as plain bearer tokens.
+    return error(401, "InvalidToken", "DPoP-bound token sent as Bearer") if header.start_with?("Bearer oat-")
     @calls << [method, auth]
 
     case method
@@ -96,7 +116,97 @@ class FakePds
     end
   end
 
+  # Approves the pending sign-in as the account would: returns the code
+  # the authorization server sends to the callback.
+  def approve(request_uri)
+    par = @pars.find { |entry| entry["request_uri"] == request_uri } or raise "unknown request_uri"
+    code = "code-#{SecureRandom.hex(4)}"
+    @codes[code] = par
+    code
+  end
+
   private
+
+  # The authorization server, the PLC directory and well-known documents (11-9).
+  def oauth_call(env, request)
+    case request.path
+    when "/.well-known/oauth-protected-resource" then json("authorization_servers" => [origin])
+    when "/.well-known/oauth-authorization-server"
+      json("issuer" => origin, "pushed_authorization_request_endpoint" => "#{origin}/oauth/par",
+           "authorization_endpoint" => "#{origin}/oauth/authorize", "token_endpoint" => "#{origin}/oauth/token",
+           "dpop_signing_alg_values_supported" => ["ES256"])
+    when "/#{DID}" then json("id" => DID, "service" => [{ "id" => "#atproto_pds", "type" => "AtprotoPersonalDataServer", "serviceEndpoint" => origin }])
+    when "/xrpc/com.atproto.identity.resolveHandle"
+      handle = Rack::Utils.parse_query(env["QUERY_STRING"])["handle"]
+      handle == HANDLE ? json("did" => DID) : error(400, "InvalidRequest", "Unable to resolve handle")
+    when "/oauth/par"
+      form = Rack::Utils.parse_query(request.body.read)
+      return nonce_needed if dpop_problem(env, request)
+
+      entry = form.merge("request_uri" => "urn:ietf:params:oauth:request_uri:#{SecureRandom.hex(6)}")
+      @pars << entry
+      [201, { "content-type" => "application/json", "dpop-nonce" => @dpop_nonce },
+       [JSON.generate("request_uri" => entry["request_uri"], "expires_in" => 60)]]
+    when "/oauth/token"
+      form = Rack::Utils.parse_query(request.body.read)
+      return nonce_needed if dpop_problem(env, request)
+
+      @token_requests << form
+      token_response(form)
+    end
+  end
+
+  def token_response(form)
+    case form["grant_type"]
+    when "authorization_code"
+      par = @codes.delete(form["code"])
+      ok = par && par["redirect_uri"] == form["redirect_uri"] &&
+           par["code_challenge"] == Base64.urlsafe_encode64(Digest::SHA256.digest(form["code_verifier"].to_s), padding: false)
+      return json({ "error" => "invalid_grant" }, 400) unless ok
+    when "refresh_token"
+      return json({ "error" => "invalid_grant" }, 400) if reject_refresh || form["refresh_token"] != @refresh
+    else return json({ "error" => "unsupported_grant_type" }, 400)
+    end
+    @generation += 1
+    @expire_access = false
+    @access = "oat-#{@generation}"
+    @refresh = "ort-#{@generation}"
+    json("access_token" => @access, "refresh_token" => @refresh, "token_type" => "DPoP", "expires_in" => 3600,
+         "scope" => "atproto transition:generic", "sub" => DID)
+  end
+
+  def nonce_needed
+    [400, { "content-type" => "application/json", "dpop-nonce" => @dpop_nonce }, [JSON.generate("error" => "use_dpop_nonce")]]
+  end
+
+  # Why a DPoP proof is unacceptable, or nil: signature, method, URL, nonce,
+  # token hash, and the same key for the whole sign-in.
+  def dpop_problem(env, request, token: nil)
+    head, claims_part, signature = env["HTTP_DPOP"].to_s.split(".")
+    return "missing proof" unless signature
+
+    header = JSON.parse(Base64.urlsafe_decode64(head))
+    claims = JSON.parse(Base64.urlsafe_decode64(claims_part))
+    jwk = header["jwk"]
+    group = OpenSSL::PKey::EC::Group.new("prime256v1")
+    point = OpenSSL::PKey::EC::Point.new(group, OpenSSL::BN.new("\x04".b + Base64.urlsafe_decode64(jwk["x"]) + Base64.urlsafe_decode64(jwk["y"]), 2))
+    key = OpenSSL::PKey::EC.new(OpenSSL::ASN1::Sequence([
+      OpenSSL::ASN1::Sequence([OpenSSL::ASN1::ObjectId("id-ecPublicKey"), OpenSSL::ASN1::ObjectId("prime256v1")]),
+      OpenSSL::ASN1::BitString(point.to_octet_string(:uncompressed))
+    ]).to_der)
+    raw = Base64.urlsafe_decode64(signature)
+    der = OpenSSL::ASN1::Sequence([OpenSSL::ASN1::Integer(OpenSSL::BN.new(raw[0, 32], 2)),
+                                   OpenSSL::ASN1::Integer(OpenSSL::BN.new(raw[32, 32], 2))]).to_der
+    return "bad signature" unless key.verify(OpenSSL::Digest.new("SHA256"), der, "#{head}.#{claims_part}")
+    return "wrong method or URL" unless claims["htm"] == request.request_method && claims["htu"] == "#{origin}#{request.path}"
+    return "nonce" unless claims["nonce"] == @dpop_nonce
+    return "wrong token hash" if token && claims["ath"] != Base64.urlsafe_encode64(Digest::SHA256.digest(token), padding: false)
+
+    @dpop_key ||= jwk
+    "different key" unless @dpop_key == jwk
+  rescue ArgumentError, JSON::ParserError, OpenSSL::PKey::PKeyError
+    "unreadable proof"
+  end
 
   def new_session
     @generation += 1
@@ -145,7 +255,7 @@ end
 #   DID
 #   HANDLE
 #   PASSWORD
-#   records, calls, blobs, videos (readers)
+#   records, calls, blobs, videos, pars, token_requests (readers)
 #   expire_access, reject_refresh, drop_next_create, rate_limit_next, video_polls, video_limit_reached
 #      (accessors)
 #   initialize
@@ -153,7 +263,14 @@ end
 #   stop
 #   token(kind, generation = @generation)
 #   call(env)
+#   approve(request_uri)      Approves the pending sign-in as the account would: returns the code the
+#                             authorization server sends to the callback.
 #   (private)
+#   oauth_call(env, request)  The authorization server, the PLC directory and well-known documents (11-9).
+#   token_response(form)
+#   nonce_needed
+#   dpop_problem(env, request, token: nil)  Why a DPoP proof is unacceptable, or nil: signature, method, URL,
+#                             nonce, token hash, and the same key for the whole sign-in.
 #   new_session
 #   authed(auth)
 #   create(body)

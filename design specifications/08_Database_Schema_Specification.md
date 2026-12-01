@@ -1,6 +1,6 @@
 # Database schema — specification sheet
 
-Schema 1.5 • 1 December 2026 • Proposed implementation contract
+Schema 1.6 • 1 December 2026 • Proposed implementation contract
 
 ## Purpose and companions
 
@@ -302,6 +302,10 @@ Solid Queue tables are owned by `social_migrator` and used by `social_app`. The 
 ## Capacity notes
 
 Media files live in the media library, outside the database; back up both together (02, Storage characteristics). `media_chunks` only holds uploads in progress. Everything else is small; at 10,000 targets per month, delivery tables grow by tens of megabytes per year.
+
+## Changes in 1.6
+
+- `oauth_states.addon_state` (encrypted): what an addon keeps between starting a sign-in and its callback, such as atproto OAuth's DPoP key and authorization server (11-9).
 
 ## Changes in 1.5
 

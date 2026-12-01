@@ -18,6 +18,10 @@ posts to that account wait until it's reconnected.
 - **OAuth:** the host owns the state: single-use, bound to the session,
   valid for 10 minutes, with PKCE. Reconnecting must return the same
   provider account.
+- **Sign-in beside a form:** an addon can offer an OAuth sign-in next to its
+  credential form (Bluesky's atproto OAuth). The host then keeps the
+  addon's own sign-in state, encrypted, with the pending sign-in
+  (`oauth_states.addon_state`, schema 1.6).
 - **Credential forms:** the addon declares fields; secrets are never shown
   again after saving.
 - **Storage:** credentials are encrypted with Active Record encryption.

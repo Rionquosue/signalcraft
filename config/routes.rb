@@ -75,6 +75,7 @@ Rails.application.routes.draw do
   scope "integrations/:plugin_id", as: :integration, constraints: { plugin_id: /[a-z0-9_-]+/ } do
     post "connect", to: "integrations#connect", as: :connect
     get "callback", to: "integrations#callback", as: :callback
+    get "client-metadata.json", to: "integrations#client_metadata", as: :client_metadata, defaults: { format: :json }
     get "credentials/new", to: "integrations#new_credentials", as: :new_credentials
     post "credentials", to: "integrations#create_credentials", as: :credentials
     get "relay/media/:token", to: "relay_media#show", as: :relay_media, constraints: { token: /[A-Za-z0-9_-]{20,100}/ }

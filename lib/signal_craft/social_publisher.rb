@@ -43,8 +43,10 @@ module SignalCraft
 
     # --- Connecting accounts (04, OAuth, webhooks and lifecycle) ---------------
 
-    # Where to send the user to sign in to the provider.
-    AuthorizationRequest = Struct.new(:url, keyword_init: true)
+    # Where to send the user to sign in to the provider. `state` is the
+    # addon's JSON-compatible Hash to get back in the callback (stored
+    # encrypted by the host), or nil.
+    AuthorizationRequest = Struct.new(:url, :state, keyword_init: true)
 
     # What the host stores, encrypted. `credentials` is a JSON-compatible
     # Hash; `expires_at` is when it needs refreshing (nil if it never does).
@@ -202,7 +204,7 @@ end
 #   self.pending(next_poll_at:, receipt: nil)
 #   self.unknown(receipt: nil)
 #   ReconcileResult (status, receipt, next_poll_at, published_at, remote_post_id, remote_url)
-#   AuthorizationRequest (url)  Where to send the user to sign in to the provider.
+#   AuthorizationRequest (url, state)  Where to send the user to sign in to the provider.
 #   CredentialSet (credentials, expires_at, scopes)  What the host stores, encrypted.
 #   AccountIdentity (provider_account_id, display_name, handle, profile_url, account_type)  The provider account
 #                             the credentials belong to.

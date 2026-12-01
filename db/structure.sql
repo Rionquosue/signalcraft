@@ -445,6 +445,7 @@ CREATE TABLE public.oauth_states (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     expires_at timestamp with time zone NOT NULL,
     consumed_at timestamp with time zone,
+    addon_state text,
     CONSTRAINT oauth_states_check CHECK ((expires_at <= (created_at + '00:10:00'::interval))),
     CONSTRAINT oauth_states_state_digest_check CHECK ((octet_length(state_digest) = 32))
 );
@@ -4446,6 +4447,7 @@ ALTER TABLE ONLY public.workspace_plugins
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261201000002'),
 ('20261201000001'),
 ('20261130000002'),
 ('20261130000001'),
