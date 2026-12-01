@@ -25,7 +25,7 @@ End every task with:
 
 ## Token efficiency
 
-- Don't update documents other than `../filestructure.md`, `../variables.md` and `../classes.md`. If another document (README, DEVELOPMENT, ACCEPTANCE, the design specifications) looks out of date, tell the owner.
+- Don't update documents other than `../filestructure.md`, `../variables.md`, `../classes.md` and the feature documents in `../features/`. Update the feature document of any feature you change in the same commit (what it does, how to use it, code, settings, tests, what's missing); add one for a new feature and list it in `../features/README.md`. If another document (README, DEVELOPMENT, ACCEPTANCE, the design specifications) looks out of date, tell the owner.
 - Use `../filestructure.md` to find files instead of searching the whole tree.
 - Read only the code the change touches. Don't re-read a file you already have.
 - Keep `../classes.md` current when you add, rename or remove a class or module. If it grows too large, split it into `../classes/<area>.md` and leave an index.
