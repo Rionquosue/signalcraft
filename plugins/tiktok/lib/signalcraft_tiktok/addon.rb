@@ -69,17 +69,26 @@ module SignalcraftTiktok
 
     # --- Publishing ----------------------------------------------------------------
 
+    # Photo posts (11-10): verify the count, size and type at implementation.
+    MAX_PHOTOS = 35
+    PHOTO_SIDE = 1080
+    PHOTO_BYTES = 20_000_000
+    PHOTO_TYPES = %w[image/jpeg image/webp].freeze
+    TITLE_LIMIT = 90
+
     def validate(context:, target:)
-      raise SP::ValidationError, "TikTok posts need a video." if target.media.empty?
-      raise SP::ValidationError, "TikTok posts take one video." if target.media.size > 1
+      raise SP::ValidationError, "TikTok posts need a photo or video." if target.media.empty?
+      raise SP::ValidationError, "TikTok photo posts take up to #{MAX_PHOTOS} photos." if target.media.size > MAX_PHOTOS
       raise SP::ValidationError, "TikTok captions can be at most #{CAPTION_LIMIT} characters." if target.text.to_s.length > CAPTION_LIMIT
 
       true
     end
 
-    # H.264 MP4 is preferred; other video is converted, photos are refused.
+    # H.264 MP4 is preferred; other video is converted. Photos are JPEG or
+    # WebP up to 1080 pixels and 20 MB; others get a 1080-pixel JPEG copy.
     def media_variant(context:, media:)
-      raise SP::ValidationError, "Photo posts to TikTok are not supported yet; attach a video." unless media.media_kind == "video"
+      return photo_variant(media) if media.media_kind == "image"
+      raise SP::ValidationError, "TikTok takes photos and videos only." unless media.media_kind == "video"
       return nil if media.content_type == "video/mp4"
 
       { operation: "transcode", output_format: "mp4", variant_key: "tiktok-mp4", parameters: { "quality" => 23 } }
@@ -91,6 +100,10 @@ module SignalcraftTiktok
 
     def publish(context:, target:, media_handles:, idempotency_key:, checkpoint:)
       validate(context: context, target: target)
+      kinds = media_handles.map { |item| context.media_input(item["handle"]["asset_id"]).media_kind }.uniq
+      return publish_photos(context, target, media_handles, idempotency_key, checkpoint) if kinds == ["image"]
+      raise SP::ValidationError, "TikTok posts take one video, or photos only." if media_handles.size > 1
+
       credentials = context.credentials
       media = context.media_input(media_handles.first["handle"]["asset_id"])
       state = checkpoint || {}
@@ -112,8 +125,9 @@ module SignalcraftTiktok
       when "PUBLISH_COMPLETE"
         id = Array(data["publicaly_available_post_id"]).first || publish_id
         handle = context.social_account.handle
+        kind = receipt.checkpoint["photo"] ? "photo" : "video"
         SP::ReconcileResult.new(status: "published", remote_post_id: id.to_s, published_at: Time.now.utc, receipt: receipt,
-                                remote_url: handle && id != publish_id ? "https://www.tiktok.com/@#{handle}/video/#{id}" : nil)
+                                remote_url: handle && id != publish_id ? "https://www.tiktok.com/@#{handle}/#{kind}/#{id}" : nil)
       when "FAILED"
         raise SP::PermanentFailure.new("TikTok could not publish this video (#{data['fail_reason'] || 'failed'}).",
                                        delivery_state: "not_submitted")
@@ -159,6 +173,59 @@ module SignalcraftTiktok
                        "api" => origin(context, "https://#{API}") },
         expires_at: Time.now.utc + data.fetch("expires_in", 86_400).to_i, scopes: data["scope"].to_s.split(",")
       )
+    end
+
+    def photo_variant(media)
+      side = [media.width.to_i, media.height.to_i].max
+      fits = PHOTO_TYPES.include?(media.content_type) && media.byte_size <= PHOTO_BYTES && side.between?(1, PHOTO_SIDE)
+      return nil if fits
+
+      factor = side.positive? ? [PHOTO_SIDE.fdiv(side), 1.0].min : 1.0
+      width = [(media.width.to_i * factor).floor, 16].max
+      height = [(media.height.to_i * factor).floor, 16].max
+      { operation: "resize", output_format: "jpg", variant_key: "tiktok-photo-#{width}x#{height}",
+        parameters: { "width" => width, "height" => height, "fit" => "contain", "jpeg_quality" => 85 } }
+    end
+
+    # Photos are fetched by TikTok from signed URLs on the media address, so
+    # the owner must have verified that address with TikTok (11-10).
+    def publish_photos(context, target, media_handles, idempotency_key, checkpoint)
+      unless context.settings["photo_domain_verified"] == true
+        raise SP::ValidationError, "TikTok photo posts need this server's media address verified with TikTok. " \
+                                   "Turn on \"Media address verified with TikTok\" in Settings → Plugins once it is."
+      end
+
+      state = checkpoint
+      unless state && state["publish_id"]
+        privacy, allow_comments = creator_choices(context, context.credentials)
+        urls = media_handles.map { |item| context.media_signed_url(item["handle"]["asset_id"], expires_in: 6 * 3600) }
+        text = target.text.to_s
+        data = call(context.http, context.credentials, :post, "/v2/post/publish/content/init/", json: {
+                      post_info: { title: text.lines.first.to_s.strip[0, TITLE_LIMIT], description: text,
+                                   privacy_level: privacy, disable_comment: !allow_comments },
+                      source_info: { source: "PULL_FROM_URL", photo_cover_index: 0, photo_images: urls },
+                      post_mode: "DIRECT_POST", media_type: "PHOTO"
+                    }).fetch("data")
+        state = { "publish_id" => data.fetch("publish_id"), "photo" => true }
+        context.checkpoints.save!(state)
+      end
+      receipt = SP::PublishReceipt.new(submission_started_at: Time.now.utc, idempotency_key: idempotency_key,
+                                       remote_request_id: state["publish_id"], checkpoint: state)
+      SP::PublishResult.pending(next_poll_at: Time.now.utc + POLL, receipt: receipt)
+    end
+
+    # The privacy level and comment setting this creator allows right now.
+    def creator_choices(context, credentials)
+      creator = call(context.http, credentials, :post, "/v2/post/publish/creator_info/query/", json: {}).fetch("data", {})
+      options = Array(creator["privacy_level_options"])
+      audited = (context.social_account.capabilities || {})["audited"] == true
+      privacy = audited ? (context.settings["privacy_level"].presence || options.first) : "SELF_ONLY"
+      raise SP::ValidationError, "This TikTok account can't post with visibility #{privacy}." unless options.include?(privacy)
+
+      allow_comments = context.settings.fetch("allow_comments", true)
+      raise SP::ValidationError, "This TikTok account has comments turned off." if allow_comments && creator["comment_disabled"]
+
+      [privacy, allow_comments]
     end
 
     # Creator info first: the chosen privacy and comment setting must be
@@ -281,8 +348,13 @@ end
 #   refresh_credentials(context:)
 #   account_identity(context:, credentials:)
 #   capabilities(context:)    Whether the operator's app passed TikTok's audit decides if posts can be public.
+#   MAX_PHOTOS                Photo posts (11-10): verify the count, size and type at implementation.
+#   PHOTO_SIDE
+#   PHOTO_BYTES
+#   PHOTO_TYPES
+#   TITLE_LIMIT
 #   validate(context:, target:)
-#   media_variant(context:, media:)  H.264 MP4 is preferred; other video is converted, photos are refused.
+#   media_variant(context:, media:)  H.264 MP4 is preferred; other video is converted.
 #   prepare_media(context:, media:, checkpoint:)
 #   publish(context:, target:, media_handles:, idempotency_key:, checkpoint:)
 #   reconcile(context:, receipt:)
@@ -291,6 +363,11 @@ end
 #   origin(context, default)
 #   base(host)
 #   token(context, **form)
+#   photo_variant(media)
+#   publish_photos(context, target, media_handles, idempotency_key, checkpoint)  Photos are fetched by TikTok
+#                             from signed URLs on the media address, so the owner must have verified that
+#                             address with TikTok (11-10).
+#   creator_choices(context, credentials)  The privacy level and comment setting this creator allows right now.
 #   initialize_post(context, credentials, target, media)  Creator info first: the chosen privacy and comment
 #                             setting must be allowed for this creator right now (02-2, Creator info).
 #   upload(context, media, state)  Sends the remaining chunks with Content-Range; a 403 means the upload URL

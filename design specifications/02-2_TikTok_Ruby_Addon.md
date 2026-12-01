@@ -45,7 +45,7 @@ settings:
 |---|---|
 | Creator info | Before every post, query creator info (`/v2/post/publish/creator_info/query/`) and validate privacy level and comment, duet and stitch settings against what the creator currently allows. |
 | Video limits | MP4 (preferred), WebM or MOV; H.264 preferred; 23–60 fps; 360–4096 px per side; up to 10 minutes and 4 GB through the upload endpoint. The host's processor caps uploads at 256 MiB and 600 seconds, which is within these limits. |
-| Photos | WebP or JPEG, up to 1080p and 20 MB each; confirm the photo transfer method at implementation. |
+| Photos | WebP or JPEG, up to 1080p and 20 MB each, sent by `PULL_FROM_URL` from the server's verified media address (11-10). |
 | Upload | `FILE_UPLOAD`: initialize, then upload sequential chunks from `media.open`. Files under 5 MB go in one chunk; otherwise chunks are 5–64 MB, the last up to 128 MB, at most 1,000 chunks, each with `Content-Range`. A 403 means the upload URL expired: start a new upload. The upload URL and offsets are saved as a checkpoint. `PULL_FROM_URL` is not used (it needs a verified domain). |
 | Status | After initialization, poll the publish status and return `pending` until TikTok reports the post complete or failed. |
 

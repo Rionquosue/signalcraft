@@ -78,7 +78,7 @@ Each item has a spec sheet; the index (`design specifications/11_Remaining_Featu
 | 11-7 | Done (accent-insensitive only where the `unaccent` extension is installed) |
 | 11-8 | Done |
 | 11-9 | Bluesky video and atproto OAuth |
-| 11-10 | TikTok photo posts |
+| 11-10 | Done; photo limits and the init endpoint still to verify against TikTok's documentation |
 | 11-11 | Deployment smoke test in CI, rollback rehearsal, Jinxxy confirmation |
 
 ### Media processing

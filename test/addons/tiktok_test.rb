@@ -98,14 +98,57 @@ class TiktokAddonTest < ActionDispatch::IntegrationTest
     assert publish!(account, video!(800)).blocked_by_validation_failed?
   end
 
-  test "photos are refused with an explanation" do
-    account = connect!
-    photo = original_asset(Random.bytes(800))
-    photo.update!(state: "ready", content_type: "image/jpeg", media_kind: "image", ready_at: Time.current)
-    target = publish!(account, photo, rounds: 1)
-    assert target.blocked_by_validation_failed?
-    assert_match(/Photo posts/, target.publish_attempts.last.safe_message)
+  def photo!(name, width: 1080, height: 1080, type: "image/jpeg")
+    asset = original_asset(Random.bytes(800), name: name)
+    asset.update!(state: "ready", content_type: type, media_kind: "image", ready_at: Time.current,
+                  metadata: { "width" => width, "height" => height })
+    asset
   end
+
+  test "photo posts wait for the owner to confirm the media address is verified (11-10)" do
+    account = connect!
+    with_settings(public_media_base_url: "https://media.example.org") do
+      target = publish!(account, photo!("one.jpg"), rounds: 1)
+      assert target.blocked_by_validation_failed?
+      assert_match(/verified with TikTok/, target.publish_attempts.last.safe_message)
+      assert_empty @api.photo_inits
+    end
+  end
+
+  test "photo posts send signed URLs by PULL_FROM_URL and are polled until published (11-10)" do
+    account = connect!
+    WorkspacePlugin.find_or_create_by!(workspace: workspaces(:studio), plugin_id: "tiktok") { |w| w.assign_attributes(enabled: true, settings_schema_version: 1) }
+                   .update_settings!({ "photo_domain_verified" => true }, by: users(:alice))
+    with_settings(public_media_base_url: "https://media.example.org") do
+      target = new_target(account: account, body: "Three photos\nFrom the trip")
+      target.post.update!(body: "Three photos\nFrom the trip")
+      target.post.update_shared_media!(%w[a.jpg b.jpg c.jpg].map { |n| { media_asset: photo!(n) } }, by: users(:bob))
+      target.reload.publish_now!(by: users(:bob))
+      6.times do
+        with_tiktok { perform_enqueued_jobs { Publishing::Dispatcher.new(owner: "test").run } }
+        break if target.reload.published? || target.blocked? || target.failed?
+
+        travel_to [target.retry_at, target.next_poll_at, Time.current].compact.max + 1.second
+      end
+
+      assert target.published?, target.state
+      init = @api.photo_inits.sole
+      assert_equal ["PULL_FROM_URL", "PHOTO", "Three photos"],
+                   [init.dig("source_info", "source"), init["media_type"], init.dig("post_info", "title")]
+      assert_equal 3, init.dig("source_info", "photo_images").size
+      assert init.dig("source_info", "photo_images").all? { |url| url.start_with?("https://media.example.org/fetch/") }
+      assert_match %r{/photo/}, target.remote_url.to_s
+    end
+  end
+
+  test "a large photo gets a 1080-pixel JPEG copy first (11-10)" do
+    addon = SignalcraftTiktok::Addon.new
+    media = SignalCraft::SocialPublisher::MediaInput.new(content_type: "image/png", byte_size: 900, media_kind: "image",
+                                                         width: 4000, height: 3000)
+    spec = addon.media_variant(context: nil, media: media)
+    assert_equal ["resize", "jpg", 1080, 810], [spec[:operation], spec[:output_format], spec[:parameters]["width"], spec[:parameters]["height"]]
+  end
+
   test "video counts are mapped" do
     target = publish!(connect!, video!(800))
     metrics = poll_metrics!(target, @http)
@@ -128,5 +171,8 @@ end
 #   test "an unaudited app posts privately, uploading every chunk with its range"
 #   test "an expired upload URL starts a new upload"
 #   test "creator settings that forbid the post block it"
-#   test "photos are refused with an explanation"
+#   photo!(name, width:, height:, type:)
+#   test "photo posts wait for the owner to confirm the media address is verified (11-10)"
+#   test "photo posts send signed URLs by PULL_FROM_URL and are polled until published (11-10)"
+#   test "a large photo gets a 1080-pixel JPEG copy first (11-10)"
 #   test "video counts are mapped"

@@ -54,7 +54,12 @@ with a "Verify at implementation" list.
 - **Videos:** uploaded in Content-Range chunks with progress saved in
   checkpoints, so a retry continues; a fresh upload starts if TikTok's upload
   URL expired. Publish status is polled.
-- **Not built yet:** photo posts (sheet 11-10).
+- **Photos:** up to 35 JPEG or WebP photos (larger or other images get a
+  1080-pixel JPEG copy). TikTok fetches them from signed URLs on the
+  server's media address (`PULL_FROM_URL`), so `public_media_base_url` must
+  be set and verified with TikTok; the owner then turns on "Media address
+  verified with TikTok" in Settings → Plugins. Until then photo posts are
+  blocked with that explanation. Title is the first line (90 characters).
 
 ## YouTube (`plugins/youtube`, sheet 02-3)
 

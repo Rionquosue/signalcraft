@@ -9,11 +9,12 @@ require "puma"
 class FakeTiktok
   OPEN_ID = "open-id-123"
 
-  attr_reader :inits, :chunks, :calls
+  attr_reader :photo_inits, :inits, :chunks, :calls
   attr_accessor :privacy_options, :comment_disabled, :expire_next_upload, :status_polls
 
   def initialize
     @inits = []
+    @photo_inits = []
     @chunks = []
     @calls = []
     @privacy_options = %w[PUBLIC_TO_EVERYONE SELF_ONLY]
@@ -57,6 +58,9 @@ class FakeTiktok
       @inits << body
       @chunks.clear
       ok("publish_id" => "v_pub_#{@inits.size}", "upload_url" => "#{origin}/upload/#{@inits.size}")
+    when "/v2/post/publish/content/init/"
+      @photo_inits << body
+      ok("publish_id" => "p_pub_#{@photo_inits.size}")
     when "/v2/video/query/"
       ok("videos" => Array(body.dig("filters", "video_ids")).map { |id| { "id" => id, "view_count" => 3000, "like_count" => 200, "comment_count" => 12, "share_count" => 8 } })
     when "/v2/post/publish/status/fetch/"
@@ -80,7 +84,7 @@ end
 #
 # FakeTiktok (this file)
 #   OPEN_ID
-#   inits, chunks, calls (readers)
+#   photo_inits, inits, chunks, calls (readers)
 #   privacy_options, comment_disabled, expire_next_upload, status_polls (accessors)
 #   initialize
 #   origin

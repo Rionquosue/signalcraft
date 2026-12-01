@@ -1,5 +1,6 @@
 # TikTok addon (design specifications/02-2). Video by FILE_UPLOAD; photo
-# posts need PULL_FROM_URL from a verified domain, which is not used.
+# posts by PULL_FROM_URL from the server's media address, once the owner
+# confirms it is verified with TikTok (11-10).
 id: tiktok
 kind: social
 name: TikTok
@@ -11,7 +12,7 @@ auth:
   scopes: [user.info.basic, video.publish, video.list]
 capabilities:
   text: false
-  images: false
+  images: true
   video: true
   audio: false
   alt_text: false
@@ -31,6 +32,11 @@ settings:
     type: boolean
     default: true
     label: Allow comments
+  - key: photo_domain_verified
+    type: boolean
+    default: false
+    label: Media address verified with TikTok
+    help: Photo posts need this server's public media address verified as a URL prefix for your TikTok app.
 hosts:
   - open.tiktokapis.com
   - www.tiktok.com
