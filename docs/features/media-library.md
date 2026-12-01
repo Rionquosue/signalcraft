@@ -15,6 +15,18 @@ isolated FFmpeg service before it's ever shown or published.
 - **Add files directly** by copying them into the library folder or any
   subfolder. The scan (every 10 minutes) adds them to every workspace's
   index and validates them.
+- **Browse** on the Media page: folders from the library on the left, each
+  original with its size, dimensions or duration, state, and where it's used
+  ("Used in 3 posts" or "Not used"). "N versions" opens its modified
+  versions, each with chips for the platforms it was made for, or "Added
+  from the folder". Filter by kind, state (including Missing), platform and
+  "Not used". Uploading while a folder is open stores the file in that folder.
+- **Actions:** Try again (a file whose check failed), Declare protected /
+  Withdraw protection, Remove from this workspace (the file stays in the
+  folder; refused while a draft or scheduled post uses it), and Rescan now
+  for owners.
+- **Storage:** the Media page and (for owners) the queue page show use
+  against the workspace's quota, as a warning from 90%.
 - **Protection:** an image declared protected against AI training is
   published byte-for-byte; no adjusted copies are made of it.
 
@@ -56,6 +68,7 @@ isolated FFmpeg service before it's ever shown or published.
 |---|---|
 | Library files and names | `Media::Library` |
 | Scan | `Media::LibraryScan`, `MediaLibraryScanJob` |
+| Browser and clean-up | `Media::Browser`, `Media::GarbageCollector`, `web/views/media_assets/` |
 | Uploads | `Media::Uploads`, `Media::Chunks`, `UploadsController`, `upload_controller.js` |
 | Processing | `Media`, `Media::Processor`, `Media::Probe`, `Media::RemoteCleanup`, `SignalCraft::FfmpegClient`, `MediaProcessingJob` |
 | Previews and fetches | `Media::Preview`, `MediaStreaming`, `MediaAssetsController`, `MediaFetchesController`, `SignedMediaUrl` |
@@ -63,7 +76,7 @@ isolated FFmpeg service before it's ever shown or published.
 
 ## Settings
 
-`media_library_path`, `max_upload_bytes`, `media_chunk_bytes`,
+`media_library_path`, `media_processing_deadline_minutes`, `max_upload_bytes`, `media_chunk_bytes`,
 `max_uploads_per_user`, `workspace_media_quota_bytes`,
 `max_range_response_bytes`, `ffmpeg_base_url`, `ffmpeg_api_key`,
 `public_media_base_url`, `signed_media_url_ttl_seconds`.
@@ -74,10 +87,20 @@ isolated FFmpeg service before it's ever shown or published.
 client), `uploads_controller_test`, `media_assets_controller_test`,
 `media_fetches_controller_test`, `media_asset_test`, `bin/deploy-smoke`.
 
+## Housekeeping
+
+- **Clean-up** (daily, in `MediaCleanupJob`): an index entry no post,
+  target, attempt, provider handle, fetch link, relay grant, active job or
+  version uses is marked after 7 days, and deleted 7 days after that unless
+  something used it again. A deleted modified version's file is removed once
+  no workspace indexes it; originals' files are never removed.
+- **Deadline:** a processing job still active after
+  `media_processing_deadline_minutes` (default 60) is abandoned; a check
+  that was abandoned leaves the file "Couldn't check this file" with Try again.
+- **Duplicates:** uploading bytes the workspace already has links to the
+  existing file instead of rejecting the upload.
+
 ## Not built yet
 
-- A library browser that groups versions under their original, with platform
-  tags, folders and missing files (sheet 11-4).
-- Media garbage collection and storage use on the dashboard (sheet 11-5).
-- An overall deadline for a job stuck in `processing`, and linking a
-  duplicate upload to the existing asset instead of rejecting it (sheet 11-5).
+- Video thumbnails (videos show the player) and "Use in new post" from the
+  Media page (sheet 11-4).

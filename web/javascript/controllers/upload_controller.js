@@ -6,7 +6,7 @@ import { Controller } from "@hotwired/stimulus"
 // a reload, because the session ID is remembered per file in this browser.
 export default class extends Controller {
   static targets = ["input", "status", "progress"]
-  static values = { workspace: String, createUrl: String }
+  static values = { workspace: String, createUrl: String, folder: String }
 
   async start() {
     const file = this.inputTarget.files[0]
@@ -16,7 +16,12 @@ export default class extends Controller {
       const session = await this.session(file)
       await this.send(file, session)
       this.say("Checking media…")
-      await this.request(`${this.createUrlValue}/${session.id}/complete`, { method: "POST" })
+      // The library folder being viewed, if any (11-4).
+      await this.request(`${this.createUrlValue}/${session.id}/complete`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ folder: this.folderValue })
+      })
       this.forget(file)
       window.Turbo ? Turbo.visit(window.location.href, { action: "replace" }) : window.location.reload()
     } catch (error) {

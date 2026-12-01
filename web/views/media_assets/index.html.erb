@@ -1,44 +1,78 @@
 <% content_for :title, "Media · SignalCraft" %>
+<%# The media library browser (sheet 11-4): originals with their versions, folders and filters. %>
 
 <div class="workhead">
   <div>
     <h1>Media</h1>
     <% if @workspace %>
-      <p class="sub"><%= @workspace.name %> · <%= number_to_human_size(@usage) %> of
-        <%= number_to_human_size(SignalCraft.settings.workspace_media_quota_bytes) %> used</p>
+      <p class="sub"><%= @workspace.name %> · <%= storage_use(@usage, @workspace.media_quota_bytes) %></p>
     <% end %>
   </div>
+  <% if @workspace && @owner %>
+    <%= button_to "Rescan now", media_rescan_path, params: { workspace_id: @workspace.id }, class: "button" %>
+  <% end %>
 </div>
 
 <% if @workspace.nil? %>
   <div class="empty"><p>You're not a member of any workspace yet.</p></div>
 <% else %>
-  <% if @can_publish %>
-    <section class="upload" data-controller="upload"
-             data-upload-workspace-value="<%= @workspace.id %>"
-             data-upload-create-url-value="<%= uploads_path %>">
-      <label class="button primary">
-        Upload media
-        <input type="file" class="visually-hidden" accept="image/*,video/*,audio/*"
-               data-upload-target="input" data-action="change->upload#start">
-      </label>
-      <p class="sub" data-upload-target="status" role="status" aria-live="polite"></p>
-      <progress max="100" value="0" hidden data-upload-target="progress"></progress>
-    </section>
-  <% end %>
-
-  <% if @assets.empty? %>
-    <div class="empty"><p>No media yet.</p></div>
-  <% else %>
-    <ul class="media-grid">
-      <% @assets.each do |asset| %>
-        <li class="media-item" id="<%= dom_id(asset) %>">
-          <%= render "preview", asset: asset %>
-          <p class="name"><%= asset.original_filename || "Untitled" %></p>
-          <p class="sub"><%= number_to_human_size(asset.byte_size) %> · <%= media_status(asset) %></p>
-          <% if asset.protection_declared? %><p class="badge">Protected (declared)</p><% end %>
-        </li>
+  <% folder = params[:folder].to_s %>
+  <div class="library">
+    <nav class="folders" aria-label="Folders">
+      <p class="rail-heading">Folders</p>
+      <%= link_to "All media", media_assets_path(request.query_parameters.except("folder", "page")),
+                  class: class_names("nav", active: folder.empty?), aria: { current: (folder.empty? ? "page" : nil) } %>
+      <% @browser.folders.each do |name| %>
+        <% value = name.empty? ? "/" : name %>
+        <%= link_to (name.empty? ? "Library" : name), media_assets_path(request.query_parameters.merge("folder" => value).except("page")),
+                    class: class_names("nav", active: folder == value), aria: { current: (folder == value ? "page" : nil) } %>
       <% end %>
-    </ul>
-  <% end %>
+    </nav>
+
+    <div class="library-main">
+      <% if @can_publish %>
+        <section class="upload" data-controller="upload"
+                 data-upload-workspace-value="<%= @workspace.id %>"
+                 data-upload-create-url-value="<%= uploads_path %>"
+                 data-upload-folder-value="<%= folder == "/" ? "" : folder %>">
+          <label class="button primary">
+            Upload media<%= " to #{folder}" if folder.present? && folder != "/" %>
+            <input type="file" class="visually-hidden" accept="image/*,video/*,audio/*"
+                   data-upload-target="input" data-action="change->upload#start">
+          </label>
+          <p class="sub" data-upload-target="status" role="status" aria-live="polite"></p>
+          <progress max="100" value="0" hidden data-upload-target="progress"></progress>
+        </section>
+      <% end %>
+
+      <%= form_with url: media_assets_path, method: :get, class: "toolbar media-filters" do %>
+        <%= hidden_field_tag :workspace_id, @workspace.id %>
+        <%= hidden_field_tag :folder, folder if folder.present? %>
+        <%= label_tag :kind, "Kind", class: "visually-hidden" %>
+        <%= select_tag :kind, options_for_select([["All kinds", ""], ["Images", "image"], ["Videos", "video"], ["Audio", "audio"]], params[:kind]), class: "select" %>
+        <%= label_tag :state, "State", class: "visually-hidden" %>
+        <%= select_tag :state, options_for_select([["Any state", ""], ["Ready", "ready"], ["Checking", "checking"], ["Rejected", "rejected"], ["Missing", "missing"]], params[:state]), class: "select" %>
+        <% if @browser.platforms.any? %>
+          <%= label_tag :platform, "Versions made for", class: "visually-hidden" %>
+          <%= select_tag :platform, options_for_select([["Any platform", ""]] + @browser.platforms.map(&:reverse), params[:platform]), class: "select" %>
+        <% end %>
+        <label class="check"><%= check_box_tag :unused, "1", params[:unused].present? %> Not used</label>
+        <%= submit_tag "Filter", class: "button", name: nil %>
+      <% end %>
+
+      <% if @browser.shown.empty? %>
+        <div class="empty"><p><%= @browser.filters.any? ? "Nothing matches these filters." : "No media yet. Upload a file or copy files into the library folder." %></p></div>
+      <% else %>
+        <ul class="media-grid">
+          <% @browser.shown.each do |asset| %>
+            <%= render "asset", asset: asset, usage: @browser.usage %>
+          <% end %>
+        </ul>
+        <nav class="pager" aria-label="Pages">
+          <% if @browser.page > 1 %><%= link_to "Previous", media_assets_path(request.query_parameters.merge("page" => @browser.page - 1)), class: "button" %><% end %>
+          <% if @browser.more? %><%= link_to "Next", media_assets_path(request.query_parameters.merge("page" => @browser.page + 1)), class: "button" %><% end %>
+        </nav>
+      <% end %>
+    </div>
+  </div>
 <% end %>

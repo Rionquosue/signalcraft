@@ -58,3 +58,20 @@
 .link-list form { margin: 0; }
 .inline-form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
 .inline-form .textinput { flex: 1 1 240px; width: auto; }
+
+/* Media library browser (sheet 11-4) */
+.library { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 24px; align-items: start; }
+.folders { position: sticky; top: 80px; }
+.folders .rail-heading { margin: 0 12px 8px; }
+.media-filters .select { width: auto; }
+.media-item .cardactions { margin-top: 8px; }
+.versions { margin-top: 8px; font-size: 12px; }
+.versions summary { cursor: pointer; color: var(--accent); font-weight: 600; }
+.versions ul { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 8px; }
+.versions li { display: grid; gap: 2px; border-top: 1px solid var(--border); padding-top: 6px; }
+.versions .name { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 899px) {
+  .library { grid-template-columns: 1fr; }
+  .folders { position: static; display: flex; gap: 4px; flex-wrap: wrap; }
+  .folders .rail-heading { flex-basis: 100%; }
+}

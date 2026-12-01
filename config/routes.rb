@@ -46,7 +46,12 @@ Rails.application.routes.draw do
     end
   end
   get "media" => "media_assets#index", as: :media_assets
+  post "media/rescan" => "media_assets#rescan", as: :media_rescan
   get "media/:id" => "media_assets#show", as: :media_asset
+  delete "media/:id" => "media_assets#destroy"
+  post "media/:id/retry" => "media_assets#retry", as: :retry_media_asset
+  post "media/:id/protection" => "media_assets#protect", as: :media_asset_protection
+  delete "media/:id/protection" => "media_assets#unprotect"
   get "fetch/:token" => "media_fetches#show", as: :media_fetch, constraints: { token: /[A-Za-z0-9_-]{20,100}/ }
 
   # Accounts and connecting them through addons (design specifications/04).

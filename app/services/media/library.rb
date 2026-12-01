@@ -92,6 +92,18 @@ module Media
         "#{stem}#{ext}"
       end
 
+      # `name` inside `folder` (a library folder chosen on the Media page), or
+      # in the root when the folder is blank, hidden or outside the library.
+      def folder_path(folder, name)
+        folder = folder.to_s.split("/").reject { |part| part.empty? || part.start_with?(".") }.join("/")
+        return name if folder.empty?
+
+        absolute(File.join(folder, name)) # raises when outside the library
+        File.join(folder, name)
+      rescue ArgumentError
+        name
+      end
+
       # The modified-version name beside its source:
       # tortilla.png -> tortilla_modified_webp_1920x1080.webp
       def modified_name(source_path, format:, width: nil, height: nil)
@@ -157,6 +169,8 @@ end
 #   self.incoming_path(asset_id)  Where an incomplete file for the asset is written.
 #   self.safe_name(filename, fallback:)  A file name safe to store: no folders, control characters or leading
 #                             dots, at most MAX_NAME_BYTES bytes, keeping the extension.
+#   self.folder_path(folder, name)  `name` inside `folder` (a library folder chosen on the Media page), or in
+#                             the root when the folder is blank, hidden or outside the library.
 #   self.modified_name(source_path, format:, width:, height:)  The modified-version name beside its source:
 #                             tortilla.png -> tortilla_modified_webp_1920x1080.webp
 #   self.place!(file, wanted)  Moves a finished file to `wanted` (a library path), or to wanted_2, wanted_3, …

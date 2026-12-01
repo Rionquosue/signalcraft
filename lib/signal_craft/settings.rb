@@ -87,6 +87,8 @@ module SignalCraft
     define :max_uploads_per_user, :integer, default: 2, min: 1, max: 20
     define :max_range_response_bytes, :integer, default: 8_388_608, min: 65_536, max: 67_108_864
     define :workspace_media_quota_bytes, :integer, required: true, min: 1
+    # Processing requests active longer than this are abandoned (11-5).
+    define :media_processing_deadline_minutes, :integer, default: 60, min: 5, max: 1440
     # The pooled media library (02, Media library); a relative path is taken from the app root.
     define :media_library_path, :string, default: "/var/www/signalcraft/medialibrary"
 

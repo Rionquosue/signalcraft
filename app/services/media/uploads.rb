@@ -32,7 +32,7 @@ module Media
       if UploadSession.in_progress.where(user: user).count >= settings.max_uploads_per_user
         raise Error.new("Finish or cancel your other uploads first.", status: :too_many_requests)
       end
-      if workspace_usage(workspace) + byte_size > settings.workspace_media_quota_bytes
+      if workspace_usage(workspace) + byte_size > workspace.media_quota_bytes
         raise Error.new("This workspace has used its media storage.", status: :content_too_large)
       end
 
@@ -75,9 +75,9 @@ module Media
 
     # Verifies the upload, writes it to the media library (or reuses a
     # library file with the same bytes), deletes its chunks and queues validation.
-    def complete!(session, now: Time.current)
+    def complete!(session, folder: nil, now: Time.current)
       asset = session.media_asset
-      return asset if session.completed_at
+      return (duplicate_of(asset) || asset) if session.completed_at
 
       count, bytes = MediaChunk.where(media_asset_id: asset.id).pick(Arel.sql("count(*), coalesce(sum(octet_length(data)), 0)"))
       unless count == session.expected_chunks && bytes == session.expected_size &&
@@ -94,10 +94,17 @@ module Media
         end
       end
       sha256 = [sha.hexdigest].pack("H*")
+      if (existing = ready_original(asset.workspace_id, sha256))
+        # Already in this workspace's library: link to it instead (11-5).
+        Library.discard(incoming)
+        return expire_duplicate!(session, asset, existing, sha256, now)
+      end
+
       path = Library.existing_file(sha256, bytes)
       placed = path.nil?
       if placed
-        path = Library.place!(incoming, Library.safe_name(asset.original_filename, fallback: "upload-#{asset.id.first(8)}"))
+        name = Library.safe_name(asset.original_filename, fallback: "upload-#{asset.id.first(8)}")
+        path = Library.place!(incoming, Library.folder_path(folder, name))
       else
         Library.discard(incoming)
       end
@@ -115,6 +122,27 @@ module Media
       # Another request completed the session first; its file is the one kept.
       Library.discard(Library.absolute(path)) if placed && !finished
       asset.reload
+    end
+
+    # The workspace's ready original with these bytes, if any.
+    def ready_original(workspace_id, sha256)
+      MediaAsset.find_by(workspace_id: workspace_id, kind: "original", state: "ready", sha256: sha256,
+                         protection_declared: false)
+    end
+
+    # The existing entry a completed duplicate upload points to.
+    def duplicate_of(asset)
+      asset.expired? && asset.sha256 ? ready_original(asset.workspace_id, asset.sha256) : nil
+    end
+
+    def expire_duplicate!(session, asset, existing, sha256, now)
+      MediaAsset.transaction do
+        session.lock!
+        asset.update!(state: "expired", sha256: sha256)
+        MediaChunk.where(media_asset_id: asset.id).delete_all
+        session.update!(completed_at: now) unless session.completed_at
+      end
+      existing
     end
 
     # Removes abandoned uploads and their chunks (02: after 24 hours).
@@ -137,8 +165,12 @@ end
 #   workspace_usage(workspace)  Bytes held by the workspace's stored assets, for the quota.
 #   store_chunk!(session, seq, data)  Stores chunk `seq`.
 #   received(session)
-#   complete!(session, now: Time.current)  Verifies the upload, writes it to the media library (or reuses a
-#                             library file with the same bytes), deletes its chunks and queues validation.
+#   complete!(session, folder: nil, now: Time.current)  Verifies the upload, writes it to the media library (or
+#                             reuses a library file with the same bytes), deletes its chunks and queues
+#                             validation.
+#   ready_original(workspace_id, sha256)  The workspace's ready original with these bytes, if any.
+#   duplicate_of(asset)       The existing entry a completed duplicate upload points to.
+#   expire_duplicate!(session, asset, existing, sha256, now)
 #   expire!(now: Time.current)  Removes abandoned uploads and their chunks (02: after 24 hours).
 #
 # Media::Uploads::Error

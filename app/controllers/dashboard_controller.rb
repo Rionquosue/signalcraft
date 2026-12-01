@@ -16,6 +16,8 @@ class DashboardController < ApplicationController
     return unless @workspace
 
     @can_publish = publisher?(@workspace.id)
+    # Owners see storage use (11-5).
+    @media_usage = Media::Uploads.workspace_usage(@workspace) if membership_for(@workspace.id).owner?
     @view = params[:view] == "list" ? "list" : "columns"
     @all_accounts = @workspace.social_accounts.includes(:plugin, channel_queue: :queue_slots).order(:display_name).to_a
     chosen = Array(params[:accounts]).map(&:to_s) & @all_accounts.map(&:id)

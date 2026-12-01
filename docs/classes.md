@@ -56,7 +56,7 @@ is added, renamed or removed.
 | `ApplicationJob` | `app/jobs/application_job.rb` | Rails base class. |
 | `DispatchJob` | `app/jobs/dispatch_job.rb` | Recurring dispatcher pass (config/recurring.yml). |
 | `InsightsJob` | `app/jobs/insights_job.rb` | Nightly Insights work (config/recurring.yml; design specifications/09): ECB reference rates, then attribution for the last window plus a day. |
-| `MediaCleanupJob` | `app/jobs/media_cleanup_job.rb` | Daily cleanup (config/recurring.yml): signed provider-fetch URLs a week after they expired (08, retention), raw link clicks after the retention period and visitor-digest secrets after 48 hours (09, Privacy). |
+| `MediaCleanupJob` | `app/jobs/media_cleanup_job.rb` | Daily cleanup (config/recurring.yml): unused media index entries (design specifications/11-5), signed provider-fetch URLs a week after they expired (08, retention), raw link clicks after the retention period and visitor-digest secrets after 48 hours (09, Privacy). |
 | `MediaLibraryScanJob` | `app/jobs/media_library_scan_job.rb` | Runs the media library scan (design specifications/02, Library scan; config/recurring.yml). |
 | `MediaProcessingJob` | `app/jobs/media_processing_job.rb` | Recurring media pass (config/recurring.yml): advances due FFmpeg processing requests, deletes finished remote jobs and removes abandoned uploads. |
 | `MetricsPollingJob` | `app/jobs/metrics_polling_job.rb` | Recurring metrics pass (config/recurring.yml; design specifications/09, Polling schedule). |
@@ -170,7 +170,9 @@ is added, renamed or removed.
 
 | Class or module | File | Purpose |
 |---|---|---|
+| `Media::Browser` | `app/services/media/browser.rb` | What the Media page shows (design specifications/11-4): one workspace's originals with their modified versions, the platforms each version was made for, the library folders, filters and where each file is used. |
 | `Media::Chunks` | `app/services/media/chunks.rb` | Reads the PostgreSQL chunks of an upload in progress, one chunk in memory at a time (design specifications/02, Chunked upload protocol). |
+| `Media::GarbageCollector` | `app/services/media/garbage_collector.rb` | Removes media index entries nothing uses any more (design specifications/ 08, Retention; 11-5): marks unreferenced entries older than GRACE, clears the mark when something uses them again, and deletes entries still unreferenced GRACE after marking. |
 | `Media::Library` | `app/services/media/library.rb` | The pooled media library (design specifications/02, Media library): every original and modified version is a plain file under MEDIA_LIBRARY_PATH, with a readable name. |
 | `Media::LibraryScan` | `app/services/media/library_scan.rb` | Scans the media library and every subfolder (design specifications/02, Library scan): imports new files as originals into every workspace's index, indexes files named like modified versions against their source, marks indexed files that are gone as missing, and follows moved files by their checksum. |
 | `Media::Preview` | `app/services/media/preview.rb` | Serving validated media back to browsers (design specifications/02, Validation, previews and processing): byte ranges are read from the asset's file in the media library, and each 206 response is capped so a thread is not held for a whole file. |

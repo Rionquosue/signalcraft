@@ -72,8 +72,8 @@ Each item has a spec sheet; the index (`design specifications/11_Remaining_Featu
 | 11-1 | Done |
 | 11-2 | Done, except autosave before a new post's first save |
 | 11-3 | Drag to reorder, drag to another account, calendar drag-to-reschedule, "Add to this slot", Expand, list view, account filter |
-| 11-4 | Media page as a library browser: versions under their original, platform chips, folders, missing files, usage |
-| 11-5 | Media garbage collection, storage use on the dashboard, processing deadline, linking duplicate uploads |
+| 11-4 | Done, except video thumbnails and "Use in new post" |
+| 11-5 | Done |
 | 11-6 | Members, invitations, roles, workspace settings, display preferences |
 | 11-7 | Search |
 | 11-8 | Relay pull-mode long-polling |
@@ -96,7 +96,7 @@ Retryable failures (network, 429/503, `processing_timeout`, `resource_limit`, `p
 
 Point `ffmpeg_base_url` and `ffmpeg_api_key_file` (in `config/signalcraft.yml`) at a running FFmpeg service. Without a key, media requests wait and nothing else is affected.
 
-Known limits (sheet 11-5): there is no overall deadline for a job that stays `processing`; and an identical copy of a ready original is rejected as `duplicate_media` rather than linked to the existing asset.
+Jobs still active after `media_processing_deadline_minutes` are abandoned. An upload with the same bytes as a ready original links to that original (sheet 11-5).
 
 ### Known limits of the publishing path
 

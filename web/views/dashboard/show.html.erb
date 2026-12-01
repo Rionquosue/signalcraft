@@ -8,6 +8,9 @@
         <%= pluralize(@all_accounts.size, "account") %>, each on its own schedule.
         <% if @accounts.size < @all_accounts.size %>Showing <%= @accounts.size %>.<% end %>
       </p>
+      <% if @media_usage %>
+        <p class="sub"><%= link_to "Media", media_assets_path(workspace_id: @workspace.id) %>: <%= storage_use(@media_usage, @workspace.media_quota_bytes) %></p>
+      <% end %>
     <% end %>
   </div>
 </div>

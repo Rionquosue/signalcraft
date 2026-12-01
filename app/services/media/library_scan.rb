@@ -93,7 +93,7 @@ module Media
       Workspace.find_each do |workspace|
         next if MediaAsset.where(workspace: workspace, kind: "original", sha256: sha256)
                           .where.not(state: %w[failed expired rejected]).exists?
-        next if Uploads.workspace_usage(workspace) + size > SignalCraft.settings.workspace_media_quota_bytes
+        next if Uploads.workspace_usage(workspace) + size > workspace.media_quota_bytes
 
         MediaAsset.transaction do
           asset = MediaAsset.create!(workspace: workspace, kind: "original", state: "uploaded", byte_size: size,

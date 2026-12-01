@@ -12,9 +12,59 @@ class MediaAssetsController < ApplicationController
     return unless @workspace
 
     @can_publish = publisher?(@workspace.id)
-    @assets = @workspace.media_assets.where(kind: "original").where.not(state: "expired")
-                        .includes(:upload_session, :variants).order(created_at: :desc).limit(200)
+    @owner = membership_for(@workspace.id).owner?
+    @browser = Media::Browser.new(@workspace, params.permit(:folder, :kind, :state, :platform, :unused).to_h,
+                                  page: params[:page])
     @usage = Media::Uploads.workspace_usage(@workspace)
+  end
+
+  # Removes this workspace's index entry; the file stays in the library (11-4).
+  def destroy
+    asset = editable_asset
+    if asset.post_media_in_use?
+      return redirect_back_or_to media_assets_path, alert: "A draft or scheduled post uses this file. Remove it from the post first."
+    end
+
+    asset.transaction do
+      ProcessingRequest.where(source_asset_id: asset.id).or(ProcessingRequest.where(result_asset_id: asset.id))
+                       .where.not(state: ProcessingRequest::ACTIVE_STATES).delete_all
+      asset.variants.each(&:destroy!)
+      asset.destroy!
+    end
+    redirect_back_or_to media_assets_path, notice: "Removed from this workspace. The file stays in the library folder."
+  rescue ActiveRecord::InvalidForeignKey, ActiveRecord::RecordNotDestroyed
+    redirect_back_or_to media_assets_path, alert: "This file is still used by a publication and can't be removed."
+  end
+
+  # Checks a file again after the processor gave up (11-5).
+  def retry
+    asset = editable_asset
+    return redirect_back_or_to(media_assets_path, alert: "Only a file whose check failed can be tried again.") unless asset.failed? && asset.original?
+
+    asset.update!(state: "uploaded")
+    Media.validate!(asset)
+    redirect_back_or_to media_assets_path, notice: "Checking #{asset.file_name || 'the file'} again."
+  end
+
+  def protect
+    editable_asset.declare_protection!(by: current_user, tool: params[:tool])
+    redirect_back_or_to media_assets_path, notice: "Declared protected. It will be published only as uploaded."
+  rescue ArgumentError => e
+    redirect_back_or_to media_assets_path, alert: e.message
+  end
+
+  def unprotect
+    editable_asset.withdraw_protection!
+    redirect_back_or_to media_assets_path, notice: "Protection declaration withdrawn."
+  end
+
+  # Owners: scan the library folder now instead of waiting for the next run.
+  def rescan
+    workspace = selected_workspace(params[:workspace_id])
+    raise WorkspaceAccess::Forbidden unless workspace && membership_for(workspace.id).owner?
+
+    MediaLibraryScanJob.perform_later
+    redirect_to media_assets_path(workspace_id: workspace.id), notice: "Scanning the library…"
   end
 
   def show
@@ -22,6 +72,14 @@ class MediaAssetsController < ApplicationController
     return head :not_found unless asset
 
     stream_media(asset)
+  end
+
+  private
+
+  def editable_asset
+    asset = accessible(MediaAsset).find(params[:id])
+    require_publisher!(asset.workspace_id)
+    asset
   end
 end
 
@@ -32,4 +90,11 @@ end
 #
 # MediaAssetsController (this file)
 #   index
+#   destroy                   Removes this workspace's index entry; the file stays in the library (11-4).
+#   retry                     Checks a file again after the processor gave up (11-5).
+#   protect
+#   unprotect
+#   rescan                    Owners: scan the library folder now instead of waiting for the next run.
 #   show
+#   (private)
+#   editable_asset

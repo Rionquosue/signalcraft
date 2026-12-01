@@ -1,0 +1,51 @@
+<%# One original with its versions (sheet 11-4). %>
+<% used = usage.fetch(asset.id, 0) %>
+<li class="media-item" id="<%= dom_id(asset) %>">
+  <%= render "preview", asset: asset %>
+  <p class="name" title="<%= asset.library_path %>"><%= asset.file_name || asset.original_filename || "Untitled" %></p>
+  <p class="sub"><%= media_facts(asset) %></p>
+  <p class="sub"><%= media_status_badge(asset) %></p>
+  <% if asset.protection_declared? %><p><span class="badge">Protected (declared)</span></p><% end %>
+  <p class="sub"><%= used.positive? ? "Used in #{pluralize(used, 'post')}" : "Not used" %></p>
+
+  <% versions = asset.variants.reject { |v| %w[failed expired].include?(v.state) } %>
+  <% if versions.any? %>
+    <details class="versions">
+      <summary><%= pluralize(versions.size, "version") %></summary>
+      <ul>
+        <% versions.each do |version| %>
+          <li>
+            <span class="name"><%= version.file_name || version.variant_key %></span>
+            <span class="sub"><%= media_facts(version) %></span>
+            <span class="chips">
+              <% if version.targets.any? %>
+                <% version.targets.each do |target| %><span class="badge neutral"><%= target.plugin.manifest["name"] || target.plugin_id %></span><% end %>
+              <% else %>
+                <span class="sub">Added from the folder</span>
+              <% end %>
+            </span>
+            <% if version.missing? %><span class="badge warn">Missing</span><% end %>
+          </li>
+        <% end %>
+      </ul>
+    </details>
+  <% end %>
+
+  <% if @can_publish %>
+    <div class="cardactions">
+      <% if asset.failed? %>
+        <%= button_to "Try again", retry_media_asset_path(asset), class: "linkbutton" %>
+      <% end %>
+      <% if asset.ready? && (asset.media_kind.nil? || asset.media_image?) %>
+        <% if asset.protection_declared? %>
+          <%= button_to "Withdraw protection", media_asset_protection_path(asset), method: :delete, class: "linkbutton" %>
+        <% elsif versions.none? %>
+          <%= button_to "Declare protected", media_asset_protection_path(asset), class: "linkbutton",
+                        form: { data: { turbo_confirm: "Declare this image protected against AI training? It will be published only as uploaded, and platforms that can't take it as it is will be skipped." } } %>
+        <% end %>
+      <% end %>
+      <%= button_to "Remove from this workspace", media_asset_path(asset), method: :delete, class: "linkbutton",
+                    form: { data: { turbo_confirm: "The file stays in the library folder. Posts already published keep their copy." } } %>
+    </div>
+  <% end %>
+</li>

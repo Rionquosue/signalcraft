@@ -70,6 +70,53 @@ class MediaAssetsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".media-item", text: /This file type isn't supported/
     assert_select "img[src=?]", media_asset_path(@asset)
   end
+
+  test "the library shows each original with its versions and the platforms they were made for (11-4)" do
+    version = MediaAsset.create!(workspace: @asset.workspace, kind: "variant", source_asset: @asset, source_protection_declared: false,
+                                 variant_key: "bsky", state: "ready", byte_size: 3, sha256: Digest::SHA256.digest("v"),
+                                 content_type: "image/jpeg", media_kind: "image", ready_at: Time.current,
+                                 library_path: library_file("photo_modified_jpg_10x10.jpg", "abc"))
+    MediaAssetTarget.record!(version, "bluesky")
+    get media_assets_path
+    assert_select ".media-item .name", "photo.png"
+    assert_select ".versions summary", "1 version"
+    assert_select ".versions .badge", "Bluesky"
+    assert_select ".media-item", /Not used/
+
+    get media_assets_path(platform: "bluesky")
+    assert_select ".media-item", 1
+    get media_assets_path(state: "missing")
+    assert_select ".media-item", 0
+  end
+
+  test "folders come from library paths and filter the grid (11-4)" do
+    other = original_asset(Random.bytes(100), name: "food/tortilla.png")
+    other.update!(state: "ready", content_type: "image/png", media_kind: "image", ready_at: Time.current)
+    get media_assets_path
+    assert_select ".folders a", text: "food"
+    get media_assets_path(folder: "food")
+    assert_select ".media-item .name", "tortilla.png"
+    assert_select ".media-item", 1
+  end
+
+  test "removing from the workspace keeps the file; a file in use can't be removed (11-4)" do
+    target = post_targets(:launch_bluesky)
+    PostMedia.create!(workspace_id: target.workspace_id, post: target.post, media_asset: @asset, position: 0)
+    delete media_asset_path(@asset)
+    assert_match(/Remove it from the post first/, flash[:alert])
+
+    PostMedia.where(media_asset: @asset).delete_all
+    delete media_asset_path(@asset)
+    refute MediaAsset.exists?(@asset.id)
+    assert Media::Library.absolute("photo.png").exist?
+  end
+
+  test "a file whose check failed can be tried again (11-5)" do
+    failed = original_asset(Random.bytes(50), name: "broken.png")
+    failed.update!(state: "failed")
+    post retry_media_asset_path(failed)
+    assert failed.reload.validating?
+  end
 end
 
 #
@@ -85,3 +132,7 @@ end
 #   test "types outside the allowlist download as attachments"
 #   test "unvalidated uploads and other workspaces' media are not served"
 #   test "the Media page lists uploads with their status"
+#   test "the library shows each original with its versions and the platforms they were made for (11-4)"
+#   test "folders come from library paths and filter the grid (11-4)"
+#   test "removing from the workspace keeps the file; a file in use can't be removed (11-4)"
+#   test "a file whose check failed can be tried again (11-5)"

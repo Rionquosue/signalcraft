@@ -28,6 +28,14 @@ class MediaAsset < ApplicationRecord
 
   def missing? = missing_at.present?
 
+  # Whether a draft or scheduled post uses this file or one of its versions.
+  def post_media_in_use?
+    ids = [id, *variants.ids]
+    editable = PostTarget::EDITABLE_STATES
+    PostMedia.joins(post: :post_targets).where(media_asset_id: ids, post_targets: { state: editable }).exists? ||
+      PostTargetMedia.joins(:post_target).where(media_asset_id: ids, post_targets: { state: editable }).exists?
+  end
+
   # The author's statement that this image was protected against AI training
   # before upload (design specifications/07). Refused for video, for variants,
   # and while variants exist (the database enforces the same rules).
@@ -59,6 +67,7 @@ end
 #   media_kind (string_enum)
 #   file_name                 The file's name in the library, for display.
 #   missing?
+#   post_media_in_use?        Whether a draft or scheduled post uses this file or one of its versions.
 #   declare_protection!(by:, tool: nil)  The author's statement that this image was protected against AI
 #                             training before upload (design specifications/07).
 #   withdraw_protection!

@@ -32,8 +32,9 @@ class UploadsController < ApplicationController
   end
 
   def complete
-    asset = Media::Uploads.complete!(@upload)
-    render json: { asset_id: asset.id, state: asset.state }
+    asset = Media::Uploads.complete!(@upload, folder: params[:folder].presence)
+    render json: { asset_id: asset.id, state: asset.state, duplicate: asset.id != @upload.media_asset_id,
+                   file_name: asset.file_name }
   end
 
   private

@@ -38,8 +38,35 @@ module Media
     def run(limit: 20)
       return 0 unless client
 
+      abandon_overdue
       ProcessingRequest.due(now).order(:next_attempt_at).limit(limit).pluck(:id).count do |id|
         (request = claim(id)) && advance(request)
+      end
+    end
+
+    # Requests active longer than the deadline are abandoned (11-5): the
+    # remote job is deleted when known, a result in progress fails, and a
+    # validation leaves its original failed so it can be tried again.
+    def abandon_overdue
+      deadline = now - SignalCraft.settings.media_processing_deadline_minutes.minutes
+      ProcessingRequest.active.where(created_at: ...deadline).pluck(:id).each do |id|
+        ProcessingRequest.transaction do
+          request = ProcessingRequest.lock("FOR UPDATE SKIP LOCKED").find_by(id: id)
+          next unless request&.active?
+
+          begin
+            client.delete(request.remote_job_id) if request.remote_job_id
+          rescue SignalCraft::FfmpegClient::Error
+            nil
+          end
+          request.update!(state: "abandoned", error_code: "deadline_exceeded", next_attempt_at: nil, completed_at: Time.current)
+          if (result = request.result_asset) && result.uploading?
+            result.update!(state: "failed")
+            Library.discard(Library.incoming_path(result.id))
+          end
+          source = request.source_asset
+          source.update!(state: "failed") if request.metadata? && source.validating?
+        end
       end
     end
 
@@ -315,6 +342,9 @@ end
 #   client, now (readers)
 #   initialize(client: Media.client, now: Time.current)
 #   run(limit: 20)            Processes due requests one at a time; returns how many were advanced.
+#   abandon_overdue           Requests active longer than the deadline are abandoned (11-5): the remote job is
+#                             deleted when known, a result in progress fails, and a validation leaves its
+#                             original failed so it can be tried again.
 #   claim(id)                 Locks the request with SKIP LOCKED and takes the lease.
 #   advance(request)
 #   (private)

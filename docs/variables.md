@@ -37,6 +37,7 @@ YAML or `<KEY>_FILE` in the environment.
 | `max_uploads_per_user` / `MAX_UPLOADS_PER_USER` | integer | Default `2`. | `app/services/media/uploads.rb` |
 | `media_chunk_bytes` / `MEDIA_CHUNK_BYTES` | integer | Size of upload chunks, held in PostgreSQL until the upload completes. Default `2_097_152`. | `app/services/media/uploads.rb` |
 | `media_library_path` / `MEDIA_LIBRARY_PATH` | string | The pooled media library (02, Media library); a relative path is taken from the app root. Default `/var/www/signalcraft/medialibrary`. | `app/services/media/library.rb`, `bin/dev-config` |
+| `media_processing_deadline_minutes` / `MEDIA_PROCESSING_DEADLINE_MINUTES` | integer | Processing requests active longer than this are abandoned (11-5). Default `60`. | `app/services/media/processor.rb` |
 | `missed_schedule_grace_seconds` / `MISSED_SCHEDULE_GRACE_SECONDS` | integer | Default `900`. | `app/services/scheduling/lateness.rb`, `app/models/channel_queue.rb` |
 | `outbound_private_hosts` / `OUTBOUND_PRIVATE_HOSTS` | list | Private hosts addons may reach, such as a LAN-only Mastodon instance (02, Security and operations). Everything private is blocked otherwise. | `lib/signal_craft/http_client.rb` |
 | `password_hash_algorithm` / `PASSWORD_HASH_ALGORITHM` | enum | Default `"bcrypt"`. | `config/initializers/passwords.rb` |
@@ -53,7 +54,7 @@ YAML or `<KEY>_FILE` in the environment.
 | `store_poll_minutes` / `STORE_POLL_MINUTES` | integer | Default `15`. | `app/services/stores/importer.rb` |
 | `tracked_links` / `TRACKED_LINKS` | enum | Off on LAN-only deployments, where PUBLIC_BASE_URL is not reachable from the internet. Default `"on"`. | `app/services/links/tracker.rb` |
 | `web_concurrency` / `WEB_CONCURRENCY` | integer | Default `1`. | `config/puma.rb` |
-| `workspace_media_quota_bytes` / `WORKSPACE_MEDIA_QUOTA_BYTES` | integer | Required. | `app/services/media/uploads.rb`, `web/views/media_assets/index.html.erb`, `app/models/workspace.rb` |
+| `workspace_media_quota_bytes` / `WORKSPACE_MEDIA_QUOTA_BYTES` | integer | Required. The quota new workspaces start with (`workspaces.media_quota_bytes`). | `app/services/media/uploads.rb`, `web/views/media_assets/index.html.erb`, `app/models/workspace.rb` |
 
 ## Other environment variables
 

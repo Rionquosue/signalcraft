@@ -94,6 +94,14 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
     get root_path
     assert_select ".card .media", "1 image"
   end
+
+  test "owners see media storage use, with a warning near the quota (11-5)" do
+    workspaces(:studio).update!(media_quota_bytes: 3000)
+    original_asset(Random.bytes(2800))
+    sign_in_as users(:alice)
+    get root_path
+    assert_select ".workhead .badge.warn", /of 2.93 KB used/
+  end
 end
 
 #
@@ -112,3 +120,4 @@ end
 #   test "the list view shows every account's publications in time order"
 #   test "the account filter narrows the columns"
 #   test "a card with media says what it carries"
+#   test "owners see media storage use, with a warning near the quota (11-5)"

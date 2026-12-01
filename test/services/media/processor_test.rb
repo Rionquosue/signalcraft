@@ -194,6 +194,16 @@ test "an identical copy of a ready original is rejected as a duplicate" do
 
     assert_equal 0, Media::Processor.new(client: nil).run
   end
+
+  test "a request active past the deadline is abandoned and its original can be checked again (11-5)" do
+    asset = original_asset
+    request = Media.validate!(asset)
+    travel 2.hours
+    Media::Processor.new(client: @ffmpeg.client).run
+
+    assert_equal ["abandoned", "deadline_exceeded"], request.reload.values_at(:state, :error_code)
+    assert asset.reload.failed?
+  end
 end
 
 #
@@ -218,3 +228,4 @@ end
 #   test "capacity errors back off and keep the request"
 #   test "a worker whose lease was taken over writes nothing"
 #   test "protected images get no variants, and nothing runs without an API key"
+#   test "a request active past the deadline is abandoned and its original can be checked again (11-5)"
