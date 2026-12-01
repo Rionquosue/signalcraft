@@ -2,12 +2,21 @@
 <% targets = @composer.rows.map(&:target) %>
 
 <div class="composer">
+  <div class="composer-head">
+    <h1>Post</h1>
+    <span class="sub">Saved · <%= @post.workspace.name %> · Revision <%= @post.revision %></span>
+  </div>
   <div class="composegrid">
     <div class="editor">
-      <h1>Post</h1>
-      <p class="sub"><%= @post.workspace.name %> · Revision <%= @post.revision %></p>
+      <p class="eyebrow">Publish to</p>
+      <ul class="chips destinations">
+        <% targets.each do |target| %>
+          <li class="chip"><%= platform_name(target.social_account) %> · <%= target.social_account.display_name %></li>
+        <% end %>
+      </ul>
 
       <%# Per-account tabs (05, Editing a queued post for one platform). %>
+      <h2 class="label">Customize by account</h2>
       <nav class="tabs" aria-label="Accounts">
         <% targets.each do |target| %>
           <%= link_to edit_post_path(@post, target: target.id),
@@ -15,7 +24,7 @@
                       aria: { current: (target == @tab ? "page" : nil) } do %>
             <%= target.social_account.display_name %>
             <span class="sub"><%= platform_name(target.social_account) %></span>
-            <% if target.body_overridden? %><span class="badge neutral">Edited</span><% end %>
+            <% if target.body_overridden? || target.media_overridden? %><span class="badge neutral">Edited</span><% end %>
           <% end %>
         <% end %>
       </nav>
@@ -26,10 +35,11 @@
     </div>
 
     <aside class="preview" aria-label="Preview">
-      <h2>Preview</h2>
       <% if @tab %>
-        <p class="sub">What <%= @tab.social_account.display_name %> on <%= platform_name(@tab.social_account) %> will receive</p>
-        <div class="card">
+        <p class="eyebrow">Preview / <%= platform_name(@tab.social_account) %></p>
+        <div class="card preview-card">
+          <h3><%= @tab.social_account.display_name %></h3>
+          <% if @tab.social_account.handle.present? %><p class="sub">@<%= @tab.social_account.handle.delete_prefix("@") %></p><% end %>
           <p class="preview-full"><%= @tab.effective_body.presence || "(No text)" %></p>
           <% if (media = @tab.effective_media.includes(:media_asset).to_a).any? %>
             <ul class="media-grid">
@@ -39,6 +49,7 @@
             </ul>
           <% end %>
         </div>
+        <p class="sub">Preview is approximate. Each platform's rules are checked before publishing.</p>
       <% end %>
     </aside>
   </div>
@@ -53,7 +64,7 @@
 
       <%= render "media_picker", post: @post, library: @library %>
 
-      <h2 class="label">Schedule</h2>
+      <h2 class="label">When should each account publish?</h2>
       <%= render "schedule_table", composer: @composer %>
     </div>
 
@@ -72,8 +83,8 @@
     <% end %>
 
     <div class="footer">
+      <span class="sub grow"><%= composer_summary(@composer) %></span>
       <%= form.button "Save draft", name: "commit_action", value: "draft", class: "button" %>
-      <span class="grow"></span>
       <% ready = @composer.ready_rows.size %>
       <% now_rows = @composer.now_rows %>
       <% if @composer.actionable_rows.empty? %>

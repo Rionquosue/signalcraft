@@ -34,7 +34,7 @@ the others.
 
 | Part | Where |
 |---|---|
-| Pages | `PostsController`, `PostTargetsController`, `app/views/posts/` |
+| Pages | `PostsController`, `PostTargetsController`, `web/views/posts/` |
 | Form logic | `Composer`, `MediaSelection` concern |
 | Models | `Post`, `PostTarget`, `PostMedia`, `PostTargetMedia` |
 

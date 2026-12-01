@@ -1,0 +1,20 @@
+<%# Top bar (sheet 06): phone menu, brand, workspace, New post and the person's menu. %>
+<% workspace = shell_workspace %>
+<header class="topbar">
+  <details class="menu nav-menu">
+    <summary>Menu</summary>
+    <nav class="menu-panel" aria-label="Main"><%= render "ui/nav" %></nav>
+  </details>
+  <%= link_to root_path, class: "brand" do %><span class="wordmark" aria-hidden="true">S</span>SignalCraft<% end %>
+  <span class="sub topbar-workspace"><%= workspace&.name %></span>
+  <% if shell_can_publish? %>
+    <%= link_to new_post_path(workspace_id: workspace.id), class: "button primary", aria: { label: "New post" } do %>+<span class="new-post-label">&nbsp;New post</span><% end %>
+  <% end %>
+  <details class="menu user-menu">
+    <summary><%= current_user.display_name %></summary>
+    <div class="menu-panel">
+      <p class="sub"><%= current_user.email %></p>
+      <%= button_to "Sign out", session_path, method: :delete, class: "button" %>
+    </div>
+  </details>
+</header>

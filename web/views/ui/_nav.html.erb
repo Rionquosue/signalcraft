@@ -1,0 +1,9 @@
+<%# Navigation items, used by the rail and the phone menu (sheet 06). %>
+<% main, workspace = shell_nav_items %>
+<% main.each do |item| %>
+  <%= render "ui/nav_item", item: item %>
+<% end %>
+<p class="rail-heading">Workspace</p>
+<% workspace.each do |item| %>
+  <%= render "ui/nav_item", item: item %>
+<% end %>

@@ -137,6 +137,7 @@ In a deployment the application lives at `/var/www/signalcraft`:
 | Path | Contents |
 |---|---|
 | `/var/www/signalcraft` | The application (this repository's root) |
+| `/var/www/signalcraft/web` | Everything that draws the web UI: templates, view helpers, stylesheets and browser JavaScript |
 | `/var/www/signalcraft/plugins` | Addon gems, one directory each, baked into the image at build time. See `plugins/README.md`. |
 | `/var/www/signalcraft/config/signalcraft.yml` | Operator configuration, mounted read-only. Template: `config/signalcraft.example.yml`. |
 | `/var/www/signalcraft/config/secrets/` | Secret files, mounted read-only. |

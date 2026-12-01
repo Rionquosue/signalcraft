@@ -48,7 +48,7 @@
           </td>
           <td>
             <% if row.ready? %>
-              <%= target.draft? ? "Ready" : state_badge(target) %>
+              <%= target.draft? ? tag.span("Ready", class: "badge success") : state_badge(target) %>
             <% else %>
               <span id="<%= input_id %>_error" class="error-text"><%= row.error %></span>
               <% if row.next_valid %>

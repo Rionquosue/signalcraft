@@ -1,0 +1,75 @@
+<% content_for :title, "Publishing queue · SignalCraft" %>
+
+<div class="workhead">
+  <div>
+    <h1>Publishing queue</h1>
+    <% if @workspace %>
+      <p class="sub">
+        <%= pluralize(@all_accounts.size, "account") %>, each on its own schedule.
+        <% if @accounts.size < @all_accounts.size %>Showing <%= @accounts.size %>.<% end %>
+      </p>
+    <% end %>
+  </div>
+</div>
+
+<% if params[:retry_entry].present? && @can_publish %>
+  <% retry_queue = @accounts.filter_map(&:channel_queue).find { |q| @waiting_ids.fetch(q.id, []).include?(params[:retry_entry]) } %>
+  <% if retry_queue %>
+    <p class="banner">
+      <%= link_to "Try the move again", new_channel_queue_move_path(retry_queue, entry_id: params[:retry_entry],
+                                                                     direction: params[:retry_direction]) %>
+    </p>
+  <% end %>
+<% end %>
+
+<% if @workspace.nil? %>
+  <div class="empty">
+    <p>You're not a member of any workspace yet.</p>
+    <p class="sub">Ask a workspace owner to invite you.</p>
+  </div>
+<% elsif @all_accounts.empty? %>
+  <div class="empty">
+    <p>Connect an account to start scheduling.</p>
+    <%= link_to "Go to Accounts", accounts_path(workspace_id: @workspace.id) %>
+  </div>
+<% else %>
+  <div class="toolbar" data-controller="queue-view" data-queue-view-key-value="queue-view:<%= @workspace.id %>">
+    <nav class="segmented" aria-label="Queue view">
+      <%= link_to "Columns", queue_path_with(view: "columns"), class: class_names("seg", selected: @view == "columns"),
+                             aria: { current: (@view == "columns" ? "page" : nil) }, data: { action: "queue-view#remember" } %>
+      <%= link_to "List", queue_path_with(view: "list"), class: class_names("seg", selected: @view == "list"),
+                          aria: { current: (@view == "list" ? "page" : nil) }, data: { action: "queue-view#remember" } %>
+    </nav>
+    <details class="menu filter-menu">
+      <summary class="seg"><%= @accounts.size %> of <%= pluralize(@all_accounts.size, "account") %></summary>
+      <%= form_with url: root_path, method: :get, class: "menu-panel", data: { action: "submit->queue-view#remember" } do %>
+        <%= hidden_field_tag :workspace_id, @workspace.id %>
+        <%= hidden_field_tag :view, @view if @view == "list" %>
+        <fieldset class="field">
+          <legend class="sub">Show accounts</legend>
+          <% @all_accounts.each do |account| %>
+            <label class="check">
+              <%= check_box_tag "accounts[]", account.id, @accounts.include?(account), id: "filter_#{account.id}" %>
+              <%= account.display_name %> <span class="sub"><%= platform_name(account) %></span>
+            </label>
+          <% end %>
+        </fieldset>
+        <%= submit_tag "Show", class: "button primary", name: nil %>
+        <%= link_to "All accounts", queue_path_with(accounts: nil), data: { action: "queue-view#forget" } %>
+      <% end %>
+    </details>
+    <span class="zone">Display: <%= @workspace.default_timezone %></span>
+  </div>
+
+  <% if @view == "list" %>
+    <%= render "list", targets: @targets, zone: @workspace.default_timezone %>
+  <% else %>
+    <div class="board">
+      <% @accounts.each do |account| %>
+        <%= render "column", account: account, queue: account.channel_queue,
+                             targets: @targets_by_account.fetch(account.id, []),
+                             waiting: @waiting_ids.fetch(account.channel_queue&.id, []) %>
+      <% end %>
+    </div>
+  <% end %>
+<% end %>

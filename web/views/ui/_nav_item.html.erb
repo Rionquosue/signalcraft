@@ -1,0 +1,5 @@
+<%= link_to item.path, class: class_names("nav", active: item.active), title: item.label,
+                       aria: { current: (item.active ? "page" : nil) } do %>
+  <span class="ico" aria-hidden="true"><%= item.icon %></span>
+  <span class="lbl"><%= item.label %><% if item.count %> <span class="count"><span class="visually-hidden">,</span><%= item.count %></span><% end %></span>
+<% end %>

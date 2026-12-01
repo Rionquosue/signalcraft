@@ -24,14 +24,14 @@ YAML or `<KEY>_FILE` in the environment.
 | `database_port` / `DATABASE_PORT` | integer | Default `5432`. | `config/database.yml` |
 | `database_sslmode` / `DATABASE_SSLMODE` | enum | Required. | `config/database.yml` |
 | `database_user` / `DATABASE_USER` | string | Required. | `config/database.yml` |
-| `default_timezone` / `DEFAULT_TIMEZONE` | timezone | Default `"America/Toronto"`. | `app/helpers/application_helper.rb`, `app/controllers/calendar_controller.rb`, `app/views/queue_moves/new.html.erb`, `app/views/history/index.html.erb`, `app/views/posts/new.html.erb`, `app/views/channel_queues/resume_preview.html.erb`, `app/views/drafts/index.html.erb`, `app/views/accounts/_stores.html.erb`, `app/views/dashboard/show.html.erb`, `app/views/dashboard/_column.html.erb`, `app/views/calendar/show.html.erb`, `app/views/insights/show.html.erb`, `app/models/workspace.rb`, `app/models/social_account.rb`, `app/models/channel_queue.rb` |
+| `default_timezone` / `DEFAULT_TIMEZONE` | timezone | Default `"America/Toronto"`. | `web/helpers/application_helper.rb`, `app/controllers/calendar_controller.rb`, `web/views/queue_moves/new.html.erb`, `web/views/history/index.html.erb`, `web/views/posts/new.html.erb`, `web/views/channel_queues/resume_preview.html.erb`, `web/views/drafts/index.html.erb`, `web/views/accounts/_stores.html.erb`, `web/views/dashboard/show.html.erb`, `web/views/dashboard/_column.html.erb`, `web/views/calendar/show.html.erb`, `web/views/insights/show.html.erb`, `app/models/workspace.rb`, `app/models/social_account.rb`, `app/models/channel_queue.rb` |
 | `dispatch_interval_seconds` / `DISPATCH_INTERVAL_SECONDS` | integer | Default `15`. | `config/recurring.yml` |
 | `encryption_key_derivation_salt` / `ENCRYPTION_KEY_DERIVATION_SALT` | string | Required. Secret: read only from `encryption_key_derivation_salt_file` / `ENCRYPTION_KEY_DERIVATION_SALT_FILE`. | `config/application.rb` |
 | `encryption_primary_keys` / `ENCRYPTION_PRIMARY_KEYS` | list | Several primary keys may be supplied (one per line) during key rotation; Rails encrypts with the last and decrypts with any. Required. Secret: read only from `encryption_primary_keys_file` / `ENCRYPTION_PRIMARY_KEYS_FILE`. | `config/application.rb` |
 | `ffmpeg_api_key` / `FFMPEG_API_KEY` | string | Secret: read only from `ffmpeg_api_key_file` / `FFMPEG_API_KEY_FILE`. | `app/services/media.rb` |
 | `ffmpeg_base_url` / `FFMPEG_BASE_URL` | url | Default `"http://ffmpeg:8080"`. | `app/services/media.rb` |
-| `insights_min_orders` / `INSIGHTS_MIN_ORDERS` | integer | Default `5`. | `app/controllers/insights_controller.rb`, `app/views/insights/_revenue.html.erb` |
-| `insights_min_posts` / `INSIGHTS_MIN_POSTS` | integer | Default `5`. | `app/controllers/insights_controller.rb`, `app/views/insights/_revenue.html.erb` |
+| `insights_min_orders` / `INSIGHTS_MIN_ORDERS` | integer | Default `5`. | `app/controllers/insights_controller.rb`, `web/views/insights/_revenue.html.erb` |
+| `insights_min_posts` / `INSIGHTS_MIN_POSTS` | integer | Default `5`. | `app/controllers/insights_controller.rb`, `web/views/insights/_revenue.html.erb` |
 | `max_range_response_bytes` / `MAX_RANGE_RESPONSE_BYTES` | integer | Default `8_388_608`. | `app/services/media/preview.rb` |
 | `max_upload_bytes` / `MAX_UPLOAD_BYTES` | integer | Default `268_435_456`. | `app/services/media/uploads.rb` |
 | `max_uploads_per_user` / `MAX_UPLOADS_PER_USER` | integer | Default `2`. | `app/services/media/uploads.rb` |
@@ -53,7 +53,7 @@ YAML or `<KEY>_FILE` in the environment.
 | `store_poll_minutes` / `STORE_POLL_MINUTES` | integer | Default `15`. | `app/services/stores/importer.rb` |
 | `tracked_links` / `TRACKED_LINKS` | enum | Off on LAN-only deployments, where PUBLIC_BASE_URL is not reachable from the internet. Default `"on"`. | `app/services/links/tracker.rb` |
 | `web_concurrency` / `WEB_CONCURRENCY` | integer | Default `1`. | `config/puma.rb` |
-| `workspace_media_quota_bytes` / `WORKSPACE_MEDIA_QUOTA_BYTES` | integer | Required. | `app/services/media/uploads.rb`, `app/views/media_assets/index.html.erb`, `app/models/workspace.rb` |
+| `workspace_media_quota_bytes` / `WORKSPACE_MEDIA_QUOTA_BYTES` | integer | Required. | `app/services/media/uploads.rb`, `web/views/media_assets/index.html.erb`, `app/models/workspace.rb` |
 
 ## Other environment variables
 

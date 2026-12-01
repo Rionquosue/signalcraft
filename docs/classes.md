@@ -1,6 +1,6 @@
 # Classes
 
-Index of the classes and modules in `app/`, `lib/` and `plugins/`, by folder,
+Index of the classes and modules in `app/`, `web/`, `lib/` and `plugins/`, by folder,
 with the first sentence of the comment above each. Error classes declared on
 one line and namespace-only modules are left out. Update this file when a class
 is added, renamed or removed.
@@ -13,7 +13,7 @@ is added, renamed or removed.
 | `ApplicationController` | `app/controllers/application_controller.rb` | Rails base class. |
 | `CalendarController` | `app/controllers/calendar_controller.rb` | Calendar (design specifications/05): a week or month of scheduled and published targets across accounts, in the workspace's display timezone, with a list agenda as the accessible and narrow-screen view. |
 | `ChannelQueuesController` | `app/controllers/channel_queues_controller.rb` | Queue slots, pause and resume for one account (design specifications/05, Scheduling and timezone interaction). |
-| `DashboardController` | `app/controllers/dashboard_controller.rb` | The Queue landing page (design specifications/05, Queue view): one column per account showing its publication targets, not shared posts. |
+| `DashboardController` | `app/controllers/dashboard_controller.rb` | The Queue landing page (design specifications/05, Queue view; 06, The publishing desk): one column per account showing its publication targets, not shared posts, or one chronological list. |
 | `DraftsController` | `app/controllers/drafts_controller.rb` | Drafts (design specifications/05): shared posts with targets that are not scheduled yet, last edited first, with each target's readiness. |
 | `HealthController` | `app/controllers/health_controller.rb` | /health/live: the process is up. |
 | `HistoryController` | `app/controllers/history_controller.rb` | History (design specifications/05, Navigation): published, failed, cancelled and uncertain targets, newest first, with their attempts. |
@@ -47,15 +47,6 @@ is added, renamed or removed.
 |---|---|---|
 | `Settings::LinkDomainsController` | `app/controllers/settings/link_domains_controller.rb` | Settings → Tracked links (design specifications/09): the domains, besides store products, that tracked links may point at. |
 | `Settings::PluginsController` | `app/controllers/settings/plugins_controller.rb` | Settings → Plugins (design specifications/05, Plugin-driven UI; 04, lifecycle): owner-only. |
-
-## `app/helpers/`
-
-| Class or module | File | Purpose |
-|---|---|---|
-| `AccountsHelper` | `app/helpers/accounts_helper.rb` | Account status language (design specifications/05, Status language). |
-| `ApplicationHelper` | `app/helpers/application_helper.rb` | Rails base class. |
-| `MediaHelper` | `app/helpers/media_helper.rb` | Media status language (design specifications/05, Media upload; Empty, loading and error states). |
-| `PluginsHelper` | `app/helpers/plugins_helper.rb` | Addon status language for Settings → Plugins (design specifications/04, Manifest and discovery: the owner dashboard exposes load failures). |
 
 ## `app/jobs/`
 
@@ -331,3 +322,15 @@ is added, renamed or removed.
 | Class or module | File | Purpose |
 |---|---|---|
 | `SignalcraftYoutube::Addon` | `plugins/youtube/lib/signalcraft_youtube/addon.rb` | The YouTube social addon (design specifications/02-3; contract in 04). |
+
+## `web/helpers/`
+
+| Class or module | File | Purpose |
+|---|---|---|
+| `AccountsHelper` | `web/helpers/accounts_helper.rb` | Account status language (design specifications/05, Status language). |
+| `ApplicationHelper` | `web/helpers/application_helper.rb` | Rails base class. |
+| `ComposerHelper` | `web/helpers/composer_helper.rb` | Labels for the composer (design specifications/05, Composer and independent publishing times; 06, One draft. |
+| `MediaHelper` | `web/helpers/media_helper.rb` | Media status language (design specifications/05, Media upload; Empty, loading and error states). |
+| `PluginsHelper` | `web/helpers/plugins_helper.rb` | Addon status language for Settings → Plugins (design specifications/04, Manifest and discovery: the owner dashboard exposes load failures). |
+| `QueueHelper` | `web/helpers/queue_helper.rb` | Labels for the Queue page (design specifications/05, Queue card anatomy; 06, The publishing desk). |
+| `ShellHelper` | `web/helpers/shell_helper.rb` | The app shell around every signed-in page (design specifications/05, Navigation and information architecture; 06, The publishing desk): the workspace shown in the top bar, whether "New post" is offered, and the navigation items with their icon letters. |

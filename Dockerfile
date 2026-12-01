@@ -46,7 +46,7 @@ RUN bundle install && \
 
 COPY . .
 
-RUN bundle exec bootsnap precompile -j 1 app/ lib/
+RUN bundle exec bootsnap precompile -j 1 app/ lib/ web/
 
 # Assets are compiled with throwaway configuration that is removed afterwards;
 # real configuration is mounted at runtime.

@@ -1,0 +1,15 @@
+<%# List view: every shown account's publications in time order (sheet 06, caption A). %>
+<% if targets.empty? %>
+  <div class="empty"><p>Your queue is clear.</p></div>
+<% else %>
+  <div class="queue-list">
+    <% queue_days(targets, zone).each do |first_time, day_targets| %>
+      <h2 class="date"><%= first_time ? queue_date_heading(first_time, zone) : "No time yet" %></h2>
+      <% day_targets.each do |target| %>
+        <% queue = target.social_account.channel_queue %>
+        <%= render "card", target: target, queue: queue, zone: zone, show_account: true,
+                           waiting: @waiting_ids.fetch(queue&.id, []) %>
+      <% end %>
+    <% end %>
+  </div>
+<% end %>

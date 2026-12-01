@@ -1,0 +1,51 @@
+/* Other pages: media, accounts, history, calendar, drafts, insights (sheet 05). */
+
+/* Media page (design specifications/05, Media upload) */
+.upload { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.upload progress { width: 200px; }
+.media-grid { list-style: none; padding: 0; margin: 0; display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
+.media-item { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: 12px; min-width: 0; }
+.media-item .name { margin: 8px 0 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.media-item .thumb { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius-control); display: block; background: var(--border); }
+.media-item audio { width: 100%; }
+.textinput.small { width: 5em; }
+
+/* Accounts (design specifications/05, Plugin-driven UI) */
+.account-list { list-style: none; padding: 0; margin: 0 0 24px; display: grid; gap: 12px; }
+.account-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; padding: 16px; }
+.account-row .name { margin: 0; }
+.account-row .actions { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.card.narrow { max-width: 520px; }
+
+/* History, Calendar and Drafts (design specifications/05) */
+.filters { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.preview-text { margin: 4px 0; overflow-wrap: anywhere; }
+.attempts { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.9em; }
+.attempts th, .attempts td { text-align: left; padding: 4px 8px; border-top: 1px solid var(--border); vertical-align: top; }
+.pager { display: flex; gap: 8px; justify-content: center; margin: 16px 0; }
+.calendar { display: grid; gap: 8px; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.calendar .day { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-control); padding: 8px; min-height: 96px; min-width: 0; }
+.calendar .day.today { border-color: var(--accent, currentColor); }
+.calendar .day.outside { opacity: 0.6; }
+.calendar h3 { font-size: 0.85em; margin: 0 0 6px; }
+.calendar ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; }
+.calendar .chip-item a { display: block; text-decoration: none; color: inherit; overflow: hidden; }
+.calendar .chip-item .time { font-variant-numeric: tabular-nums; font-weight: 600; margin-right: 4px; }
+.calendar .chip-item .sub { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.calendar .empty-day { margin: 0; }
+@media (max-width: 760px) {
+  .calendar { grid-template-columns: 1fr; }
+  .calendar .day.outside .empty-day, .calendar .day:not(:has(ul)) { display: none; }
+}
+
+/* Insights (design specifications/05, 09) */
+.insights-note { margin-bottom: 16px; }
+.metrics { display: flex; flex-wrap: wrap; gap: 8px 24px; margin: 8px 0 0; }
+.metrics div { min-width: 0; }
+.metrics dt { font-size: 0.8em; color: var(--text-secondary); }
+.metrics dd { margin: 0; font-variant-numeric: tabular-nums; font-weight: 600; }
+.table-scroll { overflow-x: auto; }
+
+@media (max-width: 899px) {
+  .split { grid-template-columns: 1fr; }
+}

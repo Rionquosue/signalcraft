@@ -1,0 +1,47 @@
+/*
+ * Design tokens (design specifications/05, Visual tokens; 06, Color,
+ * components and behavior). Light and dark.
+ */
+
+:root {
+  --canvas: #f4f6fa;
+  --surface: #ffffff;
+  --text: #172033;
+  --text-secondary: #526078;
+  --border: #dce2ea;
+  --border-control: #748096;
+  --accent: #2457d6;
+  --accent-text: #ffffff;
+  --selected: #eaf0ff;
+  --success: #166534;
+  --warning: #854d0e;
+  --warning-surface: #fef3c7;
+  --error: #b91c1c;
+  --success-surface: #dcfce7;
+  --error-surface: #fee2e2;
+  --neutral-surface: #eef1f6;
+  --radius-card: 10px;
+  --radius-control: 8px;
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --canvas: #111827;
+    --surface: #1f2937;
+    --text: #f3f4f6;
+    --text-secondary: #bcc6d6;
+    --border: #3d4b60;
+    --border-control: #8795ab;
+    --accent: #a8c5ff;
+    --accent-text: #111827;
+    --selected: #223656;
+    --success: #86efac;
+    --warning: #fde68a;
+    --warning-surface: #3b2f12;
+    --error: #fca5a5;
+    --success-surface: #12301f;
+    --error-surface: #3a1a1a;
+    --neutral-surface: #2a3647;
+  }
+}

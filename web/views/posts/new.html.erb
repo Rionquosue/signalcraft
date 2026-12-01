@@ -1,21 +1,22 @@
 <% content_for :title, "New post · SignalCraft" %>
 
 <div class="composer">
+  <div class="composer-head">
+    <h1>New post</h1>
+    <span class="sub"><%= @workspace.name %> · Display: <%= @workspace.default_timezone %></span>
+  </div>
   <%= form_with url: posts_path, class: "composer-form" do |form| %>
     <%= hidden_field_tag :workspace_id, @workspace.id %>
     <div class="editor">
-      <h1>New post</h1>
-      <p class="sub"><%= @workspace.name %> · Display: <%= @workspace.default_timezone %></p>
-
       <fieldset class="field">
-        <legend class="label">Accounts</legend>
+        <legend class="eyebrow">Publish to</legend>
         <% if @accounts.empty? %>
           <p class="sub">Connect an account to start scheduling.</p>
         <% end %>
         <div class="chips">
           <% @accounts.each do |account| %>
             <label class="chip-check">
-              <%= check_box_tag "account_ids[]", account.id, false, id: "account_#{account.id}" %>
+              <%= check_box_tag "account_ids[]", account.id, Array(params[:account_ids]).include?(account.id), id: "account_#{account.id}" %>
               <%= account.display_name %> <span class="sub"><%= platform_name(account) %></span>
             </label>
           <% end %>

@@ -1,0 +1,61 @@
+<%# One account's column (sheet 06, The publishing desk). %>
+<% zone = @workspace.default_timezone %>
+<% next_slot = next_free_slot(queue, targets) %>
+<section class="column" aria-labelledby="account-<%= account.id %>">
+  <header class="colhead">
+    <span class="avatar" aria-hidden="true"><%= account_initial(account) %></span>
+    <div class="grow">
+      <h2 id="account-<%= account.id %>"><%= account.display_name %></h2>
+      <p class="sub"><%= account_summary(account, targets) %></p>
+      <p class="sub">
+        <%= account.timezone %> ·
+        <% if next_slot %>Next slot <%= slot_label(next_slot.at, zone) %><% else %>No queue slots<% end %>
+      </p>
+      <% if queue&.paused? %>
+        <span class="indicator">Account paused</span>
+      <% end %>
+    </div>
+    <% if queue && @can_publish %>
+      <div class="colactions">
+        <% if queue.paused? %>
+          <%= link_to "Resume", resume_channel_queue_path(queue), class: "pause" %>
+        <% else %>
+          <%= button_to "Pause", pause_channel_queue_path(queue), class: "pause",
+                        form: { data: { turbo_confirm: "Pause all new publications for this account? Publications already sending may finish." } } %>
+        <% end %>
+        <%= link_to "Posting times", edit_channel_queue_path(queue), class: "pause" %>
+      </div>
+    <% end %>
+  </header>
+
+  <% if queue&.paused? && targets.any? %>
+    <div class="banner banner-warn">
+      <strong>Independent timing</strong><br>
+      These publications wait until the account is resumed. Other accounts publish at their own times.
+    </div>
+  <% end %>
+
+  <% queue_days(targets, zone).each do |first_time, day_targets| %>
+    <h3 class="date"><%= first_time ? queue_date_heading(first_time, zone) : "No time yet" %></h3>
+    <% day_targets.each do |target| %>
+      <%= render "card", target: target, queue: queue, zone: zone, waiting: waiting %>
+    <% end %>
+  <% end %>
+
+  <% if queue && queue.queue_slots.none? %>
+    <div class="empty">
+      <p>No queue slots. Choose posting times for this account.</p>
+      <% if @can_publish %><%= link_to "Edit schedule", edit_channel_queue_path(queue) %><% end %>
+    </div>
+  <% elsif next_slot %>
+    <div class="empty">
+      <p>Next slot · <%= slot_label(next_slot.at, zone) %></p>
+      <% if @can_publish %><%= link_to "Add a post", new_post_path(workspace_id: @workspace.id, account_ids: [account.id]) %><% end %>
+    </div>
+  <% elsif targets.empty? %>
+    <div class="empty">
+      <p>No more publications</p>
+      <% if @can_publish %><%= link_to "Create a post", new_post_path(workspace_id: @workspace.id, account_ids: [account.id]) %><% end %>
+    </div>
+  <% end %>
+</section>

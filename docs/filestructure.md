@@ -6,17 +6,18 @@ are in `for_agents/script_structure.md`.
 ## Rules
 
 1. **Design specifications** (`design specifications/`) are the source of truth. Code doesn't change them; agents report when they look out of date.
-2. **One folder per area.** Services, views, tests and controllers for an area use the same name (`app/services/stores/`, `app/views/stores/`, `test/services/...`).
-3. **Services** go in `app/services/<area>/`. A new area needs the owner's agreement.
-4. **Framework-independent code** goes in `lib/signal_craft/` and must load without Rails.
-5. **Addons** go in `plugins/<id>/` with `signalcraft_plugin.yml`, `signalcraft_<id>.gemspec` and `lib/signalcraft_<id>/`. First-party addons are tracked in git; only `plugins/.lock.json` is ignored.
-6. **Schema** changes go in `db/sql/0001_core_schema.sql`, `design specifications/08_schema.sql` and a new file in `db/migrate/`.
-7. **Media files** live only in the pooled media library (`MEDIA_LIBRARY_PATH`, `/var/www/signalcraft/medialibrary` in the image; `storage/medialibrary` in development), never in the repository or the database.
-8. **Settings** are declared in `lib/signal_craft/settings.rb`; `config/signalcraft.example.yml` shows them. Secrets go in files under `config/secrets/` (development) or Docker secrets (deployment), never in the repository.
-9. **Executables** go in `bin/`, without an extension, and start with a comment saying what they do.
-10. **Tests** mirror the file they test under `test/`; shared fakes and helpers go in `test/support/`.
-11. **Docs** for agents go in `docs/for_agents/`; feature documents in `docs/features/`; indexes (`filestructure.md`, `variables.md`, `classes.md`) in `docs/`. Owner-facing docs stay at the root. Spec sheets for unbuilt features are the 11 series in `design specifications/`.
-12. When a folder or important file is added, moved or removed, update the tree below in the same commit.
+2. **One folder per area.** Services, views, tests and controllers for an area use the same name (`app/services/stores/`, `web/views/stores/`, `test/services/...`).
+3. **Everything that draws UI goes in `web/`**: templates in `web/views/`, view helpers in `web/helpers/`, styles in `web/stylesheets/` (one file per area, design tokens in `tokens.css`) and browser JavaScript in `web/javascript/`. Shared UI pieces are partials in `web/views/ui/`. Controllers stay in `app/controllers/`; they handle requests but draw nothing.
+4. **Services** go in `app/services/<area>/`. A new area needs the owner's agreement.
+5. **Framework-independent code** goes in `lib/signal_craft/` and must load without Rails.
+6. **Addons** go in `plugins/<id>/` with `signalcraft_plugin.yml`, `signalcraft_<id>.gemspec` and `lib/signalcraft_<id>/`. First-party addons are tracked in git; only `plugins/.lock.json` is ignored.
+7. **Schema** changes go in `db/sql/0001_core_schema.sql`, `design specifications/08_schema.sql` and a new file in `db/migrate/`.
+8. **Media files** live only in the pooled media library (`MEDIA_LIBRARY_PATH`, `/var/www/signalcraft/medialibrary` in the image; `storage/medialibrary` in development), never in the repository or the database.
+9. **Settings** are declared in `lib/signal_craft/settings.rb`; `config/signalcraft.example.yml` shows them. Secrets go in files under `config/secrets/` (development) or Docker secrets (deployment), never in the repository.
+10. **Executables** go in `bin/`, without an extension, and start with a comment saying what they do.
+11. **Tests** mirror the file they test under `test/`; shared fakes and helpers go in `test/support/`.
+12. **Docs** for agents go in `docs/for_agents/`; feature documents in `docs/features/`; indexes (`filestructure.md`, `variables.md`, `classes.md`) in `docs/`. Owner-facing docs stay at the root. Spec sheets for unbuilt features are the 11 series in `design specifications/`.
+13. When a folder or important file is added, moved or removed, update the tree below in the same commit.
 
 ## Tree
 
@@ -34,25 +35,27 @@ signalcraft/
 │   ├── variables.md           Settings, environment variables, secret files, recurring jobs
 │   └── classes.md             Index of classes and modules
 ├── app/
-│   ├── assets/stylesheets/    The single stylesheet
 │   ├── controllers/           Thin controllers, one per page area
 │   │   ├── concerns/          Shared controller code (authentication, workspace access, media)
 │   │   └── settings/          Settings pages (plugins, link domains)
-│   ├── helpers/               View helpers
-│   ├── javascript/controllers/ Stimulus controllers
 │   ├── jobs/                  Solid Queue jobs; each calls a service
 │   ├── models/                Active Record models (design specifications/08)
 │   │   └── concerns/          Shared model code (digested tokens)
-│   ├── services/
-│   │   ├── accounts/          Connecting accounts and refreshing credentials
-│   │   ├── insights/          Insights and revenue reports
-│   │   ├── links/             Tracked links and click counting
-│   │   ├── media/             Media library and scan, uploads, processing, previews, remote cleanup
-│   │   ├── metrics/           Post metric polling
-│   │   ├── publishing/        Dispatch, publish attempts, reconciliation, addon loading
-│   │   ├── scheduling/        Queues, slots and wall-clock times
-│   │   └── stores/            Store imports, webhooks, FX and attribution
-│   └── views/                 One folder per controller; layouts/ and shared/ partials
+│   └── services/
+│       ├── accounts/          Connecting accounts and refreshing credentials
+│       ├── insights/          Insights and revenue reports
+│       ├── links/             Tracked links and click counting
+│       ├── media/             Media library and scan, uploads, processing, previews, remote cleanup
+│       ├── metrics/           Post metric polling
+│       ├── publishing/        Dispatch, publish attempts, reconciliation, addon loading
+│       ├── scheduling/        Queues, slots and wall-clock times
+│       └── stores/            Store imports, webhooks, FX and attribution
+├── web/                       Everything that draws the web UI
+│   ├── views/                 Templates: one folder per controller; layouts/ and shared/ partials
+│   │   └── ui/                The app shell and shared UI pieces (top bar, navigation)
+│   ├── helpers/               View helpers: shell, queue, composer, status language
+│   ├── stylesheets/           tokens, base, shell, queue, composer and pages CSS
+│   └── javascript/            Browser JavaScript; controllers/ holds the Stimulus controllers
 ├── bin/
 │   ├── check-schema-sync      Fails if the two schema files differ
 │   ├── ci-annotate-failures   Turns test failures into CI annotations

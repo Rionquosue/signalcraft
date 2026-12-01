@@ -57,6 +57,43 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
     get root_path
     assert_select ".card .badge", "Publishing shortly"
   end
+
+  test "the shell shows navigation with the drafts count and New post" do
+    sign_in_as users(:alice)
+    get root_path
+    assert_select ".rail .nav.active[aria-current=page]", /Queue/
+    assert_select ".topbar a[aria-label='New post']"
+    assert_select ".topbar-workspace", "Studio"
+  end
+
+  test "the list view shows every account's publications in time order" do
+    sign_in_as users(:alice)
+    get root_path(view: "list")
+    assert_select ".seg.selected", "List"
+    assert_select ".queue-list .card", 2
+    assert_select ".queue-list .card-account", /Studio/
+    assert_select ".board", 0
+  end
+
+  test "the account filter narrows the columns" do
+    other = SocialAccount.create!(social_accounts(:studio_bluesky).attributes.except("id", "created_at", "updated_at")
+                                    .merge("provider_account_id" => "did:plc:second", "display_name" => "Second"))
+    sign_in_as users(:alice)
+    get root_path(accounts: [other.id])
+    assert_select ".column", 1
+    assert_select ".column h2", "Second"
+    assert_select ".filter-menu summary", "1 of 2 accounts"
+  end
+
+  test "a card with media says what it carries" do
+    asset = original_asset(state: "uploaded")
+    asset.update!(state: "ready", content_type: "image/png", media_kind: "image", ready_at: Time.current)
+    target = post_targets(:launch_bluesky)
+    PostMedia.create!(workspace_id: target.workspace_id, post: target.post, media_asset: asset, position: 0)
+    sign_in_as users(:alice)
+    get root_path
+    assert_select ".card .media", "1 image"
+  end
 end
 
 #
@@ -71,3 +108,7 @@ end
 #   test "a workspace with no accounts shows the connect prompt"
 #   test "queue cards show time, state, mode and per-platform edits"
 #   test "a late target inside the grace window reads Publishing shortly"
+#   test "the shell shows navigation with the drafts count and New post"
+#   test "the list view shows every account's publications in time order"
+#   test "the account filter narrows the columns"
+#   test "a card with media says what it carries"

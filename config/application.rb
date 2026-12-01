@@ -67,5 +67,14 @@ module SignalCraft
     config.host_authorization = { exclude: ->(request) { request.path.start_with?("/health/") } }
 
     config.generators.system_tests = nil
+
+    # Everything that draws the web UI lives in web/ (docs/filestructure.md):
+    # templates, view helpers, stylesheets and browser JavaScript.
+    config.paths["app/views"] = "web/views"
+    config.paths["app/helpers"] = "web/helpers"
+    config.autoload_paths << root.join("web/helpers")
+    config.eager_load_paths << root.join("web/helpers")
+    config.assets.paths << root.join("web/stylesheets") << root.join("web/javascript")
+    config.importmap.cache_sweepers << root.join("web/javascript")
   end
 end
