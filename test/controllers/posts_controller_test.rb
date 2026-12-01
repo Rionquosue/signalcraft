@@ -249,6 +249,22 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
     assert_equal [asset], Post.find_by!(body: "With a photo").post_media.map(&:media_asset)
   end
 
+
+  test "the New post page's first autosave creates the draft, which the form then completes (11-2)" do
+    before = Post.count
+    post posts_path(workspace_id: workspaces(:studio).id), params: { body: "Typed before choosing", lock_version: 0 }, as: :json
+    assert_response :created
+    draft = Post.find(response.parsed_body["post_id"])
+    assert_equal autosave_post_path(draft), response.parsed_body["autosave_url"]
+    get drafts_path
+    assert_select "main", /Typed before choosing/
+
+    post posts_path, params: { workspace_id: workspaces(:studio).id, post_id: draft.id,
+                               account_ids: [social_accounts(:studio_bluesky).id], post: { body: "Typed and finished" } }
+    assert_equal before + 1, Post.count, "no second post"
+    assert_equal ["Typed and finished", 1], [draft.reload.body, draft.post_targets.count]
+  end
+
 end
 
 #
@@ -279,3 +295,4 @@ end
 #   test "autosave of one platform's text changes only that target (11-2)"
 #   test "the schedule table offers one time for every account (11-2)"
 #   test "Use in new post brings the chosen media into the new draft (11-4)"
+#   test "the New post page's first autosave creates the draft, which the form then completes (11-2)"

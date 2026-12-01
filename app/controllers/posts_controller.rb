@@ -18,23 +18,30 @@ class PostsController < ApplicationController
 
     require_publisher!(@workspace.id)
     @accounts = @workspace.social_accounts.includes(:plugin, :channel_queue).order(:display_name)
-    @post = @workspace.posts.new
+    @post = autosaved_draft || @workspace.posts.new
     @media = chosen_media(@workspace)
   end
 
   def create
     @workspace = current_user.workspaces.active.find(params.require(:workspace_id))
     require_publisher!(@workspace.id)
+    return create_autosaved_draft if request.format.json?
+
     accounts = @workspace.social_accounts.where(id: Array(params[:account_ids]))
     if accounts.empty?
-      redirect_to new_post_path(workspace_id: @workspace.id, media_ids: params[:media_ids]), alert: "Choose at least one account."
+      redirect_to new_post_path(workspace_id: @workspace.id, media_ids: params[:media_ids], post_id: autosaved_draft&.id),
+                  alert: "Choose at least one account."
       return
     end
     media = chosen_media(@workspace)
 
     @post = Post.transaction do
-      post = @workspace.posts.create!(body: params.dig(:post, :body).to_s, creator: current_user, updater: current_user)
-      accounts.each do |account|
+      post = autosaved_draft || @workspace.posts.create!(body: params.dig(:post, :body).to_s, creator: current_user,
+                                                         updater: current_user)
+      body = params.dig(:post, :body).to_s
+      post.update_shared_body!(body, by: current_user) if body != post.body
+      existing = post.post_targets.pluck(:social_account_id)
+      accounts.reject { |account| existing.include?(account.id) }.each do |account|
         post.post_targets.create!(workspace: @workspace, social_account: account, mode: "queue", state: "draft",
                                   creator: current_user, updater: current_user)
       end
@@ -109,6 +116,22 @@ class PostsController < ApplicationController
     render :edit
   end
 
+  # The first autosave on the New post page creates the draft (11-2); the
+  # page then saves to it and the form completes it instead of creating another.
+  def create_autosaved_draft
+    post = @workspace.posts.create!(body: params[:body].to_s, creator: current_user, updater: current_user)
+    AuditEvent.record!(action: "post.created", workspace: @workspace, subject: post, details: { targets: 0 })
+    render json: { post_id: post.id, lock_version: post.lock_version, autosave_url: autosave_post_path(post),
+                   saved_at: Time.current.iso8601 }, status: :created
+  end
+
+  # The draft an earlier autosave created, if the form names one.
+  def autosaved_draft
+    return nil if params[:post_id].blank?
+
+    @workspace.posts.active.find_by(id: params[:post_id], creator: current_user)
+  end
+
   # Ready originals chosen with "Use in new post" on the Media page (11-4).
   def chosen_media(workspace)
     ids = Array(params[:media_ids]).first(Post::MAX_MEDIA)
@@ -157,6 +180,9 @@ end
 #   needs_now_confirmation?   Mixed immediate and future targets get a confirmation listing which accounts
 #                             publish now (05, Composer and independent publishing times).
 #   confirm_publish_now
+#   create_autosaved_draft    The first autosave on the New post page creates the draft (11-2); the page then
+#                             saves to it and the form completes it instead of creating another.
+#   autosaved_draft           The draft an earlier autosave created, if the form names one.
 #   chosen_media(workspace)   Ready originals chosen with "Use in new post" on the Media page (11-4).
 #   set_post
 #   load_library              Ready originals offered in the media picker.

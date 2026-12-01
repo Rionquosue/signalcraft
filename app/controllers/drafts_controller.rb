@@ -9,7 +9,10 @@ class DraftsController < ApplicationController
     @workspace = selected_workspace(params[:workspace_id])
     return unless @workspace
 
-    @posts = @workspace.posts.active.joins(:post_targets).where(post_targets: { state: "draft" }).distinct
+    # Shared posts with an unscheduled target, or none chosen yet (an autosaved new post).
+    without_targets = @workspace.posts.active.where.missing(:post_targets)
+    @posts = @workspace.posts.active.where(id: @workspace.posts.joins(:post_targets).where(post_targets: { state: "draft" }).select(:id))
+                       .or(@workspace.posts.active.where(id: without_targets.select(:id)))
                        .includes(post_targets: { social_account: :plugin }).order(updated_at: :desc).limit(100)
   end
 end

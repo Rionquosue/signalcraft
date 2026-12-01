@@ -70,7 +70,7 @@ Each item has a spec sheet; the index (`design specifications/11_Remaining_Featu
 | Sheet | Feature |
 |---|---|
 | 11-1 | Done |
-| 11-2 | Done, except autosave before a new post's first save |
+| 11-2 | Done |
 | 11-3 | Done with mouse and keyboard; touch dragging (long-press) not built |
 | 11-4 | Done |
 | 11-5 | Done |

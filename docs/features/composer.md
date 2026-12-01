@@ -19,7 +19,9 @@ the others.
 - **In-flight posts:** a target that has started publishing can't be edited;
   "Copy to new draft" starts a new post from it.
 - **Save draft** keeps text and schedule choices without scheduling.
-- **Autosave:** the shared text and each platform's text save 2 seconds after
+- **Autosave:** on the New post page the first pause in typing creates the
+  draft (it appears in Drafts at once) and "Save draft" completes it with
+  the chosen accounts. In the composer, the shared text and each platform's text save 2 seconds after
   typing stops and when the field loses focus, with Saving… / Saved / Save
   failed · Retry under the field. Unsaved text survives a reload in the same
   tab, leaving the page warns while something is unsaved, and the Schedule
@@ -57,5 +59,4 @@ the others.
 
 ## Not built yet
 
-- Autosave on the New post page before the first save (the post is created
-  when you choose accounts and save).
+Nothing from sheet 11-2.

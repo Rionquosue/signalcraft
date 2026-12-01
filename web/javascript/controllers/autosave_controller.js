@@ -15,8 +15,8 @@ function updateGates() {
 }
 
 export default class extends Controller {
-  static targets = ["field", "status", "conflict", "latest"]
-  static values = { url: String, version: Number, param: String, key: String }
+  static targets = ["field", "status", "conflict", "latest", "postId"]
+  static values = { url: String, version: Number, param: String, key: String, createUrl: String }
 
   connect() {
     this.dirty = false
@@ -55,8 +55,10 @@ export default class extends Controller {
     this.show("Saving…")
     const value = this.fieldTarget.value
     try {
-      const response = await fetch(this.urlValue, {
-        method: "PATCH",
+      // The New post page: the first save creates the draft (11-2).
+      const creating = !this.urlValue && this.createUrlValue
+      const response = await fetch(creating ? this.createUrlValue : this.urlValue, {
+        method: creating ? "POST" : "PATCH",
         headers: { "Content-Type": "application/json", Accept: "application/json", "X-CSRF-Token": this.csrf() },
         body: JSON.stringify(this.payload(value)),
         credentials: "same-origin"
@@ -66,6 +68,10 @@ export default class extends Controller {
       if (!response.ok) throw new Error(data.error || response.statusText)
 
       this.versionValue = data.lock_version
+      if (data.autosave_url) {
+        this.urlValue = data.autosave_url
+        if (this.hasPostIdTarget) this.postIdTarget.value = data.post_id
+      }
       this.failed = false
       if (this.fieldTarget.value === value) { this.dirty = false; this.forget() }
       this.mark(this.dirty)

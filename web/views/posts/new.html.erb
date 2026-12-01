@@ -33,10 +33,15 @@
           </ul>
         </div>
       <% end %>
-      <div class="field">
+      <div class="field" data-controller="autosave" data-autosave-create-url-value="<%= posts_path(workspace_id: @workspace.id) %>"
+           <% if @post.persisted? %>data-autosave-url-value="<%= autosave_post_path(@post) %>" data-autosave-version-value="<%= @post.lock_version %>"<% end %>
+           data-autosave-param-value="body" data-autosave-key-value="autosave:new-post:<%= @workspace.id %>">
+        <%= hidden_field_tag :post_id, @post.id, data: { autosave_target: "postId" } %>
         <%= label_tag "post_body", "Shared text", class: "label" %>
-        <%= text_area_tag "post[body]", @post.body, id: "post_body", rows: 6, maxlength: 20_000, class: "textinput" %>
+        <%= text_area_tag "post[body]", @post.body, id: "post_body", rows: 6, maxlength: 20_000, class: "textinput",
+                          data: { autosave_target: "field", action: "input->autosave#changed focusout->autosave#blurred" } %>
         <p class="sub">Each account can get its own wording after you save. Add media on the next step.</p>
+        <%= render "autosave_status" %>
       </div>
     </div>
     <div class="footer">
