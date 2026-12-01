@@ -64,6 +64,7 @@
                           data: { autosave_target: "field", action: "input->autosave#changed focusout->autosave#blurred" } %>
         <p class="sub">Changing the shared text updates every account that has not been edited separately. Saved automatically.</p>
         <%= render "autosave_status" %>
+        <%= render "store_link_picker", field_id: "post_body" %>
       </div>
 
       <%= render "media_picker", post: @post, library: @library %>

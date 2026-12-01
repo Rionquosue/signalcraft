@@ -1,0 +1,23 @@
+<%# "Insert store link" (sheet 11-1): puts a product URL at the cursor of field_id. %>
+<% if @store_products.present? %>
+  <details class="menu store-picker" data-controller="insert-link" data-insert-link-field-value="<%= field_id %>">
+    <summary class="linkbutton">Insert store link</summary>
+    <div class="menu-panel">
+      <%= label_tag "#{field_id}_product_filter", "Find a product", class: "sub" %>
+      <%= search_field_tag "#{field_id}_product_filter", nil, class: "textinput", form: "",
+                           data: { action: "input->insert-link#filter", insert_link_target: "filter" } %>
+      <ul class="product-list">
+        <% @store_products.each do |product| %>
+          <li data-insert-link-target="item" data-name="<%= product.name.downcase %>">
+            <button type="button" class="linkbutton" data-action="insert-link#insert" data-url="<%= product.url %>">
+              <%= product.name %>
+            </button>
+            <span class="sub"><%= product.store_account.display_name %></span>
+          </li>
+        <% end %>
+      </ul>
+    </div>
+  </details>
+<% elsif @store_products %>
+  <%= link_to "Connect a store to insert product links", accounts_path(workspace_id: @post&.workspace_id), class: "sub" %>
+<% end %>

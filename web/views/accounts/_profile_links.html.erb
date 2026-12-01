@@ -1,0 +1,33 @@
+<%# Profile links for a platform whose captions aren't clickable (sheet 11-1). %>
+<% links = Links::ProfileLinks.for_account(account) %>
+<section class="profile-links" id="profile-links-<%= account.id %>" aria-labelledby="profile-links-heading-<%= account.id %>">
+  <h3 id="profile-links-heading-<%= account.id %>">Profile links</h3>
+  <p class="sub">Links aren't clickable in <%= platform_name(account) %> captions. Put one of these in the profile or bio; clicks count for this account.</p>
+  <% if links.any? %>
+    <ul class="link-list">
+      <% links.each do |link| %>
+        <li data-controller="copy">
+          <code data-copy-target="source"><%= link.short_url %></code>
+          <span class="sub">→ <%= link.destination_url %></span>
+          <button type="button" class="linkbutton" data-action="copy#copy">Copy</button>
+          <% if @can_publish %>
+            <%= button_to "Remove", account_profile_link_path(account, link), method: :delete, class: "linkbutton",
+                          form: { data: { turbo_confirm: "Remove this profile link? Clicks already counted are kept; the link stops redirecting." } } %>
+          <% end %>
+        </li>
+      <% end %>
+    </ul>
+  <% end %>
+  <% if @can_publish %>
+    <% if Links::Tracker.enabled? %>
+      <%= form_with url: account_profile_links_path(account), class: "inline-form" do %>
+        <%= label_tag "destination_url_#{account.id}", "Destination", class: "visually-hidden" %>
+        <%= text_field_tag :destination_url, nil, id: "destination_url_#{account.id}", class: "textinput", required: true,
+                           placeholder: "https://… (a store product or approved site)", list: "store-products" %>
+        <%= submit_tag "Add profile link", class: "button", name: nil %>
+      <% end %>
+    <% else %>
+      <p class="sub">Click tracking needs a public address for this server.</p>
+    <% end %>
+  <% end %>
+</section>

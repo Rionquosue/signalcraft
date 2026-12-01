@@ -60,6 +60,7 @@ Rails.application.routes.draw do
   end
   resources :accounts, only: %i[index] do
     post :disconnect, on: :member
+    resources :profile_links, only: %i[create destroy]
   end
   scope "integrations/:plugin_id", as: :integration, constraints: { plugin_id: /[a-z0-9_-]+/ } do
     post "connect", to: "integrations#connect", as: :connect

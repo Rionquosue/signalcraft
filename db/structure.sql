@@ -388,7 +388,7 @@ CREATE TABLE public.media_assets (
     CONSTRAINT media_assets_content_type_check CHECK ((length(content_type) <= 255)),
     CONSTRAINT media_assets_declared_content_type_check CHECK ((length(declared_content_type) <= 255)),
     CONSTRAINT media_assets_kind_check CHECK ((kind = ANY (ARRAY['original'::text, 'variant'::text]))),
-    CONSTRAINT media_assets_library_path_check CHECK ((((length(library_path) >= 1) AND (length(library_path) <= 1024)) AND ("left"(library_path, 1) <> ALL (ARRAY['/'::text, '.'::text])) AND (library_path !~ '(^|/)\.\.(/|$)'::text))),
+    CONSTRAINT media_assets_library_path_check CHECK (((length(library_path) >= 1) AND (length(library_path) <= 1024) AND ("left"(library_path, 1) <> ALL (ARRAY['/'::text, '.'::text])) AND (library_path !~ '(^|/)\.\.(/|$)'::text))),
     CONSTRAINT media_assets_media_kind_check CHECK ((media_kind = ANY (ARRAY['image'::text, 'video'::text, 'audio'::text]))),
     CONSTRAINT media_assets_original_filename_check CHECK ((length(original_filename) <= 255)),
     CONSTRAINT media_assets_protection_tool_check CHECK ((length(protection_tool) <= 100)),
@@ -683,6 +683,7 @@ CREATE TABLE public.post_targets (
     updated_by uuid,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    track_links boolean DEFAULT true NOT NULL,
     CONSTRAINT post_targets_attention_reason_check CHECK ((attention_reason = ANY (ARRAY['publication_unconfirmed'::text, 'schedule_missed'::text, 'unsupported_checkpoint_version'::text]))),
     CONSTRAINT post_targets_blocked_reason_check CHECK ((blocked_reason = ANY (ARRAY['account_disconnected'::text, 'reauthorization_required'::text, 'plugin_unavailable'::text, 'plugin_disabled'::text, 'validation_failed'::text, 'budget_exhausted'::text, 'protected_media_incompatible'::text, 'media_unavailable'::text, 'fetch_url_unavailable'::text]))),
     CONSTRAINT post_targets_body_override_check CHECK ((length(body_override) <= 20000)),
@@ -1706,9 +1707,11 @@ CREATE TABLE public.users (
     disabled_at timestamp with time zone,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    time_format text DEFAULT '24h'::text NOT NULL,
     CONSTRAINT users_display_name_check CHECK (((length(display_name) >= 1) AND (length(display_name) <= 100))),
     CONSTRAINT users_email_check CHECK (((length(email) >= 3) AND (length(email) <= 320))),
-    CONSTRAINT users_password_digest_check CHECK ((password_digest ~ '^\$(argon2id\$v=19\$|2[aby]\$[0-9]{2}\$)'::text))
+    CONSTRAINT users_password_digest_check CHECK ((password_digest ~ '^\$(argon2id\$v=19\$|2[aby]\$[0-9]{2}\$)'::text)),
+    CONSTRAINT users_time_format_check CHECK ((time_format = ANY (ARRAY['24h'::text, '12h'::text])))
 );
 
 
@@ -4443,6 +4446,7 @@ ALTER TABLE ONLY public.workspace_plugins
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261201000001'),
 ('20261130000002'),
 ('20261130000001'),
 ('20261023000002'),

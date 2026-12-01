@@ -24,6 +24,10 @@ class PostTargetsController < ApplicationController
       body = params.dig(:post_target, :body).to_s
       changes[:body] = body if @target.body_overridden? || body != @target.post.body
     end
+    unless params.dig(:post_target, :track_links).nil?
+      track = params[:post_target][:track_links] == "1"
+      changes[:track_links] = track unless track == @target.track_links
+    end
     if params.dig(:post_target, :options)
       plugin = @target.social_account.plugin
       submitted = params[:post_target][:options]

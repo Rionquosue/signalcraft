@@ -59,4 +59,3 @@ the others.
 
 - Autosave on the New post page before the first save (the post is created
   when you choose accounts and save).
-- "Track clicks" toggle, store-link picker and profile-link hints (sheet 11-1).

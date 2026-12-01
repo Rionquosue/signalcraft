@@ -12,6 +12,16 @@ platform's copy, so clicks can be told apart.
   owners only). Store product pages are tracked automatically.
 - **Write normally:** when a post is sent, each approved link in each
   platform's text becomes that copy's own `/r/{code}` link.
+- **Insert store link** (composer, under the shared text and each
+  platform's text) lists your connected stores' products; choosing one puts
+  its URL at the cursor.
+- **Track clicks:** each platform tab with a trackable link has a switch (on
+  by default). Off keeps the original URL for that platform only.
+- **Profile links** (Instagram, TikTok and other platforms whose captions
+  aren't clickable): add them per account on the Accounts page, copy the
+  short link into the profile or bio. The composer tab shows "Links aren't
+  clickable on {platform}. Your profile link: …". Removing one stops it
+  redirecting (410 Gone); its clicks are kept.
 
 ## How it works
 
@@ -30,7 +40,9 @@ platform's copy, so clicks can be told apart.
 
 | Part | Where |
 |---|---|
-| Substitution | `Links::Tracker` |
+| Substitution | `Links::Tracker` (skips a copy with `track_links` off) |
+| Profile links | `Links::ProfileLinks`, `ProfileLinksController`, `web/views/accounts/_profile_links.html.erb` |
+| Composer controls | `web/views/posts/_link_controls.html.erb`, `_store_link_picker.html.erb`, `insert_link_controller.js`, `copy_controller.js` |
 | Clicks | `Links::Clicks`, `RedirectsController` |
 | Models | `TrackedLink`, `LinkClick`, `ApprovedLinkDomain`, `VisitorDigestSecret` |
 | Settings page | `Settings::LinkDomainsController` |
@@ -46,5 +58,4 @@ platform's copy, so clicks can be told apart.
 
 ## Not built yet
 
-The composer's "Track clicks" toggle and store-link picker, and per-account
-profile links for Instagram and TikTok (sheet 11-1).
+Nothing from sheet 11-1 is left.

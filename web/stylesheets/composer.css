@@ -106,3 +106,11 @@ tr.invalid { background: var(--error-surface); }
 tr.changed { background: var(--selected); }
 .autosave-status { min-height: 16px; margin-top: 4px; }
 .autosave-conflict { margin-top: 8px; }
+
+/* Tracked links in the composer (sheet 11-1) */
+.store-picker { margin-top: 6px; }
+.store-picker .menu-panel { left: 0; right: auto; width: min(360px, 90vw); max-height: 320px; overflow-y: auto; }
+.product-list { list-style: none; padding: 0; margin: 8px 0 0; display: grid; gap: 6px; }
+.track-clicks { margin-top: 8px; }
+.track-clicks .sub, .link-hint { margin: 0; }
+.link-hint code, .link-list code { overflow-wrap: anywhere; }

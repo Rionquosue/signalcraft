@@ -5,7 +5,8 @@ module Links
   # links (design specifications/09, Tracked links), when the snapshot is
   # taken. Only store product URLs and owner-approved domains are tracked;
   # anything else is published as typed, so /r/ is never an open redirect.
-  # Platforms whose captions are not clickable keep the text unchanged.
+  # Platforms whose captions are not clickable keep the text unchanged, as
+  # does a copy whose "Track clicks" is off (11-1).
   module Tracker
     URL = %r{https://[^\s<>"']+}i
     TRAILING = /[.,;:!?)\]}'"]+\z/
@@ -16,13 +17,21 @@ module Links
 
     def substitute(target)
       text = target.effective_body.to_s
-      return text unless enabled? && in_post?(target)
+      return text unless enabled? && in_post?(target) && target.track_links
 
       text.gsub(URL) do |match|
         url = match.sub(TRAILING, "")
         suffix = match.delete_prefix(url)
         link = link_for(target, url)
         link ? link.short_url + suffix : match
+      end
+    end
+
+    # Whether the text has a link that would be tracked (for the composer's toggle).
+    def trackable_text?(target)
+      target.effective_body.to_s.scan(URL).any? do |match|
+        url = match.sub(TRAILING, "")
+        store_product(target.workspace_id, url) || trackable?(target.workspace_id, url)
       end
     end
 
@@ -68,6 +77,7 @@ end
 #   TRAILING
 #   enabled?
 #   substitute(target)
+#   trackable_text?(target)   Whether the text has a link that would be tracked (for the composer's toggle).
 #   in_post?(target)
 #   link_for(target, url)
 #   store_product(workspace_id, url)  A connected store's product page, so clicks can be attributed to it (09).

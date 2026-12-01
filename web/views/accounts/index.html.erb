@@ -11,6 +11,9 @@
   <div class="empty"><p>You're not a member of any workspace yet.</p></div>
 <% else %>
   <% if @accounts.any? %>
+    <datalist id="store-products">
+      <% @store_products.each do |product| %><option value="<%= product.url %>"><%= product.name %></option><% end %>
+    </datalist>
     <ul class="account-list">
       <% @accounts.each do |account| %>
         <li class="card account-row" id="<%= dom_id(account) %>">
@@ -30,6 +33,9 @@
                               form: { data: { turbo_confirm: "Disconnect #{account.display_name}? Its saved sign-in is deleted and scheduled posts to it will wait until it is reconnected." } } %>
               <% end %>
             </div>
+          <% end %>
+          <% if Links::ProfileLinks.profile_only?(account) %>
+            <%= render "profile_links", account: account %>
           <% end %>
         </li>
       <% end %>

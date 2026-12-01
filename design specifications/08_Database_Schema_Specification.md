@@ -1,6 +1,6 @@
 # Database schema — specification sheet
 
-Schema 1.4 • 30 November 2026 • Proposed implementation contract
+Schema 1.5 • 1 December 2026 • Proposed implementation contract
 
 ## Purpose and companions
 
@@ -64,7 +64,7 @@ Deployment-wide: plugins, plugin_app_registrations, provider_throttles, provider
 
 ## Identity and tenancy
 
-**users** — `email` (unique case-insensitively via `lower(email)`), `password_digest`, `display_name`, `timezone`, `disabled_at`. `password_digest` holds the self-describing salted hash string (Argon2id, or bcrypt where the pinned Rails lacks Argon2 support), as defined in 02, Credential storage. A check constraint accepts only Argon2id or bcrypt hash strings, so a plaintext or unsalted value cannot be stored even by a bug.
+**users** — `email` (unique case-insensitively via `lower(email)`), `password_digest`, `display_name`, `timezone`, `time_format`, `disabled_at`. `password_digest` holds the self-describing salted hash string (Argon2id, or bcrypt where the pinned Rails lacks Argon2 support), as defined in 02, Credential storage. A check constraint accepts only Argon2id or bcrypt hash strings, so a plaintext or unsalted value cannot be stored even by a bug.
 
 **sessions** — `user_id`, `token_digest` (unique), `ip_address`, `user_agent`, `last_seen_at`, `expires_at`. Password reset tokens are signed, expiring Rails tokens (`generates_token_for`) and need no table.
 
@@ -144,7 +144,7 @@ Invariants enforced by the database:
 | Column group | Columns |
 |---|---|
 | Identity | `post_id`, `social_account_id`, `occurrence` (unique per post and account, so an account can deliberately receive the same post twice) |
-| Content overrides | `body_override`, `media_overridden` (when true, `post_target_media` replaces `post_media`), `provider_options` |
+| Content overrides | `body_override`, `media_overridden` (when true, `post_target_media` replaces `post_media`), `provider_options`, `track_links` |
 | Schedule | `mode` (manual / queue / now), `due_at` (UTC), manual input as `scheduled_local_at` + `scheduled_timezone` + `scheduled_utc_offset_seconds` (the chosen offset resolves repeated DST times) |
 | State | `state`, `attention_reason`, `blocked_reason`, `revision`, `lock_version`, `next_poll_at`, `retry_at` |
 | Metrics polling | `metrics_next_poll_at`, `metrics_stage` (only on published targets) |
@@ -302,6 +302,11 @@ Solid Queue tables are owned by `social_migrator` and used by `social_app`. The 
 ## Capacity notes
 
 Media files live in the media library, outside the database; back up both together (02, Storage characteristics). `media_chunks` only holds uploads in progress. Everything else is small; at 10,000 targets per month, delivery tables grow by tens of megabytes per year.
+
+## Changes in 1.5
+
+- `post_targets.track_links` (default true): whether that platform's copy replaces approved links with tracked links (11-1).
+- `users.time_format` (`24h` or `12h`, default `24h`): how times are shown to that person (11-6).
 
 ## Changes in 1.4
 

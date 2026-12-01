@@ -50,4 +50,4 @@ posts to that account wait until it's reconnected.
 
 ## Not built yet
 
-Account profile links (see sheet 11-1).
+Nothing; profile links are described in [tracked-links.md](tracked-links.md).

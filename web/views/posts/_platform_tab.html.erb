@@ -26,6 +26,8 @@
                           data: { autosave_target: "field", action: "input->autosave#changed focusout->autosave#blurred" } %>
         <p class="sub"><%= target.effective_body.length %> characters. Saved automatically; only this platform changes and its time is unchanged.</p>
         <%= render "autosave_status" %>
+        <%= render "store_link_picker", field_id: "post_target_body" %>
+        <%= render "link_controls", target: target, platform: platform %>
       </div>
       <%= render "target_options", target: target, platform: platform %>
       <%= render "target_media", target: target, platform: platform, library: @library || [] %>

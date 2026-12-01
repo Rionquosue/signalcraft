@@ -113,6 +113,10 @@ class PostsController < ApplicationController
   # Ready originals offered in the media picker.
   def load_library
     @library = @post.workspace.media_assets.where(kind: "original", state: "ready").order(created_at: :desc).limit(60)
+    # Products for "Insert store link" (11-1).
+    @store_products = StoreProduct.joins(:store_account).includes(:store_account)
+                                  .where(workspace_id: @post.workspace_id, store_accounts: { connection_status: "connected" })
+                                  .order(:name).limit(200).to_a
   end
 
   def media_params = @media_params ||= selected_media(@post.workspace)

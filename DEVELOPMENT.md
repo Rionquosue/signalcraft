@@ -69,7 +69,7 @@ Each item has a spec sheet; the index (`design specifications/11_Remaining_Featu
 
 | Sheet | Feature |
 |---|---|
-| 11-1 | "Track clicks" toggle, store-link picker, per-account profile links |
+| 11-1 | Done |
 | 11-2 | Done, except autosave before a new post's first save |
 | 11-3 | Drag to reorder, drag to another account, calendar drag-to-reschedule, "Add to this slot", Expand, list view, account filter |
 | 11-4 | Media page as a library browser: versions under their original, platform chips, folders, missing files, usage |
@@ -201,6 +201,7 @@ CI (`.github/workflows/ci.yml`) runs the first four on every push to `main` and 
 - Enum values in models must match the database's check constraints; `test/models/enum_consistency_test.rb` enforces this.
 - Primary keys are UUIDv7 values generated in `ApplicationRecord`.
 - Schema 1.3 added `approved_link_domains` and `visitor_digest_secrets` (sheet 08, Changes in 1.3).
+- Schema 1.5 added `post_targets.track_links` (11-1) and `users.time_format` (11-6).
 - Schema 1.4 added `media_assets.library_path` and `missing_at` and the `media_asset_targets` table, and moved media out of the database; `media_chunks` now holds only uploads in progress (sheet 08, Changes in 1.4).
 
 ## Passwords

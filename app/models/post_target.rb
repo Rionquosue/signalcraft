@@ -81,9 +81,10 @@ class PostTarget < ApplicationRecord
   # current value (inherited or overridden). The schedule, queue slot and
   # sibling targets are never touched. `media` is a list of
   # { media_asset:, alt_text: } in publishing order.
-  def edit_for_platform!(by:, body: UNCHANGED, media: UNCHANGED, provider_options: UNCHANGED)
+  def edit_for_platform!(by:, body: UNCHANGED, media: UNCHANGED, provider_options: UNCHANGED, track_links: UNCHANGED)
     while_editable do
       self.body_override = body unless body.equal?(UNCHANGED)
+      self.track_links = track_links unless track_links.equal?(UNCHANGED)
       self.provider_options = provider_options unless provider_options.equal?(UNCHANGED)
       replace_media!(media) unless media.equal?(UNCHANGED)
       self.revision += 1
@@ -287,7 +288,7 @@ end
 #   body_overridden?
 #   effective_body            Text this platform will publish.
 #   effective_media           Media this platform will publish, in order.
-#   edit_for_platform!(by:, body:, media:, provider_options:)  Changes only this platform's copy.
+#   edit_for_platform!(by:, body:, media:, provider_options:, track_links:)  Changes only this platform's copy.
 #   reset_body_to_shared!(by:)  "Reset to shared" for the text.
 #   reset_media_to_shared!(by:)  "Reset to shared" for the media.
 #   bump_revision!(by:)

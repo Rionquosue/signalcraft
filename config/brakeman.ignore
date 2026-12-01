@@ -2,9 +2,16 @@
   "ignored_warnings": [
     {
       "warning_type": "Redirect",
-      "fingerprint": "d346a0eb603ffd8a30ce455cd2345ad4a73726b7d6bbe6b303c48548ebbe996c",
+      "fingerprint": "9657e014994706e74077834ff2b29c2e00a62dff7cf0f97a035ded19d7fa4446",
       "file": "app/controllers/redirects_controller.rb",
-      "note": "Tracked-link redirects (design specifications/09). The destination is fixed when the link is issued: only store product URLs or owner-approved domains (Links::Tracker.trackable?), and the database accepts only https:// destinations."
+      "note": "Tracked-link redirects (design specifications/09). The destination is fixed when the link is issued: only store product URLs or owner-approved domains (Links::Tracker.trackable?), and the database accepts only https:// destinations.",
+      "code": "redirect_to(TrackedLink.includes(:social_account, :post_target).find_by(:code => params[:code]).redirect_url, :allow_other_host => true, :status => :found)",
+      "line": 19,
+      "location": {
+        "type": "method",
+        "class": "RedirectsController",
+        "method": "show"
+      }
     }
   ],
   "brakeman_version": "8.1.0"

@@ -23,6 +23,7 @@ is added, renamed or removed.
 | `MediaFetchesController` | `app/controllers/media_fetches_controller.rb` | Provider fetches of signed media URLs (design specifications/02, Signed provider fetches). |
 | `PostTargetsController` | `app/controllers/post_targets_controller.rb` | Per-platform actions on one target: its own content (design specifications/05, Editing a queued post for one platform) and its schedule, which is a separate action from content edits. |
 | `PostsController` | `app/controllers/posts_controller.rb` | The composer (design specifications/05, Composer and independent publishing times): one shared draft, one target per selected account, each with its own mode and time. |
+| `ProfileLinksController` | `app/controllers/profile_links_controller.rb` | Profile links on the Accounts page (design specifications/11-1): add one for a store product or approved site, or remove it. |
 | `QueueMovesController` | `app/controllers/queue_moves_controller.rb` | Keyboard-accessible Move up / Move down for queued targets. |
 | `RedirectsController` | `app/controllers/redirects_controller.rb` | GET /r/{code} (design specifications/09, Redirect): logs the click and redirects to the link's destination. |
 | `RelayMediaController` | `app/controllers/relay_media_controller.rb` | Media a relay fetches for one delivery (design specifications/10). |
@@ -162,6 +163,7 @@ is added, renamed or removed.
 | Class or module | File | Purpose |
 |---|---|---|
 | `Links::Clicks` | `app/services/links/clicks.rb` | Records one click and classifies it (design specifications/09, Click logging and bot filtering): known preview agents, requests that do not accept HTML, and bursts of distinct visitors right after publishing are bots. |
+| `Links::ProfileLinks` | `app/services/links/profile_links.rb` | Per-account profile links for platforms whose captions aren't clickable (design specifications/09, Profile links; 11-1): one tracked link per account and destination, shown on the Accounts page and in the composer. |
 | `Links::Tracker` | `app/services/links/tracker.rb` | Replaces trackable URLs in a target's text with that target's own short links (design specifications/09, Tracked links), when the snapshot is taken. |
 
 ## `app/services/media/`

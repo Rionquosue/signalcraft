@@ -1,0 +1,31 @@
+<%# Tracked-link controls for one platform's copy (sheet 11-1): the profile-link hint
+    where captions aren't clickable, otherwise the "Track clicks" switch. %>
+<% account = target.social_account %>
+<% if Links::ProfileLinks.profile_only?(account) %>
+  <% link = Links::ProfileLinks.for_text(account, target.effective_body) %>
+  <p class="sub link-hint" data-controller="copy">
+    Links aren't clickable on <%= platform %>.
+    <% if link %>
+      Your profile link: <code data-copy-target="source"><%= link.short_url %></code>
+      <button type="button" class="linkbutton" data-action="copy#copy">Copy</button>
+    <% else %>
+      <%= link_to "Add a profile link", accounts_path(workspace_id: target.workspace_id, anchor: "profile-links-#{account.id}") %>
+    <% end %>
+  </p>
+<% elsif Links::Tracker.trackable_text?(target) %>
+  <div class="track-clicks">
+    <%= hidden_field_tag "post_target[track_links]", "0", id: nil %>
+    <label class="check">
+      <%= check_box_tag "post_target[track_links]", "1", target.track_links, id: "post_target_track_links",
+                        disabled: !Links::Tracker.enabled? %>
+      Track clicks
+    </label>
+    <p class="sub">
+      <% if Links::Tracker.enabled? %>
+        Links to your store and approved sites become a short link that counts clicks from <%= platform %>.
+      <% else %>
+        Click tracking needs a public address for this server.
+      <% end %>
+    </p>
+  </div>
+<% end %>

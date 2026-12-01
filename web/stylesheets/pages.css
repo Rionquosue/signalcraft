@@ -49,3 +49,12 @@
 @media (max-width: 899px) {
   .split { grid-template-columns: 1fr; }
 }
+
+/* Profile links (sheet 11-1) */
+.profile-links { flex-basis: 100%; border-top: 1px solid var(--border); padding-top: 12px; }
+.profile-links h3 { font-size: 14px; margin: 0 0 4px; }
+.link-list { list-style: none; padding: 0; margin: 8px 0; display: grid; gap: 6px; }
+.link-list li { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; overflow-wrap: anywhere; }
+.link-list form { margin: 0; }
+.inline-form { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 8px; }
+.inline-form .textinput { flex: 1 1 240px; width: auto; }

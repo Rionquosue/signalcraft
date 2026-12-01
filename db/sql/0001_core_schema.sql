@@ -21,6 +21,7 @@ CREATE TABLE users (
   password_digest text NOT NULL CHECK (password_digest ~ '^\$(argon2id\$v=19\$|2[aby]\$[0-9]{2}\$)'),
   display_name    text NOT NULL CHECK (length(display_name) BETWEEN 1 AND 100),
   timezone        text NOT NULL DEFAULT 'America/Toronto',
+  time_format     text NOT NULL DEFAULT '24h' CHECK (time_format IN ('24h', '12h')),  -- 11-6
   disabled_at     timestamptz,
   created_at      timestamptz NOT NULL DEFAULT now(),
   updated_at      timestamptz NOT NULL DEFAULT now()
@@ -490,6 +491,7 @@ CREATE TABLE post_targets (
   occurrence                   smallint NOT NULL DEFAULT 1 CHECK (occurrence >= 1),
   body_override                text CHECK (length(body_override) <= 20000),
   media_overridden             boolean NOT NULL DEFAULT false,
+  track_links                  boolean NOT NULL DEFAULT true,   -- 11-1: tracked links in this copy
   provider_options             jsonb NOT NULL DEFAULT '{}',
   mode                         text NOT NULL CHECK (mode IN ('manual', 'queue', 'now')),
   due_at                       timestamptz,

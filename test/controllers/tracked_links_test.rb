@@ -105,6 +105,45 @@ class TrackedLinksTest < ActionDispatch::IntegrationTest
   def LinkClickDaily_values(link_id) # rubocop:disable Naming/MethodName
     LinkClick.connection.select_rows("SELECT human_clicks, unique_visitors, bot_clicks FROM link_click_daily WHERE tracked_link_id = #{LinkClick.connection.quote(link_id)}").sole
   end
+
+  test "turning Track clicks off for one copy keeps its original link (11-1)" do
+    target = new_target(body: "Buy https://shop.example.com/game")
+    target.post.update!(body: "Buy https://shop.example.com/game")
+    sign_in_as users(:bob)
+    get edit_post_path(target.post, target: target.id)
+    assert_select "#post_target_track_links[checked]"
+
+    patch post_target_path(target), params: { post_target: { body: "Buy https://shop.example.com/game", track_links: "0" } }
+    refute target.reload.track_links
+    snapshot, = Publishing::Snapshot.build(target)
+    assert_equal "Buy https://shop.example.com/game", snapshot["text"]
+    assert_equal 0, TrackedLink.count
+  end
+
+  test "profile links: added on the Accounts page, hinted in the composer, removed links answer 410 (11-1)" do
+    plugins(:bluesky).update!(manifest: plugins(:bluesky).manifest.merge("capabilities" => { "link_placement" => "profile_only" }))
+    account = social_accounts(:studio_bluesky)
+    sign_in_as users(:bob)
+    get accounts_path
+    assert_select "#profile-links-#{account.id}"
+
+    post account_profile_links_path(account), params: { destination_url: "https://elsewhere.test/x" }
+    assert_match(/Tracked links first/, flash[:alert])
+    post account_profile_links_path(account), params: { destination_url: "https://shop.example.com/game" }
+    link = TrackedLink.sole
+    assert_equal [nil, account.id], [link.post_target_id, link.social_account_id]
+
+    target = new_target(body: "Out now https://shop.example.com/game")
+    get edit_post_path(target.post, target: target.id)
+    assert_select ".link-hint code", link.short_url
+
+    get "/r/#{link.code}", headers: BROWSER
+    assert_response :found
+    delete account_profile_link_path(account, link)
+    get "/r/#{link.code}", headers: BROWSER
+    assert_response :gone
+    assert_equal 1, link.link_clicks.count, "clicks already counted are kept"
+  end
 end
 
 #
@@ -123,5 +162,7 @@ end
 #   test "a burst of distinct visitors right after publishing is classified as bots"
 #   test "visitor digests change every day and old secrets and raw clicks are deleted"
 #   test "owners manage the approved sites"
+#   test "turning Track clicks off for one copy keeps its original link (11-1)"
+#   test "profile links: added on the Accounts page, hinted in the composer, removed links answer 410 (11-1)"
 #   (private)
 #   LinkClickDaily_values(link_id)

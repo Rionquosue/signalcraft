@@ -14,6 +14,7 @@ class AccountsController < ApplicationController
     @accounts = @workspace.social_accounts.includes(:plugin).order(:display_name)
     @providers = Plugin.where(kind: "social", load_status: "loaded")
                        .where(plugin_id: @workspace.workspace_plugins.enabled.select(:plugin_id)).order(:plugin_id)
+    @store_products = store_products(@workspace)
   end
 
   def disconnect
@@ -22,6 +23,14 @@ class AccountsController < ApplicationController
     Accounts::Connection.disconnect!(account, by: current_user)
     redirect_to accounts_path(workspace_id: account.workspace_id),
                 notice: "#{account.display_name} was disconnected. Its saved sign-in was deleted."
+  end
+
+  private
+
+  # Connected stores' products, offered as profile-link destinations (11-1).
+  def store_products(workspace)
+    StoreProduct.joins(:store_account).where(workspace_id: workspace.id, store_accounts: { connection_status: "connected" })
+                .order(:name).limit(200)
   end
 end
 
@@ -33,3 +42,5 @@ end
 # AccountsController (this file)
 #   index
 #   disconnect
+#   (private)
+#   store_products(workspace)  Connected stores' products, offered as profile-link destinations (11-1).
