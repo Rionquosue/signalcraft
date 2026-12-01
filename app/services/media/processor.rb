@@ -196,6 +196,8 @@ module Media
                          metadata: description.metadata, ready_at: Time.current)
         end
       end
+      source.reload
+      Media.request_thumbnail!(source) if source.ready? && source.media_video? && !source.protection_declared?
       delete_remote
     rescue JSON::ParserError
       fail!("malformed_result")

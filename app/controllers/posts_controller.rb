@@ -19,6 +19,7 @@ class PostsController < ApplicationController
     require_publisher!(@workspace.id)
     @accounts = @workspace.social_accounts.includes(:plugin, :channel_queue).order(:display_name)
     @post = @workspace.posts.new
+    @media = chosen_media(@workspace)
   end
 
   def create
@@ -26,9 +27,10 @@ class PostsController < ApplicationController
     require_publisher!(@workspace.id)
     accounts = @workspace.social_accounts.where(id: Array(params[:account_ids]))
     if accounts.empty?
-      redirect_to new_post_path(workspace_id: @workspace.id), alert: "Choose at least one account."
+      redirect_to new_post_path(workspace_id: @workspace.id, media_ids: params[:media_ids]), alert: "Choose at least one account."
       return
     end
+    media = chosen_media(@workspace)
 
     @post = Post.transaction do
       post = @workspace.posts.create!(body: params.dig(:post, :body).to_s, creator: current_user, updater: current_user)
@@ -36,6 +38,7 @@ class PostsController < ApplicationController
         post.post_targets.create!(workspace: @workspace, social_account: account, mode: "queue", state: "draft",
                                   creator: current_user, updater: current_user)
       end
+      post.update_shared_media!(media.map { |asset| { media_asset: asset } }, by: current_user) if media.any?
       post
     end
     AuditEvent.record!(action: "post.created", workspace: @workspace, subject: @post,
@@ -106,6 +109,15 @@ class PostsController < ApplicationController
     render :edit
   end
 
+  # Ready originals chosen with "Use in new post" on the Media page (11-4).
+  def chosen_media(workspace)
+    ids = Array(params[:media_ids]).first(Post::MAX_MEDIA)
+    return [] if ids.empty?
+
+    found = workspace.media_assets.where(id: ids, kind: "original", state: "ready").index_by(&:id)
+    ids.filter_map { |id| found[id] }
+  end
+
   def set_post
     @post = accessible(Post).find(params[:id])
   end
@@ -145,6 +157,7 @@ end
 #   needs_now_confirmation?   Mixed immediate and future targets get a confirmation listing which accounts
 #                             publish now (05, Composer and independent publishing times).
 #   confirm_publish_now
+#   chosen_media(workspace)   Ready originals chosen with "Use in new post" on the Media page (11-4).
 #   set_post
 #   load_library              Ready originals offered in the media picker.
 #   media_params

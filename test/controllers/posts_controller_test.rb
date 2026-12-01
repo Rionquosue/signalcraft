@@ -237,6 +237,18 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
     assert_select "tr[data-schedule-row]", 2
     assert_select "[data-controller=autosave] textarea[data-autosave-target=field]", 2
   end
+
+  test "Use in new post brings the chosen media into the new draft (11-4)" do
+    asset = original_asset
+    asset.update!(state: "ready", content_type: "image/png", media_kind: "image", ready_at: Time.current)
+    get new_post_path(workspace_id: workspaces(:studio).id, media_ids: [asset.id])
+    assert_select "input[name='media_ids[]'][value=?]", asset.id
+
+    post posts_path, params: { workspace_id: workspaces(:studio).id, account_ids: [social_accounts(:studio_bluesky).id],
+                               media_ids: [asset.id], post: { body: "With a photo" } }
+    assert_equal [asset], Post.find_by!(body: "With a photo").post_media.map(&:media_asset)
+  end
+
 end
 
 #
@@ -266,3 +278,4 @@ end
 #   test "autosave saves the shared text and refuses a stale version (11-2)"
 #   test "autosave of one platform's text changes only that target (11-2)"
 #   test "the schedule table offers one time for every account (11-2)"
+#   test "Use in new post brings the chosen media into the new draft (11-4)"

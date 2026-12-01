@@ -21,7 +21,10 @@ isolated FFmpeg service before it's ever shown or published.
   versions, each with chips for the platforms it was made for, or "Added
   from the folder". Filter by kind, state (including Missing), platform and
   "Not used". Uploading while a folder is open stores the file in that folder.
-- **Actions:** Try again (a file whose check failed), Declare protected /
+- **Thumbnails:** a validated video gets a 480-pixel frame (from about a
+  second in) used as its poster; it isn't listed as a version and lives as
+  long as the video.
+- **Actions:** Use in new post (opens the composer with the file), Try again (a file whose check failed), Declare protected /
   Withdraw protection, Remove from this workspace (the file stays in the
   folder; refused while a draft or scheduled post uses it), and Rescan now
   for owners.
@@ -102,5 +105,4 @@ client), `uploads_controller_test`, `media_assets_controller_test`,
 
 ## Not built yet
 
-- Video thumbnails (videos show the player) and "Use in new post" from the
-  Media page (sheet 11-4).
+Nothing from sheet 11-4.

@@ -9,7 +9,27 @@ module Media
     "m4a" => "audio", "mp3" => "audio", "opus" => "audio"
   }.freeze
 
+  # The frame shown for a video on the Media page (11-4).
+  THUMBNAIL_KEY = "thumbnail-480"
+
   class << self
+    def thumbnail?(asset) = asset.variant_key.to_s.start_with?("thumbnail-")
+
+    # Queues a 480-pixel-wide frame from about a second in.
+    def request_thumbnail!(video)
+      meta = video.metadata || {}
+      width = 480
+      height = meta["width"].to_i.positive? && meta["height"].to_i.positive? ? (480.0 * meta["height"] / meta["width"]).round : 270
+      height += 1 if height.odd?
+      at = [1.0, meta["duration_seconds"].to_f / 2].min
+      request!(video, operation: "thumbnail", output_format: "jpg", variant_key: THUMBNAIL_KEY,
+                      parameters: { "timestamp_seconds" => at.round(2), "width" => width, "height" => height, "fit" => "cover" })
+    end
+
+    def thumbnail_for(video)
+      video.variants.find { |variant| variant.variant_key == THUMBNAIL_KEY && variant.ready? }
+    end
+
     # The configured client, or nil when FFMPEG_API_KEY_FILE is not set
     # (media work then waits; text-only publishing is unaffected).
     def client
@@ -82,6 +102,10 @@ end
 #
 # Media (this file)
 #   OUTPUT_KINDS              Output format to the media kind of the result.
+#   THUMBNAIL_KEY             The frame shown for a video on the Media page (11-4).
+#   self.thumbnail?(asset)
+#   self.request_thumbnail!(video)  Queues a 480-pixel-wide frame from about a second in.
+#   self.thumbnail_for(video)
 #   self.client               The configured client, or nil when FFMPEG_API_KEY_FILE is not set (media work then
 #                             waits; text-only publishing is unaffected).
 #   self.validate!(asset)     Queues validation of an uploaded original: a `metadata` request whose result sets

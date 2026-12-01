@@ -3,7 +3,8 @@
   <% when "image" %>
     <%= image_tag media_asset_path(asset), alt: asset.original_filename.to_s, class: "thumb", loading: "lazy" %>
   <% when "video" %>
-    <video class="thumb" src="<%= media_asset_path(asset) %>" controls preload="metadata"></video>
+    <% thumbnail = Media.thumbnail_for(asset) %>
+    <video class="thumb" src="<%= media_asset_path(asset) %>" controls preload="<%= thumbnail ? "none" : "metadata" %>"<% if thumbnail %> poster="<%= media_asset_path(thumbnail) %>"<% end %>></video>
   <% else %>
     <audio src="<%= media_asset_path(asset) %>" controls preload="none"></audio>
   <% end %>

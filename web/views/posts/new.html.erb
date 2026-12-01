@@ -23,6 +23,16 @@
         </div>
       </fieldset>
 
+      <% if @media.any? %>
+        <div class="field">
+          <p class="label">Media</p>
+          <ul class="chips destinations">
+            <% @media.each do |asset| %>
+              <li class="chip"><%= hidden_field_tag "media_ids[]", asset.id, id: nil %><%= asset.file_name || asset.original_filename %></li>
+            <% end %>
+          </ul>
+        </div>
+      <% end %>
       <div class="field">
         <%= label_tag "post_body", "Shared text", class: "label" %>
         <%= text_area_tag "post[body]", @post.body, id: "post_body", rows: 6, maxlength: 20_000, class: "textinput" %>

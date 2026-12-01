@@ -8,7 +8,7 @@
   <% if asset.protection_declared? %><p><span class="badge">Protected (declared)</span></p><% end %>
   <p class="sub"><%= used.positive? ? "Used in #{pluralize(used, 'post')}" : "Not used" %></p>
 
-  <% versions = asset.variants.reject { |v| %w[failed expired].include?(v.state) } %>
+  <% versions = asset.variants.reject { |v| %w[failed expired].include?(v.state) || Media.thumbnail?(v) } %>
   <% if versions.any? %>
     <details class="versions">
       <summary><%= pluralize(versions.size, "version") %></summary>
@@ -33,6 +33,9 @@
 
   <% if @can_publish %>
     <div class="cardactions">
+      <% if asset.ready? && !asset.missing? %>
+        <%= link_to "Use in new post", new_post_path(workspace_id: asset.workspace_id, media_ids: [asset.id]) %>
+      <% end %>
       <% if asset.failed? %>
         <%= button_to "Try again", retry_media_asset_path(asset), class: "linkbutton" %>
       <% end %>

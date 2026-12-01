@@ -204,6 +204,29 @@ test "an identical copy of a ready original is rejected as a duplicate" do
     assert_equal ["abandoned", "deadline_exceeded"], request.reload.values_at(:state, :error_code)
     assert asset.reload.failed?
   end
+
+  test "a validated video gets a 480-pixel thumbnail frame, which isn't listed as a version (11-4)" do
+    @ffmpeg.outcome = lambda do |spec, input|
+      if spec["operation"] == "metadata"
+        { body: JSON.generate("format" => "mov,mp4,m4a,3gp,3g2,mj2", "width" => 1920, "height" => 1080, "video_codec" => "h264",
+                              "duration_seconds" => 12), content_type: "application/json" }
+      else
+        { body: input.reverse, content_type: "image/jpeg" }
+      end
+    end
+    video = original_asset(Random.bytes(4000), type: "video/mp4", name: "clip.mp4")
+    Media.validate!(video)
+    process!
+
+    thumbnail = Media.thumbnail_for(video.reload)
+    assert thumbnail, "thumbnail made"
+    request = ProcessingRequest.find_by!(result_asset: thumbnail)
+    assert_equal ["thumbnail", { "timestamp_seconds" => 1.0, "width" => 480, "height" => 270, "fit" => "cover" }],
+                 [request.operation, request.parameters]
+    assert_equal "clip_modified_jpg_480x270.jpg", thumbnail.library_path
+    assert Media.thumbnail?(thumbnail)
+  end
+
 end
 
 #
@@ -229,3 +252,4 @@ end
 #   test "a worker whose lease was taken over writes nothing"
 #   test "protected images get no variants, and nothing runs without an API key"
 #   test "a request active past the deadline is abandoned and its original can be checked again (11-5)"
+#   test "a validated video gets a 480-pixel thumbnail frame, which isn't listed as a version (11-4)"

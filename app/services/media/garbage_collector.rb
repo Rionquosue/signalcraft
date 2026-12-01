@@ -41,6 +41,8 @@ module Media
     def unreferenced
       scope = MediaAsset.where.not(state: "uploading")
       REFERENCES.each { |condition| scope = scope.where(condition) }
+      # A video's thumbnail lives as long as the video (11-4).
+      scope = scope.where("media_assets.variant_key IS NULL OR media_assets.variant_key NOT LIKE 'thumbnail-%'")
       scope.where("NOT EXISTS (SELECT 1 FROM media_assets v WHERE v.source_asset_id = media_assets.id)")
            .where("NOT EXISTS (SELECT 1 FROM processing_requests p WHERE (p.source_asset_id = media_assets.id
                    OR p.result_asset_id = media_assets.id) AND p.state IN (?))", ProcessingRequest::ACTIVE_STATES)
