@@ -27,7 +27,8 @@ module QueueHelper
 
   # "Sat 24 Oct, 09:00"
   def slot_label(time, zone)
-    time.in_time_zone(zone).strftime("%a %-d %b, %H:%M")
+    local = time.in_time_zone(zone)
+    "#{local.strftime('%a %-d %b')}, #{clock(local)}"
   end
 
   # The letter shown in an account's avatar.

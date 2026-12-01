@@ -5,8 +5,8 @@
     <h1>Tracked links</h1>
     <p class="sub"><%= @workspace.name %> · Links to these sites are replaced with short links so clicks can be counted.</p>
   </div>
-  <%= link_to "Plugins", settings_plugins_path(workspace_id: @workspace.id), class: "button" %>
 </div>
+<%= render "settings/tabs" %>
 
 <% unless Links::Tracker.enabled? %>
   <p class="banner banner-warn">Tracked links are turned off on this server (it is not reachable from the internet), so links are published as typed.</p>

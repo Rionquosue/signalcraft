@@ -13,7 +13,7 @@ class CalendarController < ApplicationController
     return unless @workspace
     @can_publish = publisher?(@workspace.id)
 
-    @zone = ActiveSupport::TimeZone[@workspace.default_timezone] || Time.zone
+    @zone = ActiveSupport::TimeZone[current_user.timezone.presence || @workspace.default_timezone] || Time.zone
     @view = params[:view] == "month" ? "month" : "week"
     anchor = (Date.iso8601(params[:date].to_s) rescue nil) || @zone.today
     @range = if @view == "month"

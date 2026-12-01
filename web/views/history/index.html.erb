@@ -3,7 +3,7 @@
 <div class="workhead">
   <div>
     <h1>History</h1>
-    <% if @workspace %><p class="sub"><%= @workspace.name %> · Display: <%= @workspace.default_timezone %></p><% end %>
+    <% if @workspace %><p class="sub"><%= @workspace.name %> · Display: <%= display_zone %></p><% end %>
   </div>
   <% if @workspace %>
     <%= form_with url: history_path, method: :get, class: "filters" do %>
@@ -35,7 +35,7 @@
             <p class="sub">
               <%= state_badge(target) %>
               <% time = target.published_at || target.updated_at %>
-              <span title="<%= time_with_offset(time, @workspace.default_timezone) %>"><%= display_time(time, @workspace.default_timezone) %></span>
+              <span title="<%= time_with_offset(time, display_zone) %>"><%= display_time(time, display_zone) %></span>
             </p>
           </div>
           <div class="actions">
@@ -55,7 +55,7 @@
                 <% attempts.each do |attempt| %>
                   <tr>
                     <td><%= attempt.attempt_number %></td>
-                    <td><%= display_time(attempt.started_at, @workspace.default_timezone) %></td>
+                    <td><%= display_time(attempt.started_at, display_zone) %></td>
                     <td><%= attempt.state.humanize %><%= " · #{attempt.delivery_state.humanize.downcase}" if attempt.delivery_state %></td>
                     <td><%= [attempt.error_class, attempt.safe_message].compact.join(": ").presence || "—" %></td>
                   </tr>

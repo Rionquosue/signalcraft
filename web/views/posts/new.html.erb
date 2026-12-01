@@ -3,7 +3,7 @@
 <div class="composer">
   <div class="composer-head">
     <h1>New post</h1>
-    <span class="sub"><%= @workspace.name %> · Display: <%= @workspace.default_timezone %></span>
+    <span class="sub"><%= @workspace.name %> · Display: <%= display_zone %></span>
   </div>
   <%= form_with url: posts_path, class: "composer-form" do |form| %>
     <%= hidden_field_tag :workspace_id, @workspace.id %>

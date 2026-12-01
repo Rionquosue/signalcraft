@@ -1,0 +1,25 @@
+<% content_for :title, "Invitation · SignalCraft" %>
+<%# Accepting an invitation (sheet 11-6). %>
+<div class="card narrow">
+  <h1>Join <%= @invitation.workspace.name %></h1>
+  <p class="sub">Invitation for <%= @invitation.email %> as <%= @invitation.role %>.</p>
+  <% if @user %>
+    <% if @user.email == @invitation.email %>
+      <%= button_to "Join #{@invitation.workspace.name}", invitation_path(params[:token]), class: "button primary" %>
+    <% else %>
+      <p>This invitation is for <%= @invitation.email %>. You're signed in as <%= @user.email %>.</p>
+      <%= button_to "Sign out", session_path, method: :delete, class: "button" %>
+    <% end %>
+  <% elsif @existing %>
+    <p>An account exists for <%= @invitation.email %>. Sign in, then open this link again.</p>
+    <%= link_to "Sign in", new_session_path, class: "button primary" %>
+  <% else %>
+    <%= form_with url: invitation_path(params[:token]), class: "form" do %>
+      <%= label_tag :display_name, "Your name" %>
+      <%= text_field_tag :display_name, params[:display_name], required: true, maxlength: 100, autocomplete: "name" %>
+      <%= label_tag :password, "Choose a password" %>
+      <%= password_field_tag :password, nil, required: true, minlength: 12, maxlength: 72, autocomplete: "new-password" %>
+      <%= submit_tag "Create account and join", class: "button primary", name: nil %>
+    <% end %>
+  <% end %>
+</div>

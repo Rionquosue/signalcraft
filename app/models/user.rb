@@ -17,6 +17,7 @@ class User < ApplicationRecord
   validates :display_name, presence: true, length: { maximum: 100 }
   validates :password, length: { minimum: 12 }, allow_nil: true
   validates :timezone, presence: true
+  validates :time_format, inclusion: { in: %w[24h 12h] }
 
   scope :active, -> { where(disabled_at: nil) }
 

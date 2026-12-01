@@ -19,6 +19,7 @@
     <summary><%= current_user.display_name %></summary>
     <div class="menu-panel">
       <p class="sub"><%= current_user.email %></p>
+      <%= link_to "Preferences", edit_preferences_path, class: "button" %>
       <%= button_to "Sign out", session_path, method: :delete, class: "button" %>
     </div>
   </details>

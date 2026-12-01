@@ -19,10 +19,12 @@ is added, renamed or removed.
 | `HistoryController` | `app/controllers/history_controller.rb` | History (design specifications/05, Navigation): published, failed, cancelled and uncertain targets, newest first, with their attempts. |
 | `InsightsController` | `app/controllers/insights_controller.rb` | Insights (design specifications/05 and 09). |
 | `IntegrationsController` | `app/controllers/integrations_controller.rb` | Connecting accounts through an addon (design specifications/04, OAuth, webhooks and lifecycle). |
+| `InvitationsController` | `app/controllers/invitations_controller.rb` | Accepting an invitation (design specifications/11-6). |
 | `MediaAssetsController` | `app/controllers/media_assets_controller.rb` | The Media page and validated media previews (design specifications/02, Validation, previews and processing; 05, Media upload). |
 | `MediaFetchesController` | `app/controllers/media_fetches_controller.rb` | Provider fetches of signed media URLs (design specifications/02, Signed provider fetches). |
 | `PostTargetsController` | `app/controllers/post_targets_controller.rb` | Per-platform actions on one target: its own content (design specifications/05, Editing a queued post for one platform) and its schedule, which is a separate action from content edits. |
 | `PostsController` | `app/controllers/posts_controller.rb` | The composer (design specifications/05, Composer and independent publishing times): one shared draft, one target per selected account, each with its own mode and time. |
+| `PreferencesController` | `app/controllers/preferences_controller.rb` | Display preferences (design specifications/11-6): each person's display timezone and time format, used wherever times are shown. |
 | `ProfileLinksController` | `app/controllers/profile_links_controller.rb` | Profile links on the Accounts page (design specifications/11-1): add one for a store product or approved site, or remove it. |
 | `QueueMovesController` | `app/controllers/queue_moves_controller.rb` | Move up / Move down for queued targets, and dropping a dragged card before another one (11-3). |
 | `RedirectsController` | `app/controllers/redirects_controller.rb` | GET /r/{code} (design specifications/09, Redirect): logs the click and redirects to the link's destination. |
@@ -41,14 +43,18 @@ is added, renamed or removed.
 | `Authentication` | `app/controllers/concerns/authentication.rb` | Cookie-based sign-in. |
 | `MediaSelection` | `app/controllers/concerns/media_selection.rb` | Reads a media picker's fields, media[ASSET_ID][selected\|position\|alt_text], into [{ media_asset:, alt_text: }] in the chosen order (design specifications/05, Composer). |
 | `MediaStreaming` | `app/controllers/concerns/media_streaming.rb` | Sends a validated asset with byte ranges and the safety headers of design specifications/02 (Validation, previews and processing): verified Content-Type, nosniff, sandbox CSP and inline only for allowlisted types. |
+| `OwnerSettings` | `app/controllers/concerns/owner_settings.rb` | Settings pages only owners may use (design specifications/11-6): finds the workspace and refuses everyone else. |
 | `WorkspaceAccess` | `app/controllers/concerns/workspace_access.rb` | Workspace authorization for every record a request touches. |
 
 ## `app/controllers/settings/`
 
 | Class or module | File | Purpose |
 |---|---|---|
+| `Settings::InvitationsController` | `app/controllers/settings/invitations_controller.rb` | Invitations (design specifications/11-6). |
 | `Settings::LinkDomainsController` | `app/controllers/settings/link_domains_controller.rb` | Settings → Tracked links (design specifications/09): the domains, besides store products, that tracked links may point at. |
+| `Settings::MembersController` | `app/controllers/settings/members_controller.rb` | Settings → Members (design specifications/11-6): members and their roles, pending invitations, and new invitations. |
 | `Settings::PluginsController` | `app/controllers/settings/plugins_controller.rb` | Settings → Plugins (design specifications/05, Plugin-driven UI; 04, lifecycle): owner-only. |
+| `Settings::WorkspacesController` | `app/controllers/settings/workspaces_controller.rb` | Settings → Workspace (design specifications/11-6): name, default timezone, reporting currency and attribution settings (09). |
 
 ## `app/jobs/`
 

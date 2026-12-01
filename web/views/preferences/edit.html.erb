@@ -1,0 +1,16 @@
+<% content_for :title, "Preferences · SignalCraft" %>
+<%# Display preferences (sheet 11-6). %>
+<div class="workhead"><div><h1>Preferences</h1><p class="sub"><%= @user.display_name %> · <%= @user.email %></p></div></div>
+<section class="card narrow">
+  <%= form_with model: @user, url: preferences_path, method: :patch, class: "form" do |form| %>
+    <%= form.label :timezone, "Display timezone" %>
+    <%= form.select :timezone, ActiveSupport::TimeZone.all.map { |z| [z.to_s, z.tzinfo.identifier] }.uniq(&:last), {}, class: "select" %>
+    <p class="sub">Queue, calendar, history and composer times are shown in this timezone.</p>
+    <fieldset class="field">
+      <legend>Time format</legend>
+      <label class="check"><%= form.radio_button :time_format, "24h" %> 24-hour (16:30)</label>
+      <label class="check"><%= form.radio_button :time_format, "12h" %> 12-hour (4:30 pm)</label>
+    </fieldset>
+    <%= form.submit "Save", class: "button primary" %>
+  <% end %>
+</section>

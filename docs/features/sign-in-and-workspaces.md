@@ -11,6 +11,21 @@ index, stores) belongs to a workspace.
 Sign in at `/session/new`; sign out from the header. A first user and
 workspace are created from the console (see DEVELOPMENT.md, Local setup).
 
+## Members, invitations and settings
+
+- **Settings → Members** (owners): change roles, remove members, invite by
+  e-mail and role. SignalCraft sends no e-mail: the invitation link is shown
+  once to copy and send; it works once and expires in 7 days, and pending
+  invitations can be revoked. The last owner can't be demoted or removed.
+- **Accepting** (`/invitations/{token}`): signed in with the invited
+  address, "Join"; not signed in, sign in or create the account with that
+  address.
+- **Settings → Workspace** (owners): name, default timezone, reporting
+  currency, attribution window and click half-life.
+- **Preferences** (everyone, from the menu with your name): display
+  timezone and 12- or 24-hour time, used by the queue, calendar, history,
+  composer and drafts.
+
 ## How it works
 
 - Passwords use bcrypt at `bcrypt_cost` (Rails 8.1 has no Argon2id option
@@ -28,6 +43,8 @@ workspace are created from the console (see DEVELOPMENT.md, Local setup).
 |---|---|
 | Sign-in | `SessionsController`, `Authentication` concern, `Session`, `LoginThrottle` |
 | Users and roles | `User`, `Membership`, `Invitation`, `Workspace` |
+| Settings pages | `Settings::MembersController`, `Settings::InvitationsController`, `Settings::WorkspacesController`, `OwnerSettings` |
+| Accepting and preferences | `InvitationsController`, `PreferencesController` |
 | Workspace scoping | `WorkspaceAccess` concern |
 | Audit | `AuditEvent` |
 
@@ -38,10 +55,8 @@ workspace are created from the console (see DEVELOPMENT.md, Local setup).
 ## Tests
 
 `sessions_controller_test`, `user_test`, `session_test`, `login_throttle_test`,
-`membership_test`, `audit_event_test`.
+`membership_test`, `audit_event_test`, `settings/members_controller_test`.
 
 ## Not built yet
 
-- Invitations exist in the data model but have no screens; nor do members,
-  roles or display preferences (sheet 11-6).
 - Argon2id, when Rails supports it.

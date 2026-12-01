@@ -70,7 +70,8 @@ format (`24-hour` or `12-hour`, new column `users.time_format`, default
 - An owner invites an editor; the link creates the account and joins as
   editor; reusing the link fails; a revoked link fails.
 - A viewer can open every page but every form and action is hidden or
-  refused (403 for direct requests).
+  refused (a direct request is refused with "Your role in this workspace
+  can't make that change.").
 - The last owner can't be demoted or removed.
 - Switching to 12-hour shows "9:30 am" on the queue, calendar and history.
 

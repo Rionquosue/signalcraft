@@ -31,7 +31,7 @@
               <%= link_to post.body.to_s.lines.first.presence || "(No text)", edit_post_path(post) %>
               <p class="sub">
                 <% post.post_targets.each do |target| %>
-                  <%= target.social_account.display_name %> (<%= platform_name(target.social_account) %>): <%= target_state_label(target) %><%= " · #{display_time(target.due_at, @workspace.default_timezone)}" if target.due_at %><br>
+                  <%= target.social_account.display_name %> (<%= platform_name(target.social_account) %>): <%= target_state_label(target) %><%= " · #{display_time(target.due_at, display_zone)}" if target.due_at %><br>
                 <% end %>
               </p>
             </li>

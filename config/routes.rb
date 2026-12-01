@@ -90,7 +90,13 @@ Rails.application.routes.draw do
   end
 
   # Settings → Plugins (design specifications/05): owner-only.
+  get "invitations/:token" => "invitations#show", as: :invitation, constraints: { token: /[A-Za-z0-9_-]{20,100}/ }
+  post "invitations/:token" => "invitations#create", constraints: { token: /[A-Za-z0-9_-]{20,100}/ }
+  resource :preferences, only: %i[edit update]
   namespace :settings do
+    resources :members, only: %i[index update destroy]
+    resources :invitations, only: %i[create destroy]
+    resource :workspace, only: %i[edit update]
     resources :link_domains, only: %i[index create destroy], param: :name, constraints: { name: %r{[^/]+} }
     resources :plugins, only: %i[index edit update] do
       member do

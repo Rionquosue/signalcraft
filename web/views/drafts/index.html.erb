@@ -18,7 +18,7 @@
       <li class="card account-row">
         <div>
           <p class="preview-text"><%= truncate(post.body.to_s, length: 180).presence || "(No text yet)" %></p>
-          <p class="sub">Edited <%= display_time(post.updated_at, @workspace.default_timezone) %> ·
+          <p class="sub">Edited <%= display_time(post.updated_at, display_zone) %> ·
             <% post.post_targets.each do |target| %>
               <span class="badge <%= 'warn' if target.draft? && target.scheduling_problem %>"
                     title="<%= target.scheduling_problem %>"><%= target.social_account.display_name %>: <%= target.draft? ? (target.scheduling_problem ? "Needs changes" : "Ready") : target_state_label(target) %></span>

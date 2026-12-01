@@ -58,7 +58,7 @@
             <% else %>
               <span id="<%= input_id %>_error" class="error-text"><%= row.error %></span>
               <% if row.next_valid %>
-                <span class="sub">Try <%= row.next_valid.strftime("%H:%M") %>.</span>
+                <span class="sub">Try <%= clock(row.next_valid) %>.</span>
               <% end %>
             <% end %>
             <% if target.scheduled? || target.retry_wait? %>

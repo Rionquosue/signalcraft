@@ -1,0 +1,68 @@
+<% content_for :title, "Members · Settings · SignalCraft" %>
+<%# Settings → Members (sheet 11-6). %>
+<div class="workhead"><div><h1>Settings</h1><p class="sub"><%= @workspace.name %></p></div></div>
+<%= render "settings/tabs" %>
+
+<% if @invite_link %>
+  <div class="banner" data-controller="copy" role="status">
+    <p><strong>Invitation link for <%= flash[:invite_email] %></strong></p>
+    <p><code data-copy-target="source"><%= @invite_link %></code>
+      <button type="button" class="linkbutton" data-action="copy#copy">Copy</button></p>
+    <p class="sub">Send this link to <%= flash[:invite_email] %>. It works once and expires in 7 days. It won't be shown again.</p>
+  </div>
+<% end %>
+
+<section class="card settings-section" aria-labelledby="members-heading">
+  <h2 id="members-heading">Members</h2>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th scope="col">Name</th><th scope="col">E-mail</th><th scope="col">Role</th><th scope="col">Joined</th><th scope="col"><span class="visually-hidden">Actions</span></th></tr></thead>
+      <tbody>
+        <% @memberships.each do |membership| %>
+          <tr>
+            <th scope="row"><%= membership.user.display_name %><%= " (you)" if membership.user == current_user %></th>
+            <td><%= membership.user.email %></td>
+            <td>
+              <%= form_with url: settings_member_path(membership, workspace_id: @workspace.id), method: :patch, class: "inline-form" do %>
+                <%= label_tag "role_#{membership.id}", "Role for #{membership.user.display_name}", class: "visually-hidden" %>
+                <%= select_tag :role, options_for_select(Membership::ROLES.map { |r| [r.capitalize, r] }, membership.role),
+                               id: "role_#{membership.id}", class: "select" %>
+                <%= submit_tag "Change", class: "button", name: nil %>
+              <% end %>
+            </td>
+            <td><%= membership.created_at.to_date.strftime("%-d %b %Y") %></td>
+            <td>
+              <%= button_to "Remove", settings_member_path(membership, workspace_id: @workspace.id), method: :delete, class: "linkbutton",
+                            form: { data: { turbo_confirm: "#{membership.user.display_name} loses access to this workspace. Their posts stay." } } %>
+            </td>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+  <p class="sub">Owners manage everything. Editors write, schedule and publish, manage media and connect accounts. Viewers see everything except secrets and change nothing.</p>
+</section>
+
+<section class="card settings-section" aria-labelledby="invite-heading">
+  <h2 id="invite-heading">Invite someone</h2>
+  <%= form_with url: settings_invitations_path, class: "inline-form" do %>
+    <%= hidden_field_tag :workspace_id, @workspace.id %>
+    <%= label_tag :email, "E-mail", class: "visually-hidden" %>
+    <%= email_field_tag :email, nil, placeholder: "name@example.com", required: true, class: "textinput" %>
+    <%= label_tag :role, "Role", class: "visually-hidden" %>
+    <%= select_tag :role, options_for_select(Membership::ROLES.map { |r| [r.capitalize, r] }, "editor"), class: "select" %>
+    <%= submit_tag "Create invitation link", class: "button primary", name: nil %>
+  <% end %>
+  <p class="sub">SignalCraft doesn't send e-mail: you'll get a link to send yourself.</p>
+
+  <% if @invitations.any? %>
+    <h3>Pending invitations</h3>
+    <ul class="link-list">
+      <% @invitations.each do |invitation| %>
+        <li><%= invitation.email %> <span class="sub"><%= invitation.role.capitalize %> · expires <%= invitation.expires_at.to_date.strftime("%-d %b") %><%= " · invited by #{invitation.inviter.display_name}" if invitation.inviter %></span>
+          <%= button_to "Revoke", settings_invitation_path(invitation, workspace_id: @workspace.id), method: :delete, class: "linkbutton",
+                        form: { data: { turbo_confirm: "Revoke the invitation for #{invitation.email}? The link stops working at once." } } %></li>
+      <% end %>
+    </ul>
+  <% end %>
+</section>

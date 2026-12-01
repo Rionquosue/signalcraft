@@ -1,0 +1,22 @@
+<% content_for :title, "Workspace · Settings · SignalCraft" %>
+<%# Settings → Workspace (sheet 11-6). %>
+<div class="workhead"><div><h1>Settings</h1><p class="sub"><%= @workspace.name %></p></div></div>
+<%= render "settings/tabs" %>
+
+<section class="card narrow settings-section">
+  <%= form_with model: @workspace, url: settings_workspace_path(workspace_id: @workspace.id), method: :patch, class: "form" do |form| %>
+    <%= form.label :name %>
+    <%= form.text_field :name, required: true, maxlength: 100, class: "textinput" %>
+    <%= form.label :default_timezone, "Default timezone" %>
+    <%= form.select :default_timezone, ActiveSupport::TimeZone.all.map { |z| [z.to_s, z.tzinfo.identifier] }.uniq(&:last), {}, class: "select" %>
+    <p class="sub">New accounts and queues start in this timezone.</p>
+    <%= form.label :reporting_currency, "Reporting currency" %>
+    <%= form.text_field :reporting_currency, maxlength: 3, pattern: "[A-Z]{3}", class: "textinput small" %>
+    <%= form.label :attribution_window_days, "Attribution window (days)" %>
+    <%= form.number_field :attribution_window_days, in: 1..30, class: "textinput small" %>
+    <%= form.label :attribution_half_life_hours, "Click half-life (hours)" %>
+    <%= form.number_field :attribution_half_life_hours, in: 1..720, class: "textinput small" %>
+    <p class="sub">Revenue by source credits recent clicks more; changing these recalculates Insights in tonight's run.</p>
+    <%= form.submit "Save", class: "button primary" %>
+  <% end %>
+</section>

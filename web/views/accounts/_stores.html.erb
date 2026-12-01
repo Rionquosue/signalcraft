@@ -10,7 +10,7 @@
           <p class="name"><%= store.display_name %> <span class="sub"><%= store.display_platform %></span></p>
           <p class="sub"><%= store.connected? ? "Connected" : account_status(store) %> ·
             <%= pluralize(store.store_products.where(active: true).count, "product") %> ·
-            <%= store.last_import_at ? "imported #{display_time(store.last_import_at, @workspace.default_timezone)}" : "not imported yet" %></p>
+            <%= store.last_import_at ? "imported #{display_time(store.last_import_at, display_zone)}" : "not imported yet" %></p>
           <% if store.last_import_error.present? %><p class="error-text">Import problems: <%= store.last_import_error %></p><% end %>
         </div>
         <% if @can_publish %>

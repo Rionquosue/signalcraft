@@ -62,11 +62,11 @@
         <%= link_to "All accounts", queue_path_with(accounts: nil), data: { action: "queue-view#forget" } %>
       <% end %>
     </details>
-    <span class="zone">Display: <%= @workspace.default_timezone %></span>
+    <span class="zone">Display: <%= display_zone %></span>
   </div>
 
   <% if @view == "list" %>
-    <%= render "list", targets: @targets, zone: @workspace.default_timezone %>
+    <%= render "list", targets: @targets, zone: display_zone %>
   <% else %>
     <div class="board" data-controller="<%= "drag" if @can_publish %>">
       <p class="visually-hidden" data-drag-target="status" role="status" aria-live="polite"></p>

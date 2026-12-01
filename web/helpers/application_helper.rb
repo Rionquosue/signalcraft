@@ -53,12 +53,26 @@ module ApplicationHelper
     MODE_LABELS.map { |mode, label| [label, mode] }
   end
 
-  # "23 Oct, 09:00" with the year added when it is not the current one.
+  # "23 Oct, 09:00" (or "9:00 am" for people who chose 12-hour time) with the
+  # year added when it is not the current one.
   def display_time(time, zone)
     return "No slot yet" if time.nil?
 
     local = time.in_time_zone(zone)
-    local.strftime(local.year == Time.current.in_time_zone(zone).year ? "%-d %b, %H:%M" : "%-d %b %Y, %H:%M")
+    date = local.strftime(local.year == Time.current.in_time_zone(zone).year ? "%-d %b" : "%-d %b %Y")
+    "#{date}, #{clock(local)}"
+  end
+
+  # A time of day in the person's chosen format (design specifications/11-6).
+  def clock(time)
+    time.strftime(current_user_time_format == "12h" ? "%-I:%M %P" : "%H:%M")
+  end
+
+  def current_user_time_format = Current.session&.user&.time_format || "24h"
+
+  # The person's display timezone, else the workspace's (11-6).
+  def display_zone
+    Current.session&.user&.timezone.presence || (@workspace || @queue&.workspace)&.default_timezone || "UTC"
   end
 
   # Tooltip text with the UTC offset (05, Scheduling and timezone interaction).
@@ -105,7 +119,11 @@ end
 #   state_badge(target)
 #   mode_label(target)
 #   mode_options              [label, mode] pairs for the composer's mode select.
-#   display_time(time, zone)  "23 Oct, 09:00" with the year added when it is not the current one.
+#   display_time(time, zone)  "23 Oct, 09:00" (or "9:00 am" for people who chose 12-hour time) with the year
+#                             added when it is not the current one.
+#   clock(time)               A time of day in the person's chosen format (design specifications/11-6).
+#   current_user_time_format
+#   display_zone              The person's display timezone, else the workspace's (11-6).
 #   time_with_offset(time, zone)  Tooltip text with the UTC offset (05, Scheduling and timezone interaction).
 #   offset_label(seconds)
 #   platform_name(account)

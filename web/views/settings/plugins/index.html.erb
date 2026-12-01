@@ -5,8 +5,8 @@
     <h1>Plugins</h1>
     <p class="sub"><%= @workspace.name %> · Addons are installed with the server; here you choose which this workspace uses.</p>
   </div>
-  <%= link_to "Tracked links", settings_link_domains_path(workspace_id: @workspace.id), class: "button" %>
 </div>
+<%= render "settings/tabs" %>
 
 <% if @plugins.empty? %>
   <div class="empty"><p>No addons are installed on this server.</p></div>

@@ -40,7 +40,7 @@
         <% reported = @metrics.fetch(target.id, {}) %>
         <% catalog = Array(plugin.manifest.dig("capabilities", "metrics")) %>
         <li class="card" id="<%= dom_id(target, :insights) %>">
-          <p class="name"><%= target.social_account.display_name %> <span class="sub"><%= platform_name(target.social_account) %> · <%= display_time(target.published_at, @workspace.default_timezone) %></span></p>
+          <p class="name"><%= target.social_account.display_name %> <span class="sub"><%= platform_name(target.social_account) %> · <%= display_time(target.published_at, display_zone) %></span></p>
           <p class="preview-text"><%= truncate(target.effective_body.to_s, length: 140).presence || "(No text)" %></p>
           <dl class="metrics">
             <div><dt>Link clicks (tracked)</dt><dd><%= number_with_delimiter(@clicks.fetch(target.id, 0)) %></dd></div>

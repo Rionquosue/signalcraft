@@ -44,7 +44,7 @@
       <ol class="occurrences">
         <% @preview.each do |occurrence| %>
           <li title="<%= time_with_offset(occurrence.at, @queue.timezone) %>">
-            <%= occurrence.at.in_time_zone(@queue.timezone).strftime("%a %-d %b, %H:%M") %>
+            <%= slot_label(occurrence.at, @queue.timezone) %>
             <span class="sub"><%= occurrence.at.in_time_zone(@queue.timezone).formatted_offset %></span>
           </li>
         <% end %>

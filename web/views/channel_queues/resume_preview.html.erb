@@ -1,6 +1,6 @@
 <% content_for :title, "Resume account · SignalCraft" %>
 <% account = @queue.social_account %>
-<% zone = @queue.workspace.default_timezone %>
+<% zone = display_zone %>
 
 <div class="workhead">
   <h1>Resume <%= account.display_name %>?</h1>

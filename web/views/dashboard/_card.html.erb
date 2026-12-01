@@ -14,7 +14,7 @@
   <% end %>>
   <div class="cardtop">
     <span class="time" title="<%= time_with_offset(target.due_at, target.social_account.timezone) %>">
-      <%= target.due_at ? target.due_at.in_time_zone(zone).strftime("%H:%M") : "No slot yet" %>
+      <%= target.due_at ? clock(target.due_at.in_time_zone(zone)) : "No slot yet" %>
       <% if show_account %><span class="card-account"> · <%= target.social_account.display_name %> <span class="sub"><%= platform %></span></span><% end %>
     </span>
     <span class="mode">

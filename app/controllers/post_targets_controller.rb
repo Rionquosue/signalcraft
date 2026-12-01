@@ -126,12 +126,12 @@ class PostTargetsController < ApplicationController
   # Dragging a calendar entry to another day (11-3), or "Reschedule…": shows
   # the old and new time; confirming makes the target Fixed time.
   def reschedule_preview
-    @zone = @target.workspace.default_timezone
+    @zone = (current_user.timezone.presence || @target.workspace.default_timezone)
     @new_local = new_local_time
   end
 
   def reschedule
-    zone = @target.workspace.default_timezone
+    zone = (current_user.timezone.presence || @target.workspace.default_timezone)
     local = new_local_time
     return redirect_to(reschedule_post_target_path(@target), alert: "Choose a date and time.") unless local
 
@@ -147,7 +147,7 @@ class PostTargetsController < ApplicationController
 
   # The requested day, at `time` or the current local time, in the display timezone.
   def new_local_time
-    zone = ActiveSupport::TimeZone[@target.workspace.default_timezone]
+    zone = ActiveSupport::TimeZone[(current_user.timezone.presence || @target.workspace.default_timezone)]
     date = begin
       Date.iso8601(params[:date].to_s)
     rescue Date::Error

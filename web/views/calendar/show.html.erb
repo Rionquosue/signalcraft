@@ -7,7 +7,7 @@
   <div class="workhead">
     <div>
       <h1>Calendar</h1>
-      <p class="sub"><%= @workspace.name %> · Display: <%= @workspace.default_timezone %></p>
+      <p class="sub"><%= @workspace.name %> · Display: <%= display_zone %></p>
     </div>
     <div class="actions">
       <%= link_to "Previous", calendar_path(request.query_parameters.merge(date: (@anchor - step).iso8601)), class: "button" %>
@@ -35,10 +35,10 @@
               <% time = target.published_at || target.due_at %>
               <% movable = target.editable? && @can_publish %>
               <li class="chip-item"<% if movable %> data-drag-target="item" data-action="dragstart->drag#start dragend->drag#end"
-                  data-label="<%= target.social_account.display_name %> <%= time.in_time_zone(@zone).strftime('%H:%M') %>"
+                  data-label="<%= target.social_account.display_name %> <%= clock(time.in_time_zone(@zone)) %>"
                   data-reschedule-url="<%= reschedule_post_target_path(target) %>"<% end %>>
                 <%= link_to edit_post_path(target.post, target: target.id) do %>
-                  <span class="time" title="<%= time_with_offset(time, @workspace.default_timezone) %>"><%= time.in_time_zone(@zone).strftime("%H:%M") %></span>
+                  <span class="time" title="<%= time_with_offset(time, display_zone) %>"><%= clock(time.in_time_zone(@zone)) %></span>
                   <span class="account"><%= target.social_account.display_name %></span>
                   <span class="sub"><%= truncate(target.effective_body.to_s, length: 60) %></span>
                 <% end %>

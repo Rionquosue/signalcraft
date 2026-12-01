@@ -69,3 +69,4 @@ a { color: var(--accent); }
   background: var(--accent); color: var(--accent-text); border-radius: var(--radius-control);
 }
 .skip-link:focus { top: 8px; }
+.table-scroll, .tablewrap { position: relative; }
