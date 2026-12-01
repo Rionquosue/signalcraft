@@ -57,10 +57,10 @@ or check that covers it.
 | 11-8 Relay long-polling | Met | `telegram_pull_test` |
 | 11-9 Bluesky video and atproto OAuth | Met against fake services; to verify with Bluesky | `bluesky_test` |
 | 11-10 TikTok photo posts | Met against a fake API; to verify with TikTok | `tiktok_test` |
-| 11-11 Release checks | Rollback rehearsal met; CI smoke job waits for the `FFMPEG_REPO_TOKEN` secret; Jinxxy confirmation open | `bin/rollback-check`, `.github/workflows/ci.yml` |
+| 11-11 Release checks | Met: rollback rehearsed, CI smoke job passes, Jinxxy checked against its API reference; inferred Jinxxy points not yet checked with a real key | `bin/rollback-check`, `.github/workflows/ci.yml` |
 
 ## Open
 
-- Jinxxy endpoint paths and webhook signature scheme need confirming against the API reference (sheet 02-8; 11-11).
+- Jinxxy: amount units, refunded amounts, order currency and the largest list page are inferred (sheet 02-8, Verify before production); check them with a few read-only calls on a test key.
+- The store webhook endpoint is unused and untested now that Jinxxy turned out to have no webhooks.
 - Bluesky OAuth, Bluesky video and TikTok photo limits are verified only against fake services.
-- The CI deployment smoke test runs once the `FFMPEG_REPO_TOKEN` secret exists.

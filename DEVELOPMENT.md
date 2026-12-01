@@ -38,7 +38,7 @@ This is the Rails application described in `design specifications/02_Rails_Conta
 | Accounts page; connecting through addons with host-owned OAuth state (single-use, session-bound, 10 minutes) and PKCE, or a declarative credential form for app passwords and API keys; reconnect must match the same provider account; disconnect deletes the stored sign-in (`Accounts::Connection`, `/integrations/{plugin_id}/…`) | Done, tested against a fake addon |
 | Credential refresh under the account lease with a version check, before expiry and after `AuthenticationExpired` (`Accounts::CredentialRefresh`); re-encryption after key rotation (`bin/rails signalcraft:reencrypt`) | Done, tested |
 | Host HTTP client for addons (`SignalCraft::HttpClient`): HTTPS, checked destinations without DNS rebinding, revalidated redirects, size and time limits; `outbound_private_hosts` allowlist | Done, tested |
-| Bluesky addon (`plugins/bluesky`, 02-5): app-password sign-in with session refresh and app-password fallback, text posts with link facets and grapheme limits, rate limits, reconciliation after a lost response | Done, tested end to end against a fake PDS, including images and metrics; video and atproto OAuth not yet |
+| Bluesky addon (`plugins/bluesky`, 02-5): app-password sign-in with session refresh and app-password fallback, text posts with link facets and grapheme limits, rate limits, reconciliation after a lost response | Done, tested end to end against a fake PDS, including images, video (11-9) and metrics; atproto OAuth (11-9) tested against a fake authorization server |
 | Settings → Plugins (owner-only): version, compatibility and load problems, affected accounts and pending publications, enable/disable with impact and audit, declarative addon settings with encrypted secrets | Done, tested |
 | Mastodon addon (`plugins/mastodon`, 02-6): one OAuth app per server registered on first connection, PKCE sign-in, per-server character limits, visibility and content-warning settings, idempotent statuses, reconciliation, revocation | Done, tested end to end against a fake server, including media |
 | Checkpoints carried to the next attempt of the same intent when the previous one sent nothing, so retried resumable uploads continue | Done, tested with TikTok and YouTube |
@@ -46,7 +46,7 @@ This is the Rails application described in `design specifications/02_Rails_Conta
 | Signed provider-fetch URLs (`/fetch/{token}`, `SignedMediaUrl`, `context.media_signed_url`): only with `public_media_base_url`, one asset each, digest-only tokens, expiry (`signed_media_url_ttl_seconds`), revocation, fetch counters, daily cleanup; fetch-only providers are blocked as `fetch_url_unavailable` without a public origin | Done, tested |
 | X addon (`plugins/x`, 02-4): operator-registered app (`provider_app_credentials`), PKCE with rotating refresh tokens, weighted 280-character limit, images and resumable chunked video with processing polls, alt text, reconciliation | Done, tested end to end against a fake API |
 | Instagram addon (`plugins/instagram`, 02-1): Instagram Login with 60-day tokens, JPEG and MP4 copies, containers from signed URLs (single, reel, story, carousel) created at publish time, status polling through reconciliation, `media_publish`, daily publishing limit | Done, tested end to end against a fake Graph API |
-| TikTok addon (`plugins/tiktok`, 02-2): PKCE through the operator's app, creator-info checks, private-only until the app is audited, FILE_UPLOAD in Content-Range chunks with progress checkpoints, fresh upload after an expired URL, publish status polling | Done, tested end to end against a fake API; photo posts (need PULL_FROM_URL from a verified domain) and metrics not yet |
+| TikTok addon (`plugins/tiktok`, 02-2): PKCE through the operator's app, creator-info checks, private-only until the app is audited, FILE_UPLOAD in Content-Range chunks with progress checkpoints, fresh upload after an expired URL, publish status polling | Done, tested end to end against a fake API, including photo posts (11-10) |
 | YouTube addon (`plugins/youtube`, 02-3): PKCE with offline access through the operator's Google project, title from the setting or the first line, resumable uploads that resume from YouTube's confirmed offset, shared daily quota as a provider-app rate limit until midnight Pacific, reconciliation from the uploads playlist | Done, tested end to end against a fake API |
 | Relay protocol, push mode (`SignalCraft::RelayAddon`, sheet 10): connect with relay URL, destination and token; destination limits and options as capabilities; idempotent deliveries with single-delivery media URLs (`/integrations/{plugin_id}/relay/media/{token}`, `relay_media_base_url`); polling queued deliveries; relay error shape mapped to delivery states | Done, tested against a fake relay |
 | Discord (`plugins/discord_yagpdb`, 02-9) and Telegram (`plugins/telegram_bot`, 02-10) addons on the relay base, push mode | Done |
@@ -58,10 +58,9 @@ This is the Rails application described in `design specifications/02_Rails_Conta
 | Insights page, Post performance: latest metric per key under the provider's names, "not reported" rather than zero, tracked-link clicks per post | Done, tested |
 | Stores (04 commerce contract, 09): Accounts → Stores to connect, set fee estimates and import; `StoreImportJob` imports products every 6 hours and orders every `store_poll_minutes`, deduplicated with refunds updated, estimated fees marked, import problems listed; links to store product pages are tracked and tied to the product | Done, tested with itch.io |
 | itch.io addon (`plugins/itch_io`, 02-7): API key with an unscoped-key warning, games as products, purchases with price parsing per currency, quantity, buyer data discarded, per-game cursor with a one-hour overlap | Done, tested against a fake API |
-| Store webhooks (`/integrations/{plugin_id}/webhooks/{token}`, 04): URL and signing secret issued per store and shown once, digest-only tokens, rotation with a one-day overlap, the addon verifies signatures over the raw body, events deduplicated per store | Done, tested with Jinxxy |
-| Jinxxy addon (`plugins/jinxxy`, 02-8): API key, products, orders updated since a cursor (refunds update orders), customer and license data discarded, signed webhooks rejecting stale events, discount attribution codes linked to a social account | Done, tested against a fake API; endpoint paths and the signature scheme follow the sheet's sources and are to be confirmed against the API reference |
+| Store webhooks (`/integrations/{plugin_id}/webhooks/{token}`, 04): URL and signing secret issued per store and shown once, digest-only tokens, rotation with a one-day overlap, the addon verifies signatures over the raw body, events deduplicated per store | Built; no current addon offers webhooks (Jinxxy has none), so it is unused and untested |
+| Jinxxy addon (`plugins/jinxxy`, 02-8, Creator API 1.2.2): API key, products, orders polled with details fetched only for new or changed orders, at most 25 per import and stopping near the rate limit, refunds and partial refunds from the payment status, codes used from discount items, customer, license and checkout data discarded, discount attribution codes linked to a social account | Done, tested against a fake API built from the reference; amount units, refunded amounts and order currency are inferred and still to check with a real key |
 | Revenue by source (09): ECB reference rates (nightly, converted through EUR, up to 7 days stale, otherwise excluded and flagged); attribution model v1 per order line (code 100%, click share by age with the workspace's half-life and window, or unattributed; shares sum to 1), recomputed nightly and when orders arrive; per platform and account posts, human clicks, orders, net revenue in the reporting currency, costs (paid API usage and manual monthly costs), profit and profit per post; "Not enough data" and "Where to focus" | Done, tested |
-| Everything in sheets 11-1 to 11-11 (below) | Not started |
 
 ## What's left
 
@@ -79,7 +78,7 @@ Each item has a spec sheet; the index (`design specifications/11_Remaining_Featu
 | 11-8 | Done |
 | 11-9 | Done; atproto OAuth is tested against a fake authorization server and still to verify with Bluesky |
 | 11-10 | Done; photo limits and the init endpoint still to verify against TikTok's documentation |
-| 11-11 | CI job and `bin/rollback-check` done (the CI job needs a `FFMPEG_REPO_TOKEN` secret); Jinxxy confirmation open |
+| 11-11 | Done: the CI smoke job passes, `bin/rollback-check` rehearsed, Jinxxy checked against its API reference (inferred points in 02-8 still to check with a real key) |
 
 ### Media processing
 
@@ -184,7 +183,7 @@ Membership.create!(workspace: workspace, user: user, role: "owner")
 | `bin/check-schema-sync` | The migration SQL matches `design specifications/08_schema.sql` | Ruby only |
 | `bin/rails test` | Models, controllers, addon sync, enum and database agreement | Gems and PostgreSQL |
 | `psql -f "design specifications/08_schema_tests.sql"` | Database constraints | PostgreSQL |
-| `bin/deploy-smoke` | The whole deployment, end to end | Docker and prebuilt images; runs in CI on pushes once the `FFMPEG_REPO_TOKEN` secret exists |
+| `bin/deploy-smoke` | The whole deployment, end to end | Docker and prebuilt images; runs in CI on pushes (needs the `FFMPEG_REPO_TOKEN` secret) |
 | `bin/rollback-check <previous-ref>` | The previous release against this release's schema | Docker, `ffmpeg-service:latest` and `signalcraft:latest` |
 
 CI (`.github/workflows/ci.yml`) runs the first four on every push to `main` and `dev`; all pass on `dev`. Test failures are also reported as check-run annotations (`bin/ci-annotate-failures`), grouped by cause.
