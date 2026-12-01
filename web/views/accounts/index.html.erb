@@ -17,9 +17,12 @@
     <ul class="account-list">
       <% @accounts.each do |account| %>
         <li class="card account-row" id="<%= dom_id(account) %>">
-          <div>
-            <p class="name"><%= account.display_name %> <span class="sub"><%= platform_name(account) %><%= " · @#{account.handle}" if account.handle.present? %></span></p>
-            <p class="sub"><%= account_status(account) %></p>
+          <div class="account-id">
+            <span class="avatar" aria-hidden="true"><%= account_initial(account) %></span>
+            <div>
+              <p class="name"><%= account.display_name %> <span class="sub"><%= platform_name(account) %><%= " · @#{account.handle.delete_prefix('@')}" if account.handle.present? %></span></p>
+              <p><%= account_status_badge(account) %></p>
+            </div>
           </div>
           <% if @can_publish %>
             <div class="actions">

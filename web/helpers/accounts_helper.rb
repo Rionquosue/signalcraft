@@ -13,6 +13,16 @@ module AccountsHelper
     end
   end
 
+  # The status as a badge: green when connected, amber when it needs action.
+  def account_status_badge(account)
+    tone = case account.connection_status
+           when "connected" then "success"
+           when "disconnected" then "neutral"
+           else "warn"
+           end
+    tag.span(account_status(account), class: ["badge", tone])
+  end
+
   def provider_summary(plugin)
     capabilities = plugin.manifest.fetch("capabilities", {})
     kinds = %w[text images video audio].select { |kind| capabilities[kind] == true }
@@ -27,4 +37,5 @@ end
 #
 # AccountsHelper (this file)
 #   account_status(account)
+#   account_status_badge(account)  The status as a badge: green when connected, amber when it needs action.
 #   provider_summary(plugin)

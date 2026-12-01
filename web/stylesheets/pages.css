@@ -89,3 +89,10 @@
 .settings-section { margin-bottom: 16px; }
 .settings-section h2 { font-size: 16px; margin-bottom: 12px; }
 .settings-section h3 { font-size: 14px; margin: 16px 0 4px; }
+
+/* Filters and account rows in the sheet 06 style */
+.filters .select, .filters select { width: auto; flex: 0 1 auto; }
+.workhead .filters { flex-wrap: wrap; justify-content: flex-end; }
+.account-id { display: flex; gap: 12px; align-items: flex-start; min-width: 0; }
+.account-id p { margin: 0 0 4px; }
+@media (max-width: 599px) { .workhead .filters { justify-content: flex-start; } }

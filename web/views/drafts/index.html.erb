@@ -5,7 +5,6 @@
     <h1>Drafts</h1>
     <% if @workspace %><p class="sub"><%= @workspace.name %></p><% end %>
   </div>
-  <% if @workspace %><%= link_to "New post", new_post_path(workspace_id: @workspace.id), class: "button primary" %><% end %>
 </div>
 
 <% if @workspace.nil? %>
