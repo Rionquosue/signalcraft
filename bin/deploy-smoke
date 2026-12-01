@@ -24,6 +24,8 @@ cleanup() {
 trap cleanup EXIT
 cp deploy/compose.yaml "$dir/" && cp -r deploy/postgres-init "$dir/"
 bin/setup-deploy --public-url https://signalcraft.localhost --dir "$dir" >/dev/null
+# The containers run as UID 10001; a non-root runner can't chown the library.
+[[ "$(stat -c %u "$dir/medialibrary")" == 10001 ]] || sudo -n chown 10001:10001 "$dir/medialibrary" 2>/dev/null || chmod 0777 "$dir/medialibrary"
 compose() { docker compose -p scsmoke -f "$dir/compose.yaml" "$@"; }
 
 if [[ -n "${SMOKE_MIGRATE_VERSION:-}" ]]; then
@@ -81,7 +83,9 @@ put["X-CSRF-Token"] = csrf
 put["Content-Type"] = "application/octet-stream"
 put.body = png
 abort "chunk refused" unless http.(3001, put).code == "201"
-done = JSON.parse(http.(3001, json.(Net::HTTP::Post.new("/uploads/#{session['id']}/complete"))).body)
+completed = http.(3001, json.(Net::HTTP::Post.new("/uploads/#{session['id']}/complete")))
+abort "upload not completed: #{completed.code} #{completed.body}" unless completed.code == "200"
+done = JSON.parse(completed.body)
 puts "uploaded #{png.bytesize} bytes, asset #{done['state']}"
 File.write("/tmp/scsmoke-asset", done["asset_id"])
 RUBY

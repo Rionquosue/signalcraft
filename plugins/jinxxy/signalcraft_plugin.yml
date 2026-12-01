@@ -1,6 +1,5 @@
-# Jinxxy store addon (design specifications/02-8). Endpoint paths, order
-# fields and the webhook signature scheme are marked "confirm" in the sheet
-# and live in one place in the addon for correction.
+# Jinxxy store addon (design specifications/02-8), following the Creator API
+# reference 1.2.2. Jinxxy has no webhooks; orders are polled.
 id: jinxxy
 kind: commerce
 name: Jinxxy
@@ -9,9 +8,9 @@ plugin_api: ">= 1.2, < 2.0"
 entrypoint: SignalcraftJinxxy::Addon
 auth:
   strategy: api_key
-  scopes: [products_read, orders_read, discount_codes_write]
+  scopes: [products_read, orders_read, discount_codes_read, discount_codes_write]
 capabilities:
-  webhooks: true
+  webhooks: false
   refunds_visible: true
   fees_reported: false
   attribution_codes: discount
@@ -19,7 +18,7 @@ settings:
   - key: platform_fee_percent
     type: decimal
     label: Jinxxy fee (%)
-    help: Jinxxy's fee, from your payout statements
+    help: Leave at 0 if Jinxxy's order payouts already exclude its fee
   - key: payment_fee_percent
     type: decimal
     label: Payment fee (%)

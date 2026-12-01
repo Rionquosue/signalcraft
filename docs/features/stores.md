@@ -9,8 +9,7 @@ discarded before anything is stored.
 ## How to use it
 
 Accounts → Stores: connect a store with its API key, set fee estimates,
-start an import, and (for Jinxxy) get the webhook URL and manage attribution
-codes. Import problems are listed with the store.
+start an import, and (for Jinxxy) manage attribution codes. Import problems are listed with the store.
 
 ## How it works
 
@@ -21,14 +20,17 @@ codes. Import problems are listed with the store.
 - **itch.io** (`plugins/itch_io`, 02-7): warns about unscoped personal keys;
   games become products; purchases are read per game from an hour before the
   newest one seen; prices parsed per currency; buyer data dropped.
-- **Jinxxy** (`plugins/jinxxy`, 02-8): products and orders updated since a
-  cursor; customer and license data dropped; discount codes can be linked to
-  a social account for attribution.
-- **Webhooks** (`/integrations/{plugin_id}/webhooks/{token}`, Jinxxy): URL
-  and signing secret are issued per store and shown once; tokens are stored
-  as digests; rotation keeps the old one for a day; the addon verifies the
-  signature over the raw body and rejects stale events; events are
-  deduplicated per store.
+- **Jinxxy** (`plugins/jinxxy`, 02-8, Creator API 1.2.2): polled every 15
+  minutes (Jinxxy has no webhooks). Order details are fetched only for new
+  or changed orders, at most 25 per import, stopping early near the 120
+  requests a minute limit; codes used come from the order's discount items;
+  customer, license and checkout data dropped; discount codes can be linked
+  to a social account for attribution.
+- **Webhooks** (`/integrations/{plugin_id}/webhooks/{token}`): URL and
+  signing secret are issued per store and shown once; tokens are stored as
+  digests; rotation keeps the old one for a day; the addon verifies the
+  signature over the raw body; events are deduplicated per store. No current
+  addon offers webhooks.
 
 ## Code
 
@@ -48,5 +50,6 @@ codes. Import problems are listed with the store.
 
 ## Not built yet
 
-Jinxxy's endpoint paths and signature scheme follow the sources in sheet
-02-8 and still need confirming against Jinxxy's API reference (sheet 11-11).
+- Jinxxy's amount units, refunded amounts and the list `limit` are inferred
+  (sheet 02-8) and not yet checked with a real key.
+- The store webhook endpoint has no test now that Jinxxy doesn't use it.

@@ -1,25 +1,36 @@
 # 2 - 8 Jinxxy Ruby addon — specification sheet
 
-Addon 1.0 • 22 October 2026 • plugin_id `jinxxy` • kind `commerce`
+Addon 1.1 • 1 December 2026 • plugin_id `jinxxy` • kind `commerce`
 
-Provider facts are from Jinxxy's support article, changelog and third-party integrations as of October 2026. Jinxxy's own API reference (`https://api.creators.jinxxy.com/docs`) could not be loaded while this sheet was written, so every endpoint detail below must be confirmed against it before implementation. The commerce contract is in 04; attribution is in 09.
+Provider facts are confirmed against Jinxxy's Creator API reference (OpenAPI 3.1, API version 1.2.2, `https://api.creators.jinxxy.com/v1/docs`, read 1 December 2026), except where marked **inferred**: the reference leaves those open, and no live call has been made yet (see Verify before production). The commerce contract is in 04; attribution is in 09.
 
 ## Purpose
 
 Import your Jinxxy products and orders so Insights can estimate, and where possible measure exactly, which social platforms drive sales.
 
-## What is known about the Creator API
+## The Creator API
 
-| Topic | What is known | Source |
-|---|---|---|
-| Base URL | `https://api.creators.jinxxy.com/v1/` | Third-party loader example |
-| Authentication | API key from the creator dashboard, sent as `x-api-key` | Third-party loader example; support article |
-| Data | Products, customers, discount codes, licenses and order information; licenses include order information and orders include license information (January 2026) | Support article; changelog |
-| Webhooks | "Realtime webhooks" are offered; one integration validates them with an HMAC signature | Support article; YUCP Creator Assistant |
-| Scopes | API keys carry scopes such as `products_read`, `discount_codes_write`, `licenses_read`, `licenses_write`; an orders-read scope is expected | Jinx bot documentation |
-| Discount codes | Can be created, edited and deleted through the API (January 2026) | Changelog |
-| Affiliate codes | Sellers can give promoters affiliate URLs or codes that credit them a percentage of each sale and see revenue per code (April 2026); API access to this is not confirmed | Changelog |
-| Fees | Jinxxy's platform fee was not found in public sources | — |
+| Topic | Confirmed in the reference |
+|---|---|
+| Base URL and key | `https://api.creators.jinxxy.com/v1`; API key from the creator dashboard in `x-api-key` |
+| Scopes | `products_read`, `orders_read`, `discount_codes_read`, `discount_codes_write` (also `customers_read`, `licenses_read`, `licenses_write`, unused) |
+| Rate limit | 120 requests a minute per key; `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset` (Unix time) on every response; 429 when exceeded |
+| `GET /me` | `id`, `name`, `username`, `profile_image`, `scopes` |
+| Lists | `GET /products`, `/orders`, `/discount_codes` take `page`, `limit`, `search_query`, `sort_field` (`created_at` or `updated_at`), `sort_order`; answer `page`, `page_count`, `cursor_count`, `results` |
+| Products | `id`, `name`, `url`, `base_price`, `currency_code`, `visibility`, `pwyw_pricing`, … |
+| Orders (list) | `id`, `email`, `paid_at`, `user`, `payment_status`, `payout_total`; no items, currency or update time |
+| `GET /orders/{id}` | The same plus `checkout_fields` and `order_items`: `target_type` (`DIGITAL_PRODUCT`, `PLATFORM_FEE`, `DISCOUNT`, …), `target_id`, `name`, `license`; no prices |
+| Payment status | `PAID`, `REFUNDED`, `PARTIALLY_REFUNDED` (documented on licenses) |
+| Discount codes | `POST /discount_codes`: `name`, `code`, `type` (`PERCENTAGE` or `FIXED_AMOUNT`), `amount` (percent, or cents), `scope` (`STORE` or `PRODUCT`), `product_ids`, `use_limit`, `expires_at`; also `PATCH` and `DELETE /discount_codes/{id}` |
+| Webhooks | **None** in the reference |
+
+| Inferred | Treatment |
+|---|---|
+| Units of `payout_total` and `base_price` | Cents, as discount amounts are documented; a fractional value is read as whole currency units |
+| Order currency | The store's `currency_code` (from its products) |
+| `payout_total` | The creator's payout, imported as the order amount; the fee settings estimate any fee on top (leave at 0 if payouts already exclude it) |
+| Refunded amount | Not reported: the drop in `payout_total` since the order was first imported; a refund seen on first import counts the remaining payout |
+| Item amounts | Not reported: the order amount split evenly between its `DIGITAL_PRODUCT` items |
 
 ## Manifest
 
@@ -30,17 +41,17 @@ name: Jinxxy
 plugin_api: ">=1.2 <2.0"
 auth:
   strategy: api_key
-  scopes: [products_read, orders_read, discount_codes_write]   # confirm names
+  scopes: [products_read, orders_read, discount_codes_read, discount_codes_write]
 capabilities:
-  webhooks: true             # confirm event types and signature scheme
-  refunds_visible: true      # confirm
-  fees_reported: false       # set true if order data includes fees
-  attribution_codes: discount   # affiliate if the API exposes affiliate codes on orders
+  webhooks: false            # Jinxxy has no webhooks
+  refunds_visible: true
+  fees_reported: false
+  attribution_codes: discount
   order_history_days: null
 settings:
   - key: platform_fee_percent
     type: decimal
-    help: "Jinxxy's fee, from your payout statements"
+    help: "Leave at 0 if Jinxxy's order payouts already exclude its fee"
   - key: payment_fee_percent
     type: decimal
     default: 0
@@ -50,14 +61,15 @@ settings:
 
 | Task | Behavior |
 |---|---|
-| Products | `list_products` reads products every 6 hours: ID, name, store URL, price and currency. |
-| Orders | Webhook order events are the primary path; `fetch_orders` also runs every 15 minutes from a saved cursor to catch missed events. Orders are deduplicated by order ID, and refunds update the existing order. |
-| Personal data | Customer and license holder details are discarded inside the addon. Only order ID, products, amounts, status, codes used and time are returned. |
-| Webhooks | Registered against a store-account webhook endpoint (`/integrations/jinxxy/webhooks/{token}`, 04). `verify_webhook` checks the signature with the stored secret over the raw body and rejects events older than 5 minutes. |
+| Products | `list_products` reads products every 6 hours: ID, name, URL, `base_price` and `currency_code`; `visibility` "private" is inactive. |
+| Orders | `fetch_orders` runs every 15 minutes, reading `/orders` sorted by `updated_at` descending. The list has no update time, so the addon keeps a "seen" mark per order (status and payout) and fetches `GET /orders/{id}` only for new or changed orders. Once every order has been read, paging stops at a page with no changes; the first import resumes where the previous run stopped. Orders are deduplicated by order ID, and refunds update the existing order. |
+| Request budget | At most 25 order details per import, and the import stops early while fewer than 30 requests of the minute's 120 remain, so other tools on the same key keep working. A 429 delays the import (host back-off). |
+| Codes | `DISCOUNT` items name their code by ID; the store's codes are read once per import, only when an order has one. |
+| Personal data | Email, user, checkout fields and licenses are discarded inside the addon. Only order ID, products, amounts, status, codes used and time are returned. |
 
 ## Exact attribution with codes
 
-Jinxxy is the one store in the set where some sales can be attributed exactly, if order data includes the code used. The owner can opt in per social account:
+Jinxxy is the one store in the set where some sales can be attributed exactly: an order's `DISCOUNT` items name the code used. The owner can opt in per social account:
 
 1. In Accounts → Stores → Jinxxy → Attribution codes, the owner creates a code for an account (for example `BSKY10` for Bluesky), choosing the discount and products. The addon creates it with `create_attribution_code` (discount codes, through the API), and the host links it to that social account.
 2. The composer can insert the account's code into that platform's version of a post ("Use code BSKY10 for 10% off").
@@ -69,17 +81,17 @@ Discount codes reduce revenue per sale, and Insights computes net revenue after 
 
 | Condition | Handling |
 |---|---|
-| 401 or 403 | ReauthorizationRequired: "Reconnect" on the store connection |
-| Webhook signature invalid | Rejected; counted in the endpoint's failure log |
-| 429 or 5xx | Back off and retry the import later; the cursor is kept |
+| 401 or 403 (403: a scope is missing) | ReauthorizationRequired: "Reconnect" on the store connection |
+| Unknown `payment_status` | The order is skipped and reported on the store |
+| 429 or 5xx | Back off and retry the import later; the seen marks are kept |
 
 ## Addon-specific tests
 
-Webhook signature verification and replay rejection, order deduplication between webhooks and polling, refund updates, customer data removal, discount code creation and order-to-code matching.
+Customer data removal, refund and partial-refund updates, codes on orders, an unchanged import reading one list page, stopping near the rate limit and resuming, 429 handling, and the discount-code request body (`test/addons/jinxxy_test.rb` against `test/support/fake_jinxxy.rb`).
 
-## Verify at implementation
+## Verify before production
 
-All endpoint paths, order fields (amounts, currency, fees, discount and affiliate codes, refunds), webhook event names and signature header, scope names, rate limits and Jinxxy's fee structure, from the API reference and Jinxxy's Discord #api-chat channel.
+The paths and fields above are confirmed from the reference. Not yet checked with a real key (no live calls have been made): the inferred rows above, and the largest `limit` the lists accept (the addon asks for 50). Check them with a few read-only calls on a test key, then record the result here.
 
 ## References
 
