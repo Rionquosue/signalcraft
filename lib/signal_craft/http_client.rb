@@ -70,7 +70,8 @@ module SignalCraft
     # `multipart:` streams a multipart/form-data body without holding the
     # file in memory: { fields: { name => value }, file: { name:, filename:,
     # content_type:, size:, open: -> { enumerator of byte strings } } }.
-    def request(method, url, headers: {}, body: nil, json: nil, form: nil, multipart: nil,
+    # `stream:` sends a raw body the same way: { size:, open: -> { enumerator } }.
+    def request(method, url, headers: {}, body: nil, json: nil, form: nil, multipart: nil, stream: nil,
                 max_body_bytes: @max_body_bytes, &block)
       deadline = monotonic + @overall_timeout
       headers = headers.dup
@@ -83,6 +84,8 @@ module SignalCraft
       elsif multipart
         body = Multipart.new(**multipart)
         headers["Content-Type"] = body.content_type
+      elsif stream
+        body = Stream.new(**stream)
       end
       uri = URI(url.to_s)
 
@@ -241,6 +244,16 @@ module SignalCraft
       def safe(value) = value.to_s.gsub(/["\\\r\n]/, "_")[0, 255]
     end
 
+    # A raw body of known size read by Net::HTTP as a stream.
+    class Stream < Multipart
+      def initialize(size:, open:) # rubocop:disable Lint/MissingSuper
+        @head = +"".b
+        @tail = +"".b
+        @file = { open: open }
+        @length = size
+      end
+    end
+
     def remaining(deadline)
       left = deadline - monotonic
       raise Timeout, "the request took longer than #{@overall_timeout} seconds" if left <= 0
@@ -290,3 +303,6 @@ end
 #   (private)
 #   next_part
 #   safe(value)
+#
+# SignalCraft::HttpClient::Stream
+#   initialize(size:, open:)

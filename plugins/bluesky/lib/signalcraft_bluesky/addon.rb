@@ -19,6 +19,17 @@ module SignalcraftBluesky
     IMAGE_TYPES = %w[image/jpeg image/png image/webp].freeze
     # Blobs not referenced by a record are garbage-collected after about an hour.
     BLOB_LIFETIME = 45 * 60
+    # Video (02-5, 11-9): one per post; verify the limits at implementation.
+    VIDEO_SERVICE = "https://video.bsky.app"
+    MAX_VIDEO_BYTES = 300_000_000
+    MAX_VIDEO_SECONDS = 600
+    VIDEO_POLL = 5
+
+    class << self
+      attr_writer :video_service
+
+      def video_service = @video_service || VIDEO_SERVICE
+    end
 
     # --- Connecting ----------------------------------------------------------------
 
@@ -91,10 +102,11 @@ module SignalcraftBluesky
       true
     end
 
-    # An adjusted JPEG when an image is too large or of a type Bluesky does not
-    # take; videos are refused until video upload is supported.
+    # An adjusted JPEG when an image is too large or of a type Bluesky does
+    # not take; an MP4 copy of other video (11-9).
     def media_variant(context:, media:)
-      raise SP::ValidationError, "Videos can't be posted to Bluesky yet." unless media.media_kind == "image"
+      return video_variant(media) if media.media_kind == "video"
+      raise SP::ValidationError, "Bluesky takes images and videos only." unless media.media_kind == "image"
 
       fits = IMAGE_TYPES.include?(media.content_type) && media.byte_size <= MAX_IMAGE_BYTES &&
              [media.width.to_i, media.height.to_i].max <= MAX_IMAGE_SIDE
@@ -105,8 +117,11 @@ module SignalcraftBluesky
         parameters: { "width" => width, "height" => height, "fit" => "contain", "jpeg_quality" => 80 } }
     end
 
-    # Uploads the image as a blob; the blob reference is the handle.
+    # Uploads the image as a blob; the blob reference is the handle. Videos
+    # go through the video service and are polled until processed (11-9).
     def prepare_media(context:, media:, checkpoint:)
+      return prepare_video(context, media, checkpoint) if media.media_kind == "video"
+
       credentials = context.credentials
       bytes = media.read(limit: MAX_IMAGE_BYTES)
       blob = Client.new(context.http, credentials["pds"]).upload("com.atproto.repo.uploadBlob", bytes,
@@ -125,7 +140,14 @@ module SignalcraftBluesky
       record = { "$type" => COLLECTION, "text" => target.text.to_s, "createdAt" => created_at }
       facets = Text.link_facets(target.text.to_s)
       record["facets"] = facets if facets.any?
-      if media_handles.any?
+      videos = media_handles.select { |item| item["handle"]["video"] }
+      if videos.any?
+        if media_handles.size > 1
+          raise SP::ValidationError, "A Bluesky post can have one video, without images."
+        end
+
+        record["embed"] = video_embed(videos.first)
+      elsif media_handles.any?
         record["embed"] = { "$type" => "app.bsky.embed.images", "images" => media_handles.map { |item| image(item) } }
       end
 
@@ -185,6 +207,65 @@ module SignalcraftBluesky
 
     private
 
+    def video_variant(media)
+      if media.duration_seconds.to_f > MAX_VIDEO_SECONDS
+        raise SP::ValidationError, "Bluesky videos can be at most #{MAX_VIDEO_SECONDS / 60} minutes."
+      end
+      return nil if media.content_type == "video/mp4" && media.byte_size <= MAX_VIDEO_BYTES
+
+      { operation: "transcode", output_format: "mp4", variant_key: "bluesky-mp4", parameters: { "quality" => 23 } }
+    end
+
+    # Checks the daily limits, streams the video to the video service, then
+    # polls its job until the blob is ready.
+    def prepare_video(context, media, checkpoint)
+      credentials = context.credentials
+      video = Client.new(context.http, self.class.video_service)
+      job_id = checkpoint && checkpoint["job_id"]
+      unless job_id
+        raise SP::ValidationError, "This video is too large for Bluesky." if media.byte_size > MAX_VIDEO_BYTES
+
+        limits = video.get("app.bsky.video.getUploadLimits", {},
+                           token: service_token(context, credentials, did_web(self.class.video_service), "app.bsky.video.getUploadLimits"))
+        unless limits["canUpload"]
+          raise SP::RateLimited.new(limits["message"].presence || "Bluesky's daily video limit was reached.", scope: "account",
+                                    retry_at: Time.now.utc.to_date.next_day.to_time, delivery_state: "not_submitted")
+        end
+
+        token = service_token(context, credentials, did_web(credentials["pds"]), "com.atproto.repo.uploadBlob")
+        started = video.upload_stream("app.bsky.video.uploadVideo", { did: credentials["did"], name: "#{media.asset_id}.mp4" },
+                                      size: media.byte_size, open: -> { media.open }, content_type: "video/mp4", token: token)
+        job_id = (started["jobStatus"] || started)["jobId"]
+      end
+      status = video.get("app.bsky.video.getJobStatus", { jobId: job_id })["jobStatus"] || {}
+      case status["state"]
+      when "JOB_STATE_COMPLETED"
+        SP::MediaResult.ready({ "video" => true, "blob" => status.fetch("blob"), "width" => media.width, "height" => media.height },
+                              expires_at: Time.now.utc + BLOB_LIFETIME)
+      when "JOB_STATE_FAILED"
+        raise SP::ValidationError, "Bluesky couldn't process this video (#{status['error'] || status['message'] || 'failed'})."
+      else
+        SP::MediaResult.pending(checkpoint: { "job_id" => job_id }, next_poll_at: Time.now.utc + VIDEO_POLL)
+      end
+    end
+
+    # A short-lived token from the account's PDS for one method at another service.
+    def service_token(context, credentials, audience, method)
+      Client.new(context.http, credentials["pds"])
+            .get("com.atproto.server.getServiceAuth", { aud: audience, lxm: method, exp: Time.now.to_i + 1800 },
+                 token: credentials["access_jwt"]).fetch("token")
+    end
+
+    def did_web(origin) = "did:web:#{URI(Client.origin(origin)).host}"
+
+    def video_embed(item)
+      handle = item["handle"]
+      embed = { "$type" => "app.bsky.embed.video", "video" => handle["blob"] }
+      embed["alt"] = item["alt_text"].to_s if item["alt_text"].present?
+      embed["aspectRatio"] = { "width" => handle["width"], "height" => handle["height"] } if handle["width"].to_i.positive? && handle["height"].to_i.positive?
+      embed
+    end
+
     def image(item)
       handle = item["handle"]
       entry = { "image" => handle["blob"], "alt" => item["alt_text"].to_s }
@@ -242,6 +323,12 @@ end
 #   MAX_IMAGE_SIDE
 #   IMAGE_TYPES
 #   BLOB_LIFETIME             Blobs not referenced by a record are garbage-collected after about an hour.
+#   VIDEO_SERVICE             Video (02-5, 11-9): one per post; verify the limits at implementation.
+#   MAX_VIDEO_BYTES
+#   MAX_VIDEO_SECONDS
+#   VIDEO_POLL
+#   video_service (writers)
+#   self.video_service
 #   credential_form(context:)
 #   exchange_authorization(context:, callback_payload:, callback_url:, pkce_verifier:)
 #   account_identity(context:, credentials:)
@@ -251,7 +338,7 @@ end
 #   capabilities(context:)
 #   validate(context:, target:)
 #   media_variant(context:, media:)  An adjusted JPEG when an image is too large or of a type Bluesky does not
-#                             take; videos are refused until video upload is supported.
+#                             take; an MP4 copy of other video (11-9).
 #   prepare_media(context:, media:, checkpoint:)  Uploads the image as a blob; the blob reference is the handle.
 #   publish(context:, target:, media_handles:, idempotency_key:, checkpoint:)
 #   reconcile(context:, receipt:)  Looks for the record among the account's recent posts by its exact creation
@@ -260,6 +347,13 @@ end
 #                             views.
 #   metric_values(metrics)
 #   (private)
+#   video_variant(media)
+#   prepare_video(context, media, checkpoint)  Checks the daily limits, streams the video to the video service,
+#                             then polls its job until the blob is ready.
+#   service_token(context, credentials, audience, method)  A short-lived token from the account's PDS for one
+#                             method at another service.
+#   did_web(origin)
+#   video_embed(item)
 #   image(item)
 #   scaled(width, height)     The largest size within the side limit with the same aspect ratio, never larger
 #                             than the source.

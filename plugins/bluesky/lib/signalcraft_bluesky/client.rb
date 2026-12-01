@@ -38,12 +38,20 @@ module SignalcraftBluesky
       call(:post, "#{@base}/xrpc/#{method}", body: bytes, content_type: content_type, token: token, sent: false)
     end
 
+    # Streams a large upload (the video service) without holding it in memory.
+    def upload_stream(method, params, size:, open:, content_type:, token:)
+      call(:post, "#{@base}/xrpc/#{method}?#{URI.encode_www_form(params)}", stream: { size: size, open: open },
+                                                                           content_type: content_type, token: token, sent: false)
+    end
+
     private
 
-    def call(verb, url, token:, sent:, json: nil, body: nil, content_type: nil)
+    def call(verb, url, token:, sent:, json: nil, body: nil, content_type: nil, stream: nil)
       headers = token ? { "Authorization" => "Bearer #{token}" } : {}
       headers["Content-Type"] = content_type if content_type
-      response = @http.public_send(verb, url, headers: headers, json: json, body: body)
+      options = { headers: headers, json: json, body: body }
+      options[:stream] = stream if stream
+      response = @http.public_send(verb, url, **options)
       data = begin
         response.body.to_s.empty? ? {} : JSON.parse(response.body)
       rescue JSON::ParserError
@@ -106,6 +114,8 @@ end
 #   get(method, params = {}, token: nil)  Queries (GET).
 #   post(method, body, token:, creates:)  Procedures (POST).
 #   upload(method, bytes, content_type:, token:)  Uploads raw bytes (com.atproto.repo.uploadBlob).
+#   upload_stream(method, params, size:, open:, content_type:, token:)  Streams a large upload (the video
+#                             service) without holding it in memory.
 #   (private)
-#   call(verb, url, token:, sent:, json:, body:, content_type:)
+#   call(verb, url, token:, sent:, json:, body:, content_type:, stream:)
 #   error_for(response, data, sent)

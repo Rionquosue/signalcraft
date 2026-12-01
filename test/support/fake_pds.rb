@@ -12,12 +12,14 @@ class FakePds
   HANDLE = "tester.bsky.social"
   PASSWORD = "abcd-efgh-ijkl-mnop"
 
-  attr_reader :records, :calls, :blobs
-  attr_accessor :expire_access, :reject_refresh, :drop_next_create, :rate_limit_next
+  attr_reader :records, :calls, :blobs, :videos
+  attr_accessor :expire_access, :reject_refresh, :drop_next_create, :rate_limit_next, :video_polls, :video_limit_reached
 
   def initialize
     @records = []
     @blobs = []
+    @videos = []
+    @video_polls = 1
     @calls = []
     @generation = 0
     @server = Puma::Server.new(method(:call), nil, min_threads: 0, max_threads: 4, log_writer: Puma::LogWriter.null)
@@ -70,6 +72,24 @@ class FakePds
           { "uri" => rec[:uri], "likeCount" => 7, "replyCount" => 2, "repostCount" => 1, "quoteCount" => 0 }
         end)
       end
+    when "com.atproto.server.getServiceAuth"
+      query = Rack::Utils.parse_query(env["QUERY_STRING"])
+      authed(auth) { json("token" => "svc-#{query['lxm']}-#{query['aud']}") }
+    # The video service (app.bsky.video.*), served here too for tests (11-9).
+    when "app.bsky.video.getUploadLimits"
+      return error(401, "AuthenticationRequired", "service token needed") unless auth.start_with?("svc-app.bsky.video.getUploadLimits")
+
+      json(video_limit_reached ? { "canUpload" => false, "message" => "Daily video limit reached" } : { "canUpload" => true })
+    when "app.bsky.video.uploadVideo"
+      return error(401, "AuthenticationRequired", "service token needed") unless auth.start_with?("svc-com.atproto.repo.uploadBlob")
+
+      @videos << { bytes: raw.b, content_type: env["CONTENT_TYPE"], query: Rack::Utils.parse_query(env["QUERY_STRING"]) }
+      json("jobStatus" => { "jobId" => "job-#{@videos.size}", "state" => "JOB_STATE_CREATED" })
+    when "app.bsky.video.getJobStatus"
+      done = (self.video_polls -= 1).negative?
+      json("jobStatus" => done ? { "jobId" => "job-1", "state" => "JOB_STATE_COMPLETED",
+                                   "blob" => { "$type" => "blob", "ref" => { "$link" => "bafkvideo" }, "mimeType" => "video/mp4", "size" => @videos.last[:bytes].bytesize } } :
+                                 { "jobId" => "job-1", "state" => "JOB_STATE_ENCODING", "progress" => 50 })
     when "com.atproto.repo.listRecords"
       authed(auth) { json("records" => @records.reverse.map { |r| { "uri" => r[:uri], "value" => r[:value] } }) }
     else error(404, "MethodNotImplemented", method)
@@ -125,8 +145,9 @@ end
 #   DID
 #   HANDLE
 #   PASSWORD
-#   records, calls, blobs (readers)
-#   expire_access, reject_refresh, drop_next_create, rate_limit_next (accessors)
+#   records, calls, blobs, videos (readers)
+#   expire_access, reject_refresh, drop_next_create, rate_limit_next, video_polls, video_limit_reached
+#      (accessors)
 #   initialize
 #   origin
 #   stop

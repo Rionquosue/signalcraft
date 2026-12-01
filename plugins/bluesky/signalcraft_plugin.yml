@@ -1,6 +1,6 @@
 # Bluesky addon (design specifications/02-5). App passwords are the first
 # supported sign-in; atproto OAuth needs DPoP and a public client metadata
-# document and follows later. Text and up to four images; video later.
+# document and follows later. Text, up to four images, or one video (11-9).
 id: bluesky
 kind: social
 name: Bluesky
@@ -12,7 +12,7 @@ auth:
 capabilities:
   text: true
   images: true
-  video: false
+  video: true
   audio: false
   alt_text: true
   requires_media: false

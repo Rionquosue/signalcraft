@@ -191,6 +191,51 @@ class BlueskyAddonTest < ActionDispatch::IntegrationTest
                    "quotes" => [0.0, "quoteCount"] }, metrics)
     assert_equal 6.hours, target.reload.metrics_next_poll_at - target.published_at
   end
+
+  def video!(bytes: Random.bytes(6000))
+    asset = original_asset(bytes, name: "clip.mp4", type: "video/mp4")
+    asset.update!(state: "ready", content_type: "video/mp4", media_kind: "video", ready_at: Time.current,
+                  metadata: { "width" => 1280, "height" => 720, "duration_seconds" => 30 })
+    asset
+  end
+
+  test "a video is streamed to the video service, polled until processed and embedded with alt text (11-9)" do
+    SignalcraftBluesky::Addon.video_service = @pds.origin
+    account = connect!
+    asset = video!
+    target = post_with_media!(account, [asset], alt: "A short clip")
+    4.times do
+      dispatch!
+      break if target.reload.published? || target.blocked?
+
+      travel_to [target.retry_at, target.next_poll_at, Time.current].compact.max + 6.seconds
+    end
+
+    assert target.published?, target.state
+    video = @pds.videos.sole
+    assert_equal [stored_bytes(asset), "video/mp4", FakePds::DID], [video[:bytes], video[:content_type], video[:query]["did"]]
+    embed = @pds.records.sole[:value]["embed"]
+    assert_equal ["app.bsky.embed.video", "bafkvideo", "A short clip", 1280],
+                 [embed["$type"], embed.dig("video", "ref", "$link"), embed["alt"], embed.dig("aspectRatio", "width")]
+  ensure
+    SignalcraftBluesky::Addon.video_service = nil
+  end
+
+  test "the daily video limit makes the post wait instead of failing (11-9)" do
+    SignalcraftBluesky::Addon.video_service = @pds.origin
+    @pds.video_limit_reached = true
+    account = connect!
+    target = post_with_media!(account, [video!])
+    dispatch!
+
+    refute target.reload.published?
+    assert_empty @pds.videos
+    assert target.retry_at.nil? || target.retry_at > Time.current
+    refute target.failed?
+  ensure
+    SignalcraftBluesky::Addon.video_service = nil
+  end
+
 end
 
 #
@@ -216,3 +261,6 @@ end
 #   test "a large image waits for an adjusted copy, which is what gets sent"
 #   test "a protected image that would need adjusting is blocked, never altered"
 #   test "metrics come from the post view"
+#   video!(bytes: Random.bytes(6000)
+#   test "a video is streamed to the video service, polled until processed and embedded with alt text (11-9)"
+#   test "the daily video limit makes the post wait instead of failing (11-9)"

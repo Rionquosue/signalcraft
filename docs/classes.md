@@ -253,6 +253,7 @@ is added, renamed or removed.
 | `SignalCraft::FfmpegClient::Multipart` | `lib/signal_craft/ffmpeg_client.rb` | A multipart/form-data body with the `request` part followed by the `file` part, read by Net::HTTP as a stream (03, Create request). |
 | `SignalCraft::HttpClient` | `lib/signal_craft/http_client.rb` | The host HTTP client handed to addons as `context.http` (design specifications/02, Security and operations; 04, Context services). |
 | `SignalCraft::HttpClient::Multipart` | `lib/signal_craft/http_client.rb` | A multipart/form-data body read by Net::HTTP as a stream. |
+| `SignalCraft::HttpClient::Stream` | `lib/signal_craft/http_client.rb` | A raw body of known size read by Net::HTTP as a stream. |
 | `SignalCraft::RelayAddon` | `lib/signal_craft/relay_addon.rb` | The shared Rails side of the relay bot protocol (design specifications/10), push mode: the worker calls the relay's HTTPS API. |
 | `SignalCraft::Settings` | `lib/signal_craft/settings.rb` | Operator configuration for one deployment. |
 | `SignalCraft::SocialPublisher` | `lib/signal_craft/social_publisher.rb` | Types shared between the host and social addons for publishing (design specifications/04, Social addon DTO definitions and Normalized errors and retry policy). |

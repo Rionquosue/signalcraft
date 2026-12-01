@@ -16,7 +16,12 @@ with a "Verify at implementation" list.
 - **Safety:** after a lost response, it finds the post by its exact creation
   time and text before deciding anything. Rate limits honour the reset time.
 - **Metrics:** likes, replies, reposts and quotes (Bluesky reports no views).
-- **Not built yet:** video and atproto OAuth (sheet 11-9).
+- **Video:** one MP4 per post (other formats get an MP4 copy), up to about
+  300 MB and 10 minutes. The daily upload limits are checked first (over
+  them, the post waits until the next day instead of failing); the file is
+  streamed to Bluesky's video service, its job polled until processed, then
+  embedded with alt text and aspect ratio.
+- **Not built yet:** atproto OAuth (sheet 11-9).
 
 ## Mastodon (`plugins/mastodon`, sheet 02-6)
 

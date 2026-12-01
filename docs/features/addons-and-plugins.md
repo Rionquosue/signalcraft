@@ -23,7 +23,8 @@ its declared settings; secret settings are encrypted.
   entrypoint class. An addon publishes only where its workspace enabled it.
 - Addons make HTTP calls only through `SignalCraft::HttpClient.for_addons`:
   HTTPS, destinations checked without DNS rebinding, redirects revalidated,
-  size and time limits. Private hosts must be listed in
+  size and time limits; large uploads can be streamed (`multipart:` or
+  `stream:`) without holding the file in memory. Private hosts must be listed in
   `outbound_private_hosts`.
 - Addons return `SignalCraft::SocialPublisher` types and raise its
   normalized errors.
