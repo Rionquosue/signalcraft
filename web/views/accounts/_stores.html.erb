@@ -1,6 +1,7 @@
 <%# Accounts → Stores (design specifications/05). %>
 <h2>Stores</h2>
 <% stores = @workspace.store_accounts.includes(:plugin).order(:display_name) %>
+<% if stores.any? %><p><%= link_to "Customers", customers_path(workspace_id: @workspace.id), class: "button" %></p><% end %>
 <% commerce = Plugin.where(kind: "commerce", load_status: "loaded").where(plugin_id: @workspace.workspace_plugins.enabled.select(:plugin_id)) %>
 <% if stores.any? %>
   <ul class="account-list">

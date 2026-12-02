@@ -10,8 +10,11 @@ the same email is one customer. A later mailing-list module builds on this
 
 ## How to use it
 
-Nothing to set up: every store import fills it. There is no page yet; the
-Customers page, Forget customer and Export are planned (11-12).
+Every store import fills it. Accounts → Customers (the button in the Stores
+section) lists buyers, newest first; search by email, name, store username or
+checkout answer, such as a Discord or VRChat name. Open a customer to see
+their stores, answers, orders and license keys. Owners can **Export CSV** and
+**Forget customer** (deletes their details and answers; orders stay).
 
 ## How it works
 
@@ -32,6 +35,7 @@ Customers page, Forget customer and Export are planned (11-12).
 | Part | Where |
 |---|---|
 | Matching | `Stores::Customers`, called from `Stores::Importer#upsert_order` |
+| Page | `CustomersController`, `Customers::Directory`, `Customers::Export`, `Customers::Forget`, `web/views/customers/` |
 | Models | `Customer`, `StoreCustomer`, `StoreOrder` (`customer`, `responses`), `StoreOrderItem` (`license_keys`) |
 | Digest rebuild | `bin/rails signalcraft:redigest_customers` (after the application's secret changes) |
 
@@ -41,9 +45,10 @@ None.
 
 ## Tests
 
-`test/services/stores/customers_test.rb`, `jinxxy_test`, `itch_io_test`.
+`test/services/stores/customers_test.rb`, `customers_controller_test`, `jinxxy_test`, `itch_io_test`.
 
 ## Not built yet
 
-The Customers page (search, per-customer orders and answers), Forget
-customer, Export, and the mailing-list module (11-12).
+- Search decrypts and matches in the application, so it reads at most
+  20,000 customers per workspace.
+- The mailing-list module (11-12).

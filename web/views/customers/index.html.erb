@@ -1,0 +1,56 @@
+<%# Accounts → Customers (design specifications/11-12). %>
+<% content_for :title, "Customers · SignalCraft" %>
+
+<div class="workhead">
+  <div>
+    <h1>Customers</h1>
+    <% if @workspace %><p class="sub"><%= @workspace.name %> · <%= pluralize(@total, "customer") %> from your stores</p><% end %>
+  </div>
+  <% if @workspace %>
+    <div class="actions">
+      <%= form_with url: customers_path, method: :get, class: "filters", html: { role: "search" } do %>
+        <%= hidden_field_tag :workspace_id, @workspace.id %>
+        <%= label_tag :q, "Search customers", class: "visually-hidden" %>
+        <%= search_field_tag :q, @query, placeholder: "Email, name, Discord or VRChat name…", class: "textinput" %>
+        <%= submit_tag "Search", class: "button", name: nil %>
+      <% end %>
+      <% if @owner && @total.positive? %>
+        <%= link_to "Export CSV", export_customers_path(workspace_id: @workspace.id), class: "button", data: { turbo: false } %>
+      <% end %>
+      <%= link_to "Back to Accounts", accounts_path(workspace_id: @workspace.id), class: "button" %>
+    </div>
+  <% end %>
+</div>
+
+<% if @workspace.nil? %>
+  <div class="empty"><p>You're not a member of any workspace yet.</p></div>
+<% elsif @rows.empty? %>
+  <div class="empty">
+    <% if @query.present? %>
+      <p>No customers match "<%= @query %>".</p>
+    <% else %>
+      <p>No customers yet.</p><p class="sub">Buyers appear here as orders are imported from your stores.</p>
+    <% end %>
+  </div>
+<% else %>
+  <ul class="account-list">
+    <% @rows.each do |row| %>
+      <% customer = row.customer %>
+      <li class="card account-row" id="<%= dom_id(customer) %>">
+        <div>
+          <p class="name"><%= link_to customer.name.presence || customer.email.presence || row.usernames.first || "Unnamed buyer", customer_path(customer) %>
+            <% if customer.email.present? && customer.name.present? %><span class="sub"><%= customer.email %></span><% end %></p>
+          <% if row.usernames.any? %><p class="sub">Usernames: <%= row.usernames.join(", ") %></p><% end %>
+          <% (customer.responses || {}).first(3).each do |label, answer| %>
+            <p class="sub"><%= label %>: <%= answer %></p>
+          <% end %>
+        </div>
+        <p class="sub"><%= pluralize(row.order_count, "order") %><% if customer.last_order_at %> · last <%= display_time(customer.last_order_at, display_zone) %><% end %></p>
+      </li>
+    <% end %>
+  </ul>
+  <div class="actions">
+    <% if @page > 1 %><%= link_to "Newer", customers_path(workspace_id: @workspace.id, q: @query.presence, page: @page - 1), class: "button" %><% end %>
+    <% if @more %><%= link_to "Older", customers_path(workspace_id: @workspace.id, q: @query.presence, page: @page + 1), class: "button" %><% end %>
+  </div>
+<% end %>

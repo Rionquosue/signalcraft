@@ -78,8 +78,6 @@ working.
   forgetting someone for good also needs the store's own deletion.
 - **Export customers** (owner, audited): a CSV of email, name, usernames,
   latest responses, first and last order, and order count.
-- The pages for these come with the Customers page below; until then the
-  data is imported and stored only.
 
 ### Retention
 
@@ -98,11 +96,16 @@ the workspace is deleted. Disconnecting a store keeps them.
 - Forgetting a customer removes every stored detail about them and keeps
   the orders.
 
-## Customers page (planned)
+## Customers page
 
-Accounts → Customers: search by email, name or response (such as a Discord
-or VRChat name), each customer's orders, stores and responses, Forget and
-Export (owners). Not built yet.
+Accounts → Customers (linked from the Stores section): newest customers
+first, 50 a page, searched by email, name, store username or response (such
+as a Discord or VRChat name). Details are encrypted, so search decrypts and
+matches at most 20,000 customers per workspace. Each customer's page shows
+their stores and usernames, latest answers, and orders with their answers
+and license keys. Everyone in the workspace can look; owners see Export CSV
+and Forget customer. Exported cells starting with `=`, `+`, `-` or `@` are
+prefixed with `'` so spreadsheets don't run them.
 
 ## Mailing lists (planned module)
 

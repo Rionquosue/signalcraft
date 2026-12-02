@@ -28,7 +28,7 @@ module ShellHelper
        nav_item("Media", "M", media_assets_path, controller_name == "media_assets"),
        nav_item("History", "H", history_path, controller_name == "history"),
        nav_item("Insights", "I", insights_path, controller_name == "insights")],
-      [nav_item("Accounts", "A", accounts_path, controller_name.in?(%w[accounts integrations stores])),
+      [nav_item("Accounts", "A", accounts_path, controller_name.in?(%w[accounts integrations stores customers])),
        nav_item("Settings", "S", settings_plugins_path, controller_path.start_with?("settings/"))]
     ]
   end

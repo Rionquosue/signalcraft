@@ -13,6 +13,7 @@ is added, renamed or removed.
 | `ApplicationController` | `app/controllers/application_controller.rb` | Rails base class. |
 | `CalendarController` | `app/controllers/calendar_controller.rb` | Calendar (design specifications/05): a week or month of scheduled and published targets across accounts, in the workspace's display timezone, with a list agenda as the accessible and narrow-screen view. |
 | `ChannelQueuesController` | `app/controllers/channel_queues_controller.rb` | Queue slots, pause and resume for one account (design specifications/05, Scheduling and timezone interaction). |
+| `CustomersController` | `app/controllers/customers_controller.rb` | Accounts → Customers (design specifications/11-12). |
 | `DashboardController` | `app/controllers/dashboard_controller.rb` | The Queue landing page (design specifications/05, Queue view; 06, The publishing desk): one column per account showing its publication targets, not shared posts, or one chronological list. |
 | `DraftsController` | `app/controllers/drafts_controller.rb` | Drafts (design specifications/05): shared posts with targets that are not scheduled yet, last edited first, with each target's readiness. |
 | `HealthController` | `app/controllers/health_controller.rb` | /health/live: the process is up. |
@@ -144,6 +145,9 @@ is added, renamed or removed.
 | Class or module | File | Purpose |
 |---|---|---|
 | `Composer` | `app/services/composer.rb` | The composer's schedule table: one row per target with its mode and time (design specifications/05, Composer and independent publishing times). |
+| `Customers::Directory` | `app/services/customers/directory.rb` | The Customers page's list: search and pages over decrypted customers (11-12). |
+| `Customers::Export` | `app/services/customers/export.rb` | Export customers as CSV, safe from spreadsheet formulas (11-12). |
+| `Customers::Forget` | `app/services/customers/forget.rb` | Forget customer: deletes their details, keeps their orders (11-12). |
 | `Media` | `app/services/media.rb` | Media validation and variants through the FFmpeg service (design specifications/02, Media library and Validation, previews and processing; 03). |
 | `PluginRegistrySync` | `app/services/plugin_registry_sync.rb` | Records the addons found in the plugins directory in the `plugins` table (design specifications/04, Manifest and discovery; 08, plugins). |
 | `Search` | `app/services/search.rb` | Top-bar search (design specifications/11-7): posts, media, accounts and store products of one workspace, matched case-insensitively anywhere in the field (and accent-insensitively where the unaccent extension is installed). |

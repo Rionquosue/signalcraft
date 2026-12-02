@@ -59,7 +59,10 @@ or check that covers it.
 | 11-10 TikTok photo posts | Met against a fake API; to verify with TikTok | `tiktok_test` |
 | 11-11 Release checks | Met: rollback rehearsed, CI smoke job passes, Jinxxy checked against its API reference; inferred Jinxxy points not yet checked with a real key | `bin/rollback-check`, `.github/workflows/ci.yml` |
 
+| 11-12 Customers | Met: one customer per email across stores, matching by store ID, encrypted details, Forget keeps orders, owner-only export; search reads at most 20,000 customers per workspace | `customers_test`, `customers_controller_test`, `jinxxy_test`, `itch_io_test` |
+
 ## Open
 
 - Jinxxy: amount units, refunded amounts, order currency and the largest list page are inferred (sheet 02-8, Verify before production); check them with a few read-only calls on a test key.
 - Bluesky OAuth, Bluesky video and TikTok photo limits are verified only against fake services.
+- Customers: orders imported before schema 1.7 have no buyer; the mailing-list module (11-12) is not built.

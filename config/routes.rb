@@ -67,6 +67,9 @@ Rails.application.routes.draw do
       post :codes, action: :create_code
     end
   end
+  resources :customers, only: %i[index show destroy] do
+    get :export, on: :collection
+  end
   resources :accounts, only: %i[index] do
     post :disconnect, on: :member
     resources :profile_links, only: %i[create destroy]

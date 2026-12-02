@@ -1,0 +1,75 @@
+<%# One customer (design specifications/11-12): details, store identities, answers and orders. %>
+<% title = @customer.name.presence || @customer.email.presence || "Unnamed buyer" %>
+<% content_for :title, "#{title} · Customers · SignalCraft" %>
+<% money = ->(minor, currency) { "#{number_with_precision(minor.to_d / 100, precision: 2, delimiter: ',')} #{currency}" } %>
+
+<div class="workhead">
+  <div>
+    <h1><%= title %></h1>
+    <p class="sub"><%= @customer.email.presence || "No email" %> ·
+      <%= pluralize(@customer.store_orders.count, "order") %>
+      <% if @customer.first_order_at %> · first <%= display_time(@customer.first_order_at, display_zone) %><% end %></p>
+  </div>
+  <%= link_to "Back to Customers", customers_path(workspace_id: @workspace.id), class: "button" %>
+</div>
+
+<div class="card">
+  <h2>Stores</h2>
+  <% if @identities.any? %>
+    <ul class="plain-list">
+      <% @identities.each do |identity| %>
+        <li><%= identity.store_account.display_platform %>: <%= identity.username.presence || "no username" %> <span class="sub">(ID <%= identity.provider_customer_id %>)</span></li>
+      <% end %>
+    </ul>
+  <% else %>
+    <p class="sub">Matched by email only.</p>
+  <% end %>
+</div>
+
+<div class="card">
+  <h2>Checkout answers</h2>
+  <% if @customer.responses.present? %>
+    <dl class="details">
+      <% @customer.responses.each do |label, answer| %>
+        <dt><%= label %></dt><dd><%= answer %></dd>
+      <% end %>
+    </dl>
+  <% else %>
+    <p class="sub">None yet.</p>
+  <% end %>
+</div>
+
+<div class="card">
+  <h2>Orders</h2>
+  <ul class="account-list">
+    <% @orders.each do |order| %>
+      <li class="account-row" id="<%= dom_id(order) %>">
+        <div>
+          <p class="name"><%= order.store_order_items.map { |item| item.store_product.name }.join(", ").presence || "Order #{order.provider_order_id}" %>
+            <span class="sub"><%= order.store_account.display_platform %></span></p>
+          <p class="sub"><%= display_time(order.ordered_at, display_zone) %> · <%= money.(order.gross_minor, order.currency) %>
+            <% unless order.status == "completed" %> · <%= order.status.humanize %><% end %>
+            <% if order.codes.any? %> · code <%= order.codes.join(", ") %><% end %></p>
+          <% Array(order.responses).each do |response| %>
+            <p class="sub"><%= response["label"] %>: <%= response["answer"] %></p>
+          <% end %>
+          <% keys = order.store_order_items.flat_map { |item| Array(item.license_keys) } %>
+          <% if keys.any? %>
+            <details><summary class="sub">License <%= "key".pluralize(keys.size) %></summary>
+              <% keys.each do |key| %><p><code><%= key %></code></p><% end %>
+            </details>
+          <% end %>
+        </div>
+      </li>
+    <% end %>
+  </ul>
+</div>
+
+<% if @owner %>
+  <div class="card narrow">
+    <h2>Forget this customer</h2>
+    <p class="sub">Deletes their email, name, usernames, checkout answers and license keys. Their orders stay for Insights, without buyer details. If the store sends the order again, it comes back as a new customer.</p>
+    <%= button_to "Forget customer", customer_path(@customer), method: :delete, class: "button",
+                  form: { data: { turbo_confirm: "Forget #{title}? Their details and checkout answers will be deleted for good." } } %>
+  </div>
+<% end %>

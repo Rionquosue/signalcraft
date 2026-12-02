@@ -96,3 +96,11 @@
 .account-id { display: flex; gap: 12px; align-items: flex-start; min-width: 0; }
 .account-id p { margin: 0 0 4px; }
 @media (max-width: 599px) { .workhead .filters { justify-content: flex-start; } }
+
+/* Customers (11-12). */
+.plain-list { list-style: none; margin: 0; padding: 0; }
+.plain-list li { margin: 0 0 6px; overflow-wrap: anywhere; }
+.details { display: grid; grid-template-columns: minmax(0, max-content) minmax(0, 1fr); gap: 6px 16px; margin: 0; }
+.details dt { color: var(--text-secondary); }
+.details dd { margin: 0; overflow-wrap: anywhere; }
+@media (max-width: 599px) { .details { grid-template-columns: minmax(0, 1fr); } .details dd { margin-bottom: 8px; } }
