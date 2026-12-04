@@ -21,7 +21,9 @@ the others.
 - **Save draft** keeps text and schedule choices without scheduling.
 - **Autosave:** on the New post page the first pause in typing creates the
   draft (it appears in Drafts at once) and "Save draft" completes it with
-  the chosen accounts. In the composer, the shared text and each platform's text save 2 seconds after
+  the chosen accounts. Clicking "Save draft" while that first save is
+  pending or under way waits for it, so the form completes the same draft
+  rather than making a second post. In the composer, the shared text and each platform's text save 2 seconds after
   typing stops and when the field loses focus, with Saving… / Saved / Save
   failed · Retry under the field. Unsaved text survives a reload in the same
   tab, leaving the page warns while something is unsaved, and the Schedule

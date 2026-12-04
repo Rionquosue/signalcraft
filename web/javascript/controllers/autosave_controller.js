@@ -5,7 +5,8 @@ import { Controller } from "@hotwired/stimulus"
 // Saving… / Saved / Save failed · Retry, keeps unsaved text for this session,
 // warns before leaving with unsaved changes, and disables scheduling until
 // every field is saved. A stale version shows the latest text instead of
-// overwriting it.
+// overwriting it. On the New post page a submit waits for the first save,
+// so the form names the draft it created instead of making a second post.
 const busy = new Set()
 
 function updateGates() {
@@ -23,6 +24,9 @@ export default class extends Controller {
     this.failed = false
     this.unload = (event) => { if (this.dirty || this.failed) { event.preventDefault(); event.returnValue = "" } }
     window.addEventListener("beforeunload", this.unload)
+    this.form = this.createUrlValue ? this.element.closest("form") : null
+    this.submitted = (event) => this.holdSubmit(event)
+    this.form?.addEventListener("submit", this.submitted)
     const kept = this.read()
     if (kept !== null && kept !== this.fieldTarget.value) {
       this.fieldTarget.value = kept
@@ -33,6 +37,7 @@ export default class extends Controller {
   disconnect() {
     clearTimeout(this.timer)
     window.removeEventListener("beforeunload", this.unload)
+    this.form?.removeEventListener("submit", this.submitted)
     busy.delete(this)
     updateGates()
   }
@@ -49,8 +54,28 @@ export default class extends Controller {
     if (this.dirty) { clearTimeout(this.timer); this.save() }
   }
 
-  async save() {
-    if (this.saving) { this.again = true; return }
+  // A submit while the first save is pending or under way waits for it, then
+  // goes ahead with the draft's ID (or without it, if the save failed).
+  holdSubmit(event) {
+    if (this.released || this.urlValue || !(this.saving || this.dirty)) return
+    event.preventDefault()
+    clearTimeout(this.timer)
+    const submitter = event.submitter
+    const saved = this.saving ? this.inflight : this.save()
+    Promise.resolve(saved).finally(() => {
+      this.released = true
+      window.removeEventListener("beforeunload", this.unload)
+      this.form.requestSubmit(submitter)
+    })
+  }
+
+  save() {
+    if (this.saving) { this.again = true; return this.inflight }
+    this.inflight = this.send()
+    return this.inflight
+  }
+
+  async send() {
     this.saving = true
     this.show("Saving…")
     const value = this.fieldTarget.value
