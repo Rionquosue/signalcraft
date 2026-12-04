@@ -198,7 +198,7 @@ module Media
         end
       end
       source.reload
-      Media.request_thumbnail!(source) if source.ready? && source.media_video? && !source.protection_declared?
+      Media.request_thumbnail!(source) if source.ready? && source.original?
       delete_remote
     rescue JSON::ParserError
       fail!("malformed_result")

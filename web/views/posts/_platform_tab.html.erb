@@ -48,6 +48,11 @@
     <% end %>
   <% else %>
     <p>This publication is <%= target_state_label(target).downcase %> and can't be edited.</p>
-    <%= button_to "Copy to new draft", copy_post_target_path(target), class: "button" %>
+    <div class="actions">
+      <% if Publishing::Resolution.unconfirmed?(target) %>
+        <%= link_to "Resolve…", resolve_post_target_path(target), class: "button primary" %>
+      <% end %>
+      <%= button_to "Copy to new draft", copy_post_target_path(target), class: "button" %>
+    </div>
   <% end %>
 </section>

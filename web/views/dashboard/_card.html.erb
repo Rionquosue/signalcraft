@@ -50,6 +50,14 @@
       <div class="cardactions">
         <% if target.editable? %>
           <%= link_to "Edit for #{platform}", edit_post_path(target.post, target: target.id) %>
+        <% elsif Publishing::Resolution.unconfirmed?(target) %>
+          <% if Publishing::Resolution.checkable?(target) %>
+            <%= button_to "Check status", check_status_post_target_path(target), class: "linkbutton" %>
+          <% end %>
+          <% if target.social_account.profile_url.present? %>
+            <%= link_to "Open account", target.social_account.profile_url, target: "_blank", rel: "noopener noreferrer" %>
+          <% end %>
+          <%= link_to "Resolve…", resolve_post_target_path(target) %>
         <% else %>
           <%= button_to "Copy to new draft", copy_post_target_path(target), class: "linkbutton" %>
         <% end %>

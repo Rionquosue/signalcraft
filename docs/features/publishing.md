@@ -40,6 +40,18 @@ uncertain, it checks with the platform before doing anything else.
   was sent. Without budget left the target is blocked as `budget_exhausted`.
 - **Stale work:** expired leases are recovered; superseded workers write
   nothing because the fencing token no longer matches.
+- **Publication unconfirmed:** when the platform can't say whether a post
+  went out, nothing is resent. The card offers Check status (asks the addon
+  again under a new claim, in the background), Open account (the profile on
+  the platform) and Resolve… (sheet 05). Resolve asks what the person found:
+  "It's on {platform}" marks it Published, with an optional link; "It isn't"
+  either leaves it Failed or, after the person confirms they checked and
+  accepts that it could appear twice, publishes it again under a new
+  `manual_retry` intent. `Publishing::Resolution` does all three; each is
+  audited.
+- **Reconciling without a receipt:** when a send failed before the platform
+  answered (a timeout), the checkpoint the addon saved before sending stands
+  in for the receipt's, so the addon can still look the post up.
 
 ## Code
 
@@ -48,6 +60,7 @@ uncertain, it checks with the platform before doing anything else.
 | Dispatch and claims | `Publishing::Dispatcher`, `Publishing::Claimer`, `DispatchJob` |
 | Sending | `Publishing::Executor`, `Publishing::Context`, `PublishAttemptJob` |
 | Results and reconciliation | `Publishing::Results`, `Publishing::Reconciler`, `ReconcileAttemptJob` |
+| Unconfirmed publications | `Publishing::Resolution`, `PostTargetsController#check_status` / `#resolve`, `web/views/post_targets/resolve_preview.html.erb` |
 | Readiness, snapshots, media | `Publishing::Readiness`, `Publishing::Snapshot`, `Publishing::MediaPreparation` |
 | Budgets | `Publishing::Budget`, `ProviderUsage` |
 | Models | `PublishIntent`, `PublishAttempt`, `PluginCheckpoint`, `ProviderThrottle`, `OutboxEvent` |
@@ -60,6 +73,7 @@ uncertain, it checks with the platform before doing anything else.
 ## Tests
 
 `dispatcher_test` (duplicate passes, crash after sending, superseded claims,
-retries), `snapshot_test`, and the addon tests in `test/addons/`. `bluesky_test`
+retries), `resolution_test` (check status, marking published or not, publishing
+again only after the duplicate-risk confirmation), `snapshot_test`, and the addon tests in `test/addons/`. `bluesky_test`
 covers a copy still over the byte limit and a copy that can't be made;
 `processor_test` covers the size a copy records.

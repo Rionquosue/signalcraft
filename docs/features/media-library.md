@@ -22,8 +22,13 @@ isolated FFmpeg service before it's ever shown or published.
   from the folder". Filter by kind, state (including Missing), platform and
   "Not used". Uploading while a folder is open stores the file in that folder.
 - **Thumbnails:** a validated video gets a 480-pixel frame (from about a
-  second in) used as its poster; it isn't listed as a version and lives as
-  long as the video.
+  second in) used as its poster, and an image wider than 480 pixels gets a
+  480-pixel-wide copy (JPEG stays JPEG, anything else becomes PNG to keep
+  transparency). The Media page and queue cards show it instead of the
+  original. It isn't listed as a version and lives as long as its original.
+  Protected images get none and are shown as uploaded (07). Originals that never had one asked for
+  (images added before this) get one with the library scan, ten per scan;
+  until then the original is shown.
 - **Actions:** Use in new post (opens the composer with the file), Try again (a file whose check failed), Declare protected /
   Withdraw protection, Remove from this workspace (the file stays in the
   folder; refused while a draft or scheduled post uses it), and Rescan now

@@ -1,0 +1,56 @@
+<% content_for :title, "Was it published? · SignalCraft" %>
+<%# Publication unconfirmed (sheet 05, Status language): check the platform, then say what you found. %>
+<% account = @target.social_account %>
+<% platform = platform_name(account) %>
+<% sent = @attempt&.submission_started_at || @attempt&.started_at %>
+<div class="card narrow resolve">
+  <h1>Was it published?</h1>
+  <p class="sub">
+    <%= account.display_name %> · <%= platform %>
+    <% if sent %>· sent <%= time_with_offset(sent, account.timezone) %><% end %>
+  </p>
+  <p>The connection was lost after this was sent, so SignalCraft can't tell whether <%= platform %> posted it.
+     It won't be sent again on its own.</p>
+  <p class="preview-full"><%= @target.effective_body.presence || "(No text)" %></p>
+
+  <div class="actions">
+    <% if account.profile_url.present? %>
+      <%= link_to "Open #{account.display_name} on #{platform}", account.profile_url, class: "button",
+                  target: "_blank", rel: "noopener noreferrer" %>
+    <% end %>
+    <% if @checkable %>
+      <%= button_to "Ask #{platform} again", check_status_post_target_path(@target), class: "button" %>
+    <% end %>
+  </div>
+
+  <section class="resolve-choice" aria-labelledby="found-it">
+    <h2 id="found-it">It's on <%= platform %></h2>
+    <%= form_with url: resolve_post_target_path(@target), class: "form" do |form| %>
+      <%= hidden_field_tag :outcome, "published" %>
+      <%= label_tag :remote_url, "Link to the post (optional)" %>
+      <%= url_field_tag :remote_url, nil, placeholder: "https://", autocomplete: "off", maxlength: 2048,
+                        class: "textinput" %>
+      <%= form.submit "Mark as published", class: "button primary" %>
+    <% end %>
+  </section>
+
+  <section class="resolve-choice" aria-labelledby="not-there">
+    <h2 id="not-there">It isn't on <%= platform %></h2>
+    <%= form_with url: resolve_post_target_path(@target), class: "form" do |form| %>
+      <%= hidden_field_tag :outcome, "not_published" %>
+      <fieldset class="field">
+        <legend class="visually-hidden">What next</legend>
+        <label class="check"><%= radio_button_tag :next, "leave", true %> Leave it unpublished (moves to History as Failed)</label>
+        <label class="check"><%= radio_button_tag :next, "publish_again" %> Publish it again now</label>
+      </fieldset>
+      <label class="check">
+        <%= check_box_tag :duplicate_risk, "1", false %>
+        I checked <%= account.display_name %> on <%= platform %>. If it was posted after all, publishing again could make it appear twice.
+      </label>
+      <p class="sub">Needed only to publish again.</p>
+      <%= form.submit "Confirm", class: "button" %>
+    <% end %>
+  </section>
+
+  <p><%= link_to "Back to the queue", root_path(workspace_id: @target.workspace_id) %></p>
+</div>

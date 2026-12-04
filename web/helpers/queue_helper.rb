@@ -64,7 +64,7 @@ module QueueHelper
   # the image, a video's poster frame, or a placeholder while media is not
   # ready or has no still.
   def queue_thumbnail(asset)
-    still = if asset.ready? && asset.media_kind == "image" then asset
+    still = if asset.ready? && asset.media_kind == "image" then Media.thumbnail_for(asset) || asset
             elsif asset.ready? && asset.media_kind == "video" then Media.thumbnail_for(asset)
             end
     return tag.span(class: "mini") unless still

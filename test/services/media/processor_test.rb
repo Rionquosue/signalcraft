@@ -253,6 +253,48 @@ test "an identical copy of a ready original is rejected as a duplicate" do
     assert Media.thumbnail?(thumbnail)
   end
 
+  test "a large image gets a 480-pixel preview in its own format; small and protected images don't (05, 07)" do
+    @ffmpeg.outcome = lambda do |spec, input|
+      if spec["operation"] == "metadata"
+        size = input.bytesize > 3000 ? [3001, 2000] : [400, 300]
+        { body: JSON.generate("format" => "png_pipe", "width" => size[0], "height" => size[1], "video_codec" => "png"),
+          content_type: "application/json" }
+      else
+        { body: input.reverse, content_type: "image/png" }
+      end
+    end
+    large = original_asset(Random.bytes(4000), type: "image/png", name: "poster.png")
+    small = original_asset(Random.bytes(2000), type: "image/png", name: "icon.png")
+    protected_image = original_asset(Random.bytes(4001), type: "image/png", name: "art.png")
+    protected_image.declare_protection!(by: users(:alice))
+    [large, small, protected_image].each { |asset| Media.validate!(asset) }
+    process!
+
+    thumbnail = Media.thumbnail_for(large.reload)
+    assert thumbnail, "preview made"
+    request = ProcessingRequest.find_by!(result_asset: thumbnail)
+    assert_equal ["resize", "png", { "width" => 480, "height" => 320, "fit" => "contain" }],
+                 [request.operation, request.output_format, request.parameters]
+    assert_nil Media.thumbnail_for(small.reload), "already small"
+    assert_nil Media.thumbnail_for(protected_image.reload), "protected images are shown as uploaded"
+    assert_equal 0, ProcessingRequest.where(source_asset: [small, protected_image], variant_key: Media::THUMBNAIL_KEY).count
+  end
+
+  test "an image from before thumbnails gets one from the catch-up pass, once" do
+    asset = original_asset(Random.bytes(4000), type: "image/jpeg", name: "old.jpg")
+    asset.update!(state: "ready", content_type: "image/jpeg", media_kind: "image", ready_at: Time.current,
+                  metadata: { "width" => 1000, "height" => 750 })
+    small = original_asset(Random.bytes(3000), type: "image/jpeg", name: "small.jpg")
+    small.update!(state: "ready", content_type: "image/jpeg", media_kind: "image", ready_at: Time.current,
+                  metadata: { "width" => 300, "height" => 200 })
+
+    made = Media.request_missing_thumbnails!
+    assert_equal [[asset.id, "jpg", { "width" => 480, "height" => 360, "fit" => "contain" }]],
+                 made.map { |request| [request.source_asset_id, request.output_format, request.parameters] }
+    made.first.update!(state: "failed", error_code: "ffmpeg_failed")
+    assert_empty Media.request_missing_thumbnails!, "a failed thumbnail is not asked for again"
+  end
+
 end
 
 #
@@ -279,3 +321,5 @@ end
 #   test "protected images get no variants, and nothing runs without an API key"
 #   test "a request active past the deadline is abandoned and its original can be checked again (11-5)"
 #   test "a validated video gets a 480-pixel thumbnail frame, which isn't listed as a version (11-4)"
+#   test "a large image gets a 480-pixel preview in its own format; small and protected images don't (05, 07)"
+#   test "an image from before thumbnails gets one from the catch-up pass, once"

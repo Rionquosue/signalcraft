@@ -9,25 +9,61 @@ module Media
     "m4a" => "audio", "mp3" => "audio", "opus" => "audio"
   }.freeze
 
-  # The frame shown for a video on the Media page (11-4).
+  # The small picture shown for a video or a large image on the Media page
+  # and on queue cards (11-4; 05, Queue card anatomy).
   THUMBNAIL_KEY = "thumbnail-480"
+  THUMBNAIL_WIDTH = 480
 
   class << self
     def thumbnail?(asset) = asset.variant_key.to_s.start_with?("thumbnail-")
 
-    # Queues a 480-pixel-wide frame from about a second in.
-    def request_thumbnail!(video)
-      meta = video.metadata || {}
-      width = 480
-      height = meta["width"].to_i.positive? && meta["height"].to_i.positive? ? (480.0 * meta["height"] / meta["width"]).round : 270
-      height += 1 if height.odd?
-      at = [1.0, meta["duration_seconds"].to_f / 2].min
-      request!(video, operation: "thumbnail", output_format: "jpg", variant_key: THUMBNAIL_KEY,
-                      parameters: { "timestamp_seconds" => at.round(2), "width" => width, "height" => height, "fit" => "cover" })
+    # Queues the small picture for a ready original: a 480-pixel-wide frame
+    # from about a second into a video, or a 480-pixel-wide copy of an image
+    # wider than that (PNG stays PNG to keep transparency). Protected images
+    # get none (07): they are shown as uploaded. Returns nil when none is needed.
+    def request_thumbnail!(asset)
+      return nil if asset.protection_declared?
+
+      meta = asset.metadata || {}
+      case asset.media_kind
+      when "video"
+        at = [1.0, meta["duration_seconds"].to_f / 2].min
+        request!(asset, operation: "thumbnail", output_format: "jpg", variant_key: THUMBNAIL_KEY,
+                        parameters: { "timestamp_seconds" => at.round(2), **thumbnail_size(meta, fallback_height: 270),
+                                      "fit" => "cover" })
+      when "image"
+        return nil unless meta["width"].to_i > THUMBNAIL_WIDTH
+
+        format = asset.content_type == "image/jpeg" ? "jpg" : "png"
+        request!(asset, operation: "resize", output_format: format, variant_key: THUMBNAIL_KEY,
+                        parameters: { **thumbnail_size(meta, fallback_height: THUMBNAIL_WIDTH), "fit" => "contain" })
+      end
     end
 
-    def thumbnail_for(video)
-      video.variants.find { |variant| variant.variant_key == THUMBNAIL_KEY && variant.ready? }
+    # Originals that should have a thumbnail but never had one asked for
+    # (added before images got them, or a request that was lost): a few per
+    # pass so the FFmpeg service isn't flooded. A failed request is not
+    # asked again. Returns the requests made.
+    def request_missing_thumbnails!(limit: 10)
+      asked = ProcessingRequest.where(variant_key: THUMBNAIL_KEY).select(:source_asset_id)
+      MediaAsset.where(kind: "original", state: "ready", protection_declared: false, missing_at: nil)
+                .where("media_kind = 'video' OR (media_kind = 'image' AND (metadata->>'width')::int > ?)", THUMBNAIL_WIDTH)
+                .where.not(id: asked).order(:ready_at).limit(limit)
+                .filter_map { |asset| request_thumbnail!(asset) }
+    end
+
+    # The ready small picture for a video or image, or nil.
+    def thumbnail_for(asset)
+      asset.variants.find { |variant| variant.variant_key == THUMBNAIL_KEY && variant.ready? }
+    end
+
+    # 480 wide with the source's aspect ratio; the height is even (the
+    # service rejects some odd sizes).
+    def thumbnail_size(meta, fallback_height:)
+      width = meta["width"].to_i
+      height = width.positive? && meta["height"].to_i.positive? ? (THUMBNAIL_WIDTH.to_f * meta["height"] / width).round : fallback_height
+      height = [height + (height.odd? ? 1 : 0), 2].max
+      { "width" => THUMBNAIL_WIDTH, "height" => height }
     end
 
     # The configured client, or nil when FFMPEG_API_KEY_FILE is not set

@@ -222,6 +222,24 @@ class DispatcherTest < ActiveSupport::TestCase
     assert_equal 1, publish_calls
   end
 
+  test "a send that timed out is reconciled with the checkpoint the addon saved before sending" do
+    target = due_target
+    FakeSocialAddon.publish_behaviour = lambda do |context:, **|
+      context.checkpoints.save!({ "created_at" => "2026-10-23T11:59:00.000Z" })
+      raise SP::TransientFailure.new("Timed out", delivery_state: "unknown")
+    end
+    seen = nil
+    FakeSocialAddon.reconcile_behaviour = lambda do |receipt:|
+      seen = receipt.checkpoint
+      SP::ReconcileResult.new(status: "published", remote_post_id: "found-by-checkpoint")
+    end
+    run_attempt(claim(target))
+    perform_enqueued_jobs { dispatch }
+
+    assert_equal({ "created_at" => "2026-10-23T11:59:00.000Z" }, seen)
+    assert target.reload.published?
+  end
+
   test "retries stop after five" do
     target = due_target
     FakeSocialAddon.publish_behaviour = lambda do |**|
@@ -490,6 +508,7 @@ end
 #   test "pending past the provider timeout becomes publication_unconfirmed"
 #   test "a transient failure before submission is retried with the same idempotency key"
 #   test "a transient failure that may have reached the provider is reconciled, never resent"
+#   test "a send that timed out is reconciled with the checkpoint the addon saved before sending"
 #   test "retries stop after five"
 #   test "a rate limit is stored at its scope and holds back the account's other targets"
 #   test "a validation error blocks the target with its reason"

@@ -37,13 +37,18 @@ module Publishing
       e
     end
 
+    # The receipt the addon returned, or one built from the attempt. When the
+    # send failed before a receipt came back (a timeout), the checkpoint the
+    # addon saved before sending stands in for the receipt's, so it can still
+    # look the post up (04, Context services: checkpoints).
     def receipt
       stored = @attempt.receipt.present? ? JSON.parse(@attempt.receipt) : {}
       fields = SP::PublishReceipt.members.map(&:to_s)
+      values = stored.slice(*fields).transform_keys(&:to_sym).except(:attempt_id, :idempotency_key)
+      values[:checkpoint] ||= @attempt.plugin_checkpoint&.payload
       SP::PublishReceipt.new(
         attempt_id: @attempt.id, submission_started_at: @attempt.submission_started_at,
-        idempotency_key: @attempt.publish_intent.idempotency_key,
-        **stored.slice(*fields).transform_keys(&:to_sym).except(:attempt_id, :idempotency_key)
+        idempotency_key: @attempt.publish_intent.idempotency_key, **values
       )
     end
 

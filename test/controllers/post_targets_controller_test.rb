@@ -52,6 +52,41 @@ class PostTargetsControllerTest < ActionDispatch::IntegrationTest
     assert @target.reload.publishing?
   end
 
+  test "copying to a new draft keeps the text and media" do
+    asset = original_asset(state: "uploaded")
+    asset.update!(state: "ready", content_type: "image/png", media_kind: "image", ready_at: Time.current)
+    @target.post.update_shared_media!([{ media_asset: asset, alt_text: "A cat" }], by: users(:bob))
+    @target.reload.update!(state: "publishing")
+
+    post copy_post_target_path(@target)
+    copy = Post.order(:created_at).last
+    assert_equal [[asset.id, "A cat"]], copy.post_media.map { |item| [item.media_asset_id, item.alt_text] }
+    assert_equal @target.effective_body, copy.body
+  end
+
+  test "an unconfirmed publication offers Resolve, which asks what was found" do
+    @target.update!(state: "needs_attention", attention_reason: "publication_unconfirmed")
+    get root_path(workspace_id: @target.workspace_id)
+    assert_select ".cardactions a[href=?]", resolve_post_target_path(@target), "Resolve…"
+    assert_select ".cardactions button", text: "Edit for Bluesky", count: 0
+
+    get resolve_post_target_path(@target)
+    assert_response :success
+    assert_select "h1", "Was it published?"
+    assert_select "input[name=duplicate_risk][type=checkbox]"
+
+    post resolve_post_target_path(@target), params: { outcome: "not_published", next: "publish_again" }
+    assert_redirected_to resolve_post_target_path(@target)
+    assert @target.reload.attention_publication_unconfirmed?, "nothing changes without the confirmation"
+
+    post resolve_post_target_path(@target), params: { outcome: "published", remote_url: "https://bsky.app/profile/x/post/1" }
+    assert @target.reload.published?
+    assert_equal "https://bsky.app/profile/x/post/1", @target.remote_url
+
+    get resolve_post_target_path(@target)
+    assert_redirected_to root_path(workspace_id: @target.workspace_id)
+  end
+
   test "a missed fixed-time target can be published now" do
     @target.update!(state: "needs_attention", attention_reason: "schedule_missed")
     use_fake_addon!
@@ -142,6 +177,8 @@ end
 #   test "submitting the shared text unchanged keeps inheriting"
 #   test "the platform tab marks edited text and offers reset to shared"
 #   test "an in-flight target offers a copy instead of editing"
+#   test "copying to a new draft keeps the text and media"
+#   test "an unconfirmed publication offers Resolve, which asks what was found"
 #   test "a missed fixed-time target can be published now"
 #   test "targets in other workspaces are not found"
 #   test "one platform's media can differ while the others keep the shared media and every target its slot"

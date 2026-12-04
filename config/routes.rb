@@ -19,6 +19,9 @@ Rails.application.routes.draw do
       post :copy_to
       get :reschedule, action: :reschedule_preview
       post :reschedule
+      post :check_status
+      get :resolve, action: :resolve_preview
+      post :resolve
     end
   end
 

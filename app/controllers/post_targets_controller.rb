@@ -16,6 +16,14 @@ class PostTargetsController < ApplicationController
     redirect_to target_tab_path, alert: error.message
   end
 
+  rescue_from Publishing::Resolution::NotUnconfirmed do |error|
+    redirect_to root_path(workspace_id: @target.workspace_id), alert: error.message
+  end
+
+  rescue_from Publishing::Resolution::Invalid do |error|
+    redirect_to resolve_post_target_path(@target), alert: error.message
+  end
+
   # Text for this platform only. Submitting the shared text unchanged keeps
   # the field inheriting.
   def update
@@ -89,11 +97,48 @@ class PostTargetsController < ApplicationController
     redirect_back_or_to root_path, notice: "Publication cancelled."
   end
 
-  # "Copy to new draft" for targets that can no longer be edited.
+  # Publication unconfirmed (05, Status language): ask the platform again.
+  def check_status
+    Publishing::Resolution.check_status!(@target, by: current_user)
+    redirect_back_or_to root_path(workspace_id: @target.workspace_id),
+                        notice: "Asking #{helpers.platform_name(@target.social_account)} whether it was published. " \
+                                "This takes a moment; refresh to see the answer."
+  end
+
+  # Publication unconfirmed: the person says what they found on the platform.
+  def resolve_preview
+    raise Publishing::Resolution::NotUnconfirmed unless Publishing::Resolution.unconfirmed?(@target)
+
+    @checkable = Publishing::Resolution.checkable?(@target)
+    @attempt = Publishing::Resolution.latest_attempt(@target)
+  end
+
+  def resolve
+    case params[:outcome]
+    when "published"
+      Publishing::Resolution.mark_published!(@target, by: current_user, remote_url: params[:remote_url])
+      redirect_to root_path(workspace_id: @target.workspace_id), notice: "Marked as published. It is now in History."
+    when "not_published"
+      again = params[:next] == "publish_again"
+      Publishing::Resolution.mark_not_published!(@target, by: current_user, publish_again: again,
+                                                          duplicate_risk_accepted: params[:duplicate_risk] == "1")
+      redirect_to root_path(workspace_id: @target.workspace_id),
+                  notice: again ? publish_now_notice : "Marked as not published. It is now in History as Failed."
+    else
+      raise Publishing::Resolution::Invalid, "Choose whether it was published."
+    end
+  end
+
+  # "Copy to new draft" for targets that can no longer be edited: its text
+  # and media, as a new draft for the same account.
   def copy
     post = Post.transaction do
       copy = Post.create!(workspace_id: @target.workspace_id, body: @target.effective_body, creator: current_user,
                           updater: current_user)
+      @target.effective_media.each_with_index do |item, position|
+        copy.post_media.create!(workspace_id: copy.workspace_id, media_asset_id: item.media_asset_id,
+                                alt_text: item.alt_text, position: position)
+      end
       copy.post_targets.create!(workspace_id: @target.workspace_id, social_account: @target.social_account,
                                 mode: "queue", state: "draft", provider_options: @target.provider_options,
                                 creator: current_user, updater: current_user)
