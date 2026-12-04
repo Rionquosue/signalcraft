@@ -24,7 +24,8 @@ uncertain, it checks with the platform before doing anything else.
   addon again, so a JPEG still over a byte limit (which only shows once it's
   made) gets a smaller copy of the copy, up to three rounds. Copies record
   their size (and a video's duration), which addons use for this check and
-  Bluesky sends as the aspect ratio.
+  Bluesky sends as the aspect ratio; a copy made before that is measured from
+  the request that made it.
 - **A copy that can't be made:** once the FFmpeg service has failed a copy
   for this publish request, the target is blocked (`media_unavailable`)
   instead of asking for the same copy again. Rescheduling tries again.

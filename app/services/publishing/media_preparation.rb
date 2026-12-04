@@ -66,7 +66,7 @@ module Publishing
 
     # The MediaInput for an asset, streaming from its library file.
     def self.input(asset, alt_text: nil)
-      metadata = asset.metadata || {}
+      metadata = asset.metadata.presence || recorded_size(asset) || {}
       SP::MediaInput.new(
         asset_id: asset.id, content_type: asset.content_type, byte_size: asset.byte_size,
         sha256: asset.sha256.unpack1("H*"), media_kind: asset.media_kind, width: metadata["width"],
@@ -74,6 +74,15 @@ module Publishing
         protection_declared: asset.protection_declared?, alt_text: alt_text,
         opener: ->(offset) { Media::Preview.new(asset).respond(offset.positive? ? "bytes=#{offset}-" : nil, cap: asset.byte_size).body }
       )
+    end
+
+    # A copy made before copies recorded their size: worked out from the
+    # request that made it.
+    def self.recorded_size(asset)
+      return nil unless asset.kind == "variant"
+
+      request = ProcessingRequest.find_by(result_asset_id: asset.id)
+      request && Media.variant_metadata(request)
     end
 
     private

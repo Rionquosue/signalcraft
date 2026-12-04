@@ -55,7 +55,7 @@ class BlueskyAddonTest < ActionDispatch::IntegrationTest
                                  source_protection_declared: false, state: "uploading", byte_size: byte_size)
     variant.update!(state: "ready", sha256: Digest::SHA256.digest(bytes), content_type: "image/jpeg", media_kind: "image",
                     ready_at: Time.current, metadata: metadata,
-                    library_path: library_file("photo_modified_jpg_#{metadata['width']}x#{metadata['height']}.jpg", bytes))
+                    library_path: library_file("photo_modified_#{SecureRandom.hex(3)}.jpg", bytes))
     request.update!(state: "completed", result_asset: variant, completed_at: Time.current)
     variant
   end
@@ -214,6 +214,20 @@ class BlueskyAddonTest < ActionDispatch::IntegrationTest
     assert target.reload.published?, target.state
     assert_equal light_bytes, @pds.blobs.sole[:bytes]
     assert_equal({ "width" => 1603, "height" => 1202 }, @pds.records.sole[:value]["embed"]["images"].sole["aspectRatio"])
+  end
+
+  test "a copy made before copies recorded their size is measured from its request" do
+    account = connect!
+    original = image!(width: 4000, height: 3000)
+    target = post_with_media!(account, [original])
+    dispatch!
+    first = ProcessingRequest.sole
+    complete_variant!(first, Random.bytes(3000), byte_size: 1_400_000, metadata: nil)
+    travel_to target.reload.retry_at + 1.second
+    dispatch!
+
+    second = ProcessingRequest.where.not(id: first.id).sole
+    assert_equal [1603, 1202], second.parameters.values_at("width", "height")
   end
 
   test "a copy that can't be made blocks the post instead of being tried again and again" do
