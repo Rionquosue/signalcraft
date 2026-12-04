@@ -295,6 +295,25 @@ test "an identical copy of a ready original is rejected as a duplicate" do
     assert_empty Media.request_missing_thumbnails!, "a failed thumbnail is not asked for again"
   end
 
+  # A PNG header: signature, IHDR length and type, width, height, bit depth, colour type.
+  def png_header(width, height, depth:, color:)
+    "\x89PNG\r\n\x1A\n".b + [13].pack("N") + "IHDR" + [width, height, depth, color].pack("NNCC") + Random.bytes(100)
+  end
+
+  test "an image too big for the FFmpeg service to decode gets no preview and doesn't hold up others" do
+    deep = original_asset(png_header(3000, 3000, depth: 16, color: 6), type: "image/png", name: "deep.png")
+    plain = original_asset(png_header(4000, 4000, depth: 8, color: 6), type: "image/png", name: "plain.png")
+    [deep, plain].each_with_index do |asset, i|
+      asset.update!(state: "ready", content_type: "image/png", media_kind: "image", ready_at: Time.current + i,
+                    metadata: { "width" => 3000 + (i * 1000), "height" => 3000 + (i * 1000) })
+    end
+
+    refute Media.decodable?(deep), "3000 x 3000 at 8 bytes a pixel is over 64 MiB"
+    assert Media.decodable?(plain), "4000 x 4000 at 4 bytes a pixel fits"
+    assert_nil Media.request_thumbnail!(deep)
+    assert_equal [plain.id], Media.request_missing_thumbnails!(limit: 1).map(&:source_asset_id)
+  end
+
 end
 
 #
@@ -323,3 +342,5 @@ end
 #   test "a validated video gets a 480-pixel thumbnail frame, which isn't listed as a version (11-4)"
 #   test "a large image gets a 480-pixel preview in its own format; small and protected images don't (05, 07)"
 #   test "an image from before thumbnails gets one from the catch-up pass, once"
+#   png_header(width, height, depth:, color:)  A PNG header with the given size, bit depth and colour type.
+#   test "an image too big for the FFmpeg service to decode gets no preview and doesn't hold up others"

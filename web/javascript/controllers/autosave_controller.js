@@ -192,7 +192,10 @@ export default class extends Controller {
 //   disconnect()
 //   changed()
 //   blurred()
-//   save()
+//   holdSubmit(event)         A submit while the first save is pending or under way waits for it, then goes
+//                             ahead with the draft's ID (or without it, if the save failed).
+//   save()                    Saves now, or after the save under way; returns that save.
+//   send()
 //   retry()
 //   useLatest()               The latest version replaces this field's text.
 //   keepMine()                This field's text is saved over the latest version.

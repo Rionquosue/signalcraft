@@ -35,3 +35,4 @@
 /deploy/secrets/
 /deploy/medialibrary/
 /storage/medialibrary/
+.playwright-mcp/

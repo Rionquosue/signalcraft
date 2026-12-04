@@ -99,7 +99,7 @@ is added, renamed or removed.
 | `Plugin` | `app/models/plugin.rb` | One installed addon, synced from the plugins directory (SignalCraft::Plugins::Registry, PluginRegistrySync). |
 | `PluginAppRegistration` | `app/models/plugin_app_registration.rb` | The provider app a connection signs in through (design specifications/08): operator-configured for most providers, stored per instance for Mastodon. |
 | `PluginCheckpoint` | `app/models/plugin_checkpoint.rb` | Encrypted addon state for resuming one publish attempt or one remote media handle (design specifications/04, Checkpoint and state versioning). |
-| `Post` | `app/models/post.rb` | The shared draft. |
+| `Post` | `app/models/post.rb` | The shared draft; archiving hides a settled post from Drafts and its cancellations from History. |
 | `PostMedia` | `app/models/post_media.rb` | Active Record model (design specifications/08). |
 | `PostMetricPoll` | `app/models/post_metric_poll.rb` | Active Record model (design specifications/08). |
 | `PostMetricSnapshot` | `app/models/post_metric_snapshot.rb` | Active Record model (design specifications/08). |

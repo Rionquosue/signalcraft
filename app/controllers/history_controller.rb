@@ -15,6 +15,8 @@ class HistoryController < ApplicationController
     @accounts = @workspace.social_accounts.order(:display_name)
     scope = @workspace.post_targets.where(state: STATES.include?(params[:state]) ? params[:state] : STATES)
     scope = scope.where(social_account_id: params[:account_id]) if params[:account_id].present?
+    # Cancelled publications of archived posts are clutter; published ones stay.
+    scope = scope.joins(:post).where("post_targets.state <> 'cancelled' OR posts.archived_at IS NULL")
     @page = [params[:page].to_i, 1].max
     @targets = scope.includes(:post, social_account: :plugin, publish_attempts: [])
                     .order(updated_at: :desc).offset((@page - 1) * PER_PAGE).limit(PER_PAGE + 1).to_a

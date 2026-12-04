@@ -8,8 +8,9 @@ class PostsController < ApplicationController
   include WorkspaceAccess
   include MediaSelection
 
-  before_action :set_post, only: %i[edit update autosave]
-  before_action -> { require_publisher!(@post.workspace_id) }, only: %i[update autosave]
+  before_action :set_post, only: %i[edit update autosave archive restore]
+  before_action -> { require_publisher!(@post.workspace_id) }, only: %i[update autosave archive restore]
+  before_action :refuse_archived, only: %i[update autosave]
   before_action :load_library, only: %i[edit update]
 
   def new
@@ -99,6 +100,20 @@ class PostsController < ApplicationController
     render json: { saved_at: Time.current.iso8601, lock_version: @post.reload.lock_version }
   end
 
+  # Archive: leaves Drafts; restoring is offered straight away.
+  def archive
+    @post.archive!(by: current_user)
+    flash[:undo] = { "label" => "Undo", "path" => restore_post_path(@post) }
+    redirect_to drafts_path(workspace_id: @post.workspace_id), notice: "Post archived."
+  rescue Post::NotArchivable => e
+    redirect_to edit_post_path(@post), alert: e.message
+  end
+
+  def restore
+    @post.restore!(by: current_user)
+    redirect_to edit_post_path(@post), notice: "Post restored."
+  end
+
   private
 
   # Mixed immediate and future targets get a confirmation listing which
@@ -145,6 +160,17 @@ class PostsController < ApplicationController
 
   def set_post
     @post = accessible(Post).find(params[:id])
+  end
+
+  # An archived post is read-only until it is restored.
+  def refuse_archived
+    return unless @post.archived?
+
+    message = "This post is archived. Restore it to change it."
+    respond_to do |format|
+      format.json { render json: { error: message }, status: :unprocessable_content }
+      format.any { redirect_to edit_post_path(@post), alert: message }
+    end
   end
 
   # Ready originals offered in the media picker.

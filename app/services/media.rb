@@ -14,6 +14,16 @@ module Media
   THUMBNAIL_KEY = "thumbnail-480"
   THUMBNAIL_WIDTH = 480
 
+  # The FFmpeg service runs FFmpeg with `-max_alloc` set to 64 MiB, so it
+  # can't decode an image whose one frame is bigger than that (a 16-bit RGBA
+  # PNG over about 8.4 megapixels). It fails with only "processing failed".
+  MAX_DECODED_FRAME_BYTES = 64 * 1024 * 1024
+
+  # Bytes per pixel FFmpeg decodes a PNG to, by IHDR colour type: grey, RGB,
+  # palette, grey + alpha, RGBA. 16-bit images take twice as much, except
+  # palette images, which are never 16-bit.
+  PNG_CHANNELS = { 0 => 1, 2 => 3, 3 => 1, 4 => 2, 6 => 4 }.freeze
+
   class << self
     def thumbnail?(asset) = asset.variant_key.to_s.start_with?("thumbnail-")
 
@@ -32,7 +42,7 @@ module Media
                         parameters: { "timestamp_seconds" => at.round(2), **thumbnail_size(meta, fallback_height: 270),
                                       "fit" => "cover" })
       when "image"
-        return nil unless meta["width"].to_i > THUMBNAIL_WIDTH
+        return nil unless meta["width"].to_i > THUMBNAIL_WIDTH && decodable?(asset)
 
         format = asset.content_type == "image/jpeg" ? "jpg" : "png"
         request!(asset, operation: "resize", output_format: format, variant_key: THUMBNAIL_KEY,
@@ -43,13 +53,40 @@ module Media
     # Originals that should have a thumbnail but never had one asked for
     # (added before images got them, or a request that was lost): a few per
     # pass so the FFmpeg service isn't flooded. A failed request is not
-    # asked again. Returns the requests made.
+    # asked again, and images too big to decode are passed over without
+    # using up the pass. Returns the requests made.
     def request_missing_thumbnails!(limit: 10)
       asked = ProcessingRequest.where(variant_key: THUMBNAIL_KEY).select(:source_asset_id)
       MediaAsset.where(kind: "original", state: "ready", protection_declared: false, missing_at: nil)
                 .where("media_kind = 'video' OR (media_kind = 'image' AND (metadata->>'width')::int > ?)", THUMBNAIL_WIDTH)
-                .where.not(id: asked).order(:ready_at).limit(limit)
-                .filter_map { |asset| request_thumbnail!(asset) }
+                .where.not(id: asked).find_each.lazy
+                .filter_map { |asset| request_thumbnail!(asset) }.first(limit)
+    end
+
+    # Whether the FFmpeg service can decode this image (MAX_DECODED_FRAME_BYTES).
+    def decodable?(asset)
+      meta = asset.metadata || {}
+      meta["width"].to_i * meta["height"].to_i * decoded_bytes_per_pixel(asset) <= MAX_DECODED_FRAME_BYTES
+    end
+
+    # PNGs from their header; JPEGs decode to at most 3 bytes a pixel; 4 for
+    # anything else (WebP, GIF). A PNG that can't be read counts as RGBA.
+    def decoded_bytes_per_pixel(asset)
+      case asset.content_type
+      when "image/jpeg" then 3
+      when "image/png" then png_bytes_per_pixel(asset)
+      else 4
+      end
+    end
+
+    def png_bytes_per_pixel(asset)
+      header = Library.reader(asset, length: 26).to_a.join
+      return 4 unless header.bytesize == 26 && header.start_with?("\x89PNG".b)
+
+      depth = header.getbyte(24)
+      PNG_CHANNELS.fetch(header.getbyte(25), 4) * (depth == 16 ? 2 : 1)
+    rescue Library::Missing
+      4
     end
 
     # The ready small picture for a video or image, or nil.
@@ -154,10 +191,20 @@ end
 #
 # Media (this file)
 #   OUTPUT_KINDS              Output format to the media kind of the result.
-#   THUMBNAIL_KEY             The frame shown for a video on the Media page (11-4).
+#   THUMBNAIL_KEY             The small picture shown for a video or a large image on the Media page and on
+#                             queue cards (11-4; 05, Queue card anatomy).
+#   THUMBNAIL_WIDTH
+#   MAX_DECODED_FRAME_BYTES   The largest frame the FFmpeg service can decode (its `-max_alloc`, 64 MiB).
+#   PNG_CHANNELS              Bytes per pixel FFmpeg decodes a PNG to, by IHDR colour type.
 #   self.thumbnail?(asset)
-#   self.request_thumbnail!(video)  Queues a 480-pixel-wide frame from about a second in.
-#   self.thumbnail_for(video)
+#   self.request_thumbnail!(asset)  Queues the small picture for a ready original; nil when none is needed.
+#   self.request_missing_thumbnails!(limit: 10)  Thumbnails for originals that never had one asked for, a few
+#                             per pass.
+#   self.decodable?(asset)    Whether the FFmpeg service can decode this image (MAX_DECODED_FRAME_BYTES).
+#   self.decoded_bytes_per_pixel(asset)  PNGs from their header; 3 for JPEG; 4 for anything else.
+#   self.png_bytes_per_pixel(asset)
+#   self.thumbnail_for(asset) The ready small picture for a video or image, or nil.
+#   self.thumbnail_size(meta, fallback_height:)  480 wide with the source's aspect ratio; the height is even.
 #   self.client               The configured client, or nil when FFMPEG_API_KEY_FILE is not set (media work then
 #                             waits; text-only publishing is unaffected).
 #   self.validate!(asset)     Queues validation of an uploaded original: a `metadata` request whose result sets

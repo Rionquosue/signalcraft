@@ -19,11 +19,20 @@ Three views of the workspace's posts beyond the queue.
   Fixed time and leaves the post's other platforms as they are.
 - Calendar converts each target's UTC time to the display timezone; the
   agenda is also the accessible fallback.
+- **Archive:** a post with nothing scheduled, sending or waiting on the
+  person (every publication a draft, published, failed or cancelled) can be
+  archived from Drafts or the composer header. It leaves Drafts, its
+  cancelled publications leave History (published and failed ones stay),
+  and the notice offers Undo. An archived post opens read-only with a
+  Restore button; its draft publications stay drafts. Both are audited
+  (`post.archived`, `post.restored`). The design specifications don't cover
+  archiving; this uses `posts.archived_at` from the schema.
 
 ## Code
 
 `HistoryController`, `CalendarController`, `DraftsController` and their
-views.
+views; `Post#archive!` and `#restore!`, with `PostsController#archive` and
+`#restore`.
 
 ## Tests
 

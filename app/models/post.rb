@@ -13,6 +13,38 @@ class Post < ApplicationRecord
 
   scope :active, -> { where(archived_at: nil) }
 
+  class NotArchivable < StandardError
+    def initialize = super("Unschedule or cancel this post's publications before archiving it.")
+  end
+
+  # Target states that leave nothing to send or settle.
+  SETTLED_STATES = %w[draft published failed cancelled].freeze
+
+  def archived? = archived_at.present?
+
+  # Whether nothing is scheduled, sending or waiting on the person.
+  def archivable? = post_targets.where.not(state: SETTLED_STATES).none?
+
+  # Hides the post from Drafts, and its cancelled publications from History.
+  # Draft publications stay drafts, so restoring brings it all back.
+  def archive!(by:)
+    transaction do
+      lock!
+      raise NotArchivable unless archivable?
+
+      update!(archived_at: Time.current, updater: by)
+      AuditEvent.record!(action: "post.archived", actor: by, workspace: workspace, subject: self)
+    end
+  end
+
+  def restore!(by:)
+    transaction do
+      lock!
+      update!(archived_at: nil, updater: by)
+      AuditEvent.record!(action: "post.restored", actor: by, workspace: workspace, subject: self)
+    end
+  end
+
   # Editing the shared draft bumps the post revision and the revision of every
   # target that still inherits the shared text, so in-flight publications
   # notice the change. Targets with their own text are untouched.
@@ -57,6 +89,12 @@ end
 #   Associations              belongs_to :workspace, belongs_to :creator, belongs_to :updater, has_many
 #                             :post_media, has_many :post_targets
 #   active (scope)
+#   NotArchivable             Raised when a publication is still scheduled, sending or waiting on the person.
+#   SETTLED_STATES            Target states that leave nothing to send or settle.
+#   archived?
+#   archivable?               Whether nothing is scheduled, sending or waiting on the person.
+#   archive!(by:)             Hides the post from Drafts, and its cancelled publications from History.
+#   restore!(by:)
 #   update_shared_body!(new_body, by:)  Editing the shared draft bumps the post revision and the revision of
 #                             every target that still inherits the shared text, so in-flight publications notice
 #                             the change.

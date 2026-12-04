@@ -5,7 +5,11 @@ Rails.application.routes.draw do
 
   # Composer and per-platform editing (design specifications/05).
   resources :posts, only: %i[new create edit update] do
-    patch :autosave, on: :member
+    member do
+      patch :autosave
+      post :archive
+      post :restore
+    end
   end
   resources :post_targets, only: %i[update] do
     member do

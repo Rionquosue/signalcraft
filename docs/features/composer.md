@@ -61,6 +61,8 @@ the others.
 ## Tests
 
 `posts_controller_test`, `post_targets_controller_test`, `post_target_test`.
+Autosave's browser behaviour is in
+`test/javascript/controllers/autosave_controller_test.mjs` (`bin/test-javascript`).
 
 ## Not built yet
 

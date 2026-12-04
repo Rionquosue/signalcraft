@@ -17,14 +17,20 @@
       <li class="card account-row">
         <div>
           <p class="preview-text"><%= truncate(post.body.to_s, length: 180).presence || "(No text yet)" %></p>
-          <p class="sub">Edited <%= display_time(post.updated_at, display_zone) %> ·
+          <p class="sub">Edited <%= display_time(post.updated_at, display_zone) %><%= " ·" if post.post_targets.any? %>
             <% post.post_targets.each do |target| %>
               <span class="badge <%= 'warn' if target.draft? && target.scheduling_problem %>"
                     title="<%= target.scheduling_problem %>"><%= target.social_account.display_name %>: <%= target.draft? ? (target.scheduling_problem ? "Needs changes" : "Ready") : target_state_label(target) %></span>
             <% end %>
           </p>
         </div>
-        <%= link_to "Continue editing", edit_post_path(post), class: "button" %>
+        <div class="actions">
+          <%= link_to "Continue editing", edit_post_path(post), class: "button" %>
+          <% if post.archivable? %>
+            <%= button_to "Archive", archive_post_path(post), class: "button",
+                          aria: { label: "Archive “#{truncate(post.body.to_s, length: 40).presence || 'post with no text'}”" } %>
+          <% end %>
+        </div>
       </li>
     <% end %>
   </ul>

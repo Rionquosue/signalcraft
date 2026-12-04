@@ -5,6 +5,12 @@
   <div class="composer-head">
     <h1>Post</h1>
     <span class="sub">Saved · <%= @post.workspace.name %> · Revision <%= @post.revision %></span>
+    <% if @post.archived? %>
+      <span class="badge neutral">Archived</span>
+      <%= button_to "Restore", restore_post_path(@post), class: "button", form_class: "push" %>
+    <% elsif @post.archivable? %>
+      <%= button_to "Archive", archive_post_path(@post), class: "button", form_class: "push" %>
+    <% end %>
   </div>
   <div class="composegrid">
     <div class="editor">

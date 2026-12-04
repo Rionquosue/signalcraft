@@ -65,6 +65,7 @@ signalcraft/
 │   ├── jobs                   Starts Solid Queue
 │   ├── plugin-lock            Writes plugins/.lock.json at image build
 │   ├── setup-deploy           Prepares secrets and config for deploy/compose.yaml
+│   ├── test-javascript        Runs test/javascript with Node's test runner
 │   └── rails, rake            Rails binstubs
 ├── config/
 │   ├── signalcraft.example.yml Example settings file
@@ -92,6 +93,7 @@ signalcraft/
 └── test/
     ├── addons/                Addon tests against fake providers
     ├── controllers/, jobs/, models/, services/   App tests, mirroring app/
+    ├── javascript/            Browser script tests, mirroring web/javascript/; support/ holds the Stimulus stand-in
     ├── lib/                   Plain-Ruby tests for lib/signal_craft
     ├── support/               Fake providers and test helpers
     └── fixtures/

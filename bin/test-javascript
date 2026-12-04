@@ -1,0 +1,15 @@
+#!/usr/bin/env sh
+# Runs the browser-script tests in test/javascript with Node's built-in test
+# runner (Node 23.5 or later; no npm packages). "@hotwired/stimulus" resolves
+# to a stand-in, so controllers load as they are.
+set -e
+cd "$(dirname "$0")/.."
+exec node --import ./test/javascript/support/register.mjs --test "${@:-test/javascript/}"
+
+#
+# ============================================================================
+# GLOSSARY: test-javascript
+# ============================================================================
+#
+# test-javascript (this file)
+#   (no functions)            Runs test/javascript with Node's test runner, or the files given as arguments.

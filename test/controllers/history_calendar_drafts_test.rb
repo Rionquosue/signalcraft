@@ -55,6 +55,49 @@ class HistoryCalendarDraftsTest < ActionDispatch::IntegrationTest
     assert_select ".preview-text", /Still writing/
     assert_select "a", text: "Continue editing"
   end
+
+  test "archiving a settled post hides it from Drafts and its cancellations from History, and Undo restores it" do
+    draft = new_target(body: "Old idea")
+    cancelled = new_target(body: "Changed my mind")
+    cancelled.update_columns(state: "cancelled")
+    kept = published!("Out already")
+
+    post archive_post_path(draft.post)
+    assert_redirected_to drafts_path(workspace_id: draft.workspace_id)
+    follow_redirect!
+    assert_select ".banner", /Post archived/
+    assert_select "form[action=?] button", restore_post_path(draft.post), text: "Undo"
+    assert_select ".preview-text", text: /Old idea/, count: 0
+    assert draft.reload.draft?, "draft publications stay drafts"
+
+    post archive_post_path(cancelled.post)
+    post archive_post_path(kept.post)
+    get history_path
+    assert_select ".preview-text", text: /Changed my mind/, count: 0
+    assert_select ".preview-text", /Out already/
+
+    post restore_post_path(draft.post)
+    assert_redirected_to edit_post_path(draft.post)
+    assert_nil draft.post.reload.archived_at
+    assert_equal %w[post.archived post.restored],
+                 AuditEvent.where(subject_id: draft.post_id).order(:occurred_at, :id).pluck(:action)
+  end
+
+  test "a post with a scheduled publication can't be archived, and an archived post is read-only" do
+    scheduled = new_target(body: "Going out Friday")
+    scheduled.update_columns(state: "scheduled", due_at: 1.day.from_now)
+    post archive_post_path(scheduled.post)
+    assert_redirected_to edit_post_path(scheduled.post)
+    assert_nil scheduled.post.reload.archived_at
+
+    draft = new_target(body: "Shelved")
+    post archive_post_path(draft.post)
+    patch autosave_post_path(draft.post), params: { body: "Edited", lock_version: draft.post.reload.lock_version }, as: :json
+    assert_response :unprocessable_content
+    assert_equal "Shelved", draft.post.reload.body
+    get edit_post_path(draft.post)
+    assert_select "form[action=?] button", restore_post_path(draft.post), text: "Restore"
+  end
 end
 
 #
@@ -68,3 +111,5 @@ end
 #   test "history never links to non-web URLs"
 #   test "the calendar shows a week of scheduled and published targets in the display timezone"
 #   test "drafts list posts with targets that are not scheduled"
+#   test "archiving a settled post hides it from Drafts and its cancellations from History, and Undo restores it"
+#   test "a post with a scheduled publication can't be archived, and an archived post is read-only"

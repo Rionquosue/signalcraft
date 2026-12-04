@@ -41,6 +41,8 @@ a { color: var(--accent); }
 .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: 24px; margin-bottom: 12px; }
 li.card { margin-bottom: 0; }   /* list cards are spaced by their list's gap */
 .banner { padding: 12px; border-radius: var(--radius-control); background: var(--selected); }
+div.banner { margin: 1em 0; } /* the margin a <p> banner has */
+.banner form.inline { display: inline; margin: 0 0 0 8px; }
 .banner-warn { background: var(--warning-surface); color: var(--warning); }
 .empty {
   padding: 24px; border: 1px dashed var(--border-control); border-radius: var(--radius-card);

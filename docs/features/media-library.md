@@ -28,7 +28,11 @@ isolated FFmpeg service before it's ever shown or published.
   original. It isn't listed as a version and lives as long as its original.
   Protected images get none and are shown as uploaded (07). Originals that never had one asked for
   (images added before this) get one with the library scan, ten per scan;
-  until then the original is shown.
+  until then the original is shown. Images too big for the FFmpeg service
+  to decode get none either: it runs FFmpeg with `-max_alloc` at 64 MiB, so
+  one decoded frame must fit in that (a 16-bit RGBA PNG over about 8.4
+  megapixels doesn't). PNGs are measured from their header
+  (`Media.decodable?`); these are skipped without using up a scan's ten.
 - **Actions:** Use in new post (opens the composer with the file), Try again (a file whose check failed), Declare protected /
   Withdraw protection, Remove from this workspace (the file stays in the
   folder; refused while a draft or scheduled post uses it), and Rescan now
