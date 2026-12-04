@@ -57,7 +57,11 @@ class FakeX
     in ["POST", "/2/tweets"]
       id = (1_800_000_000_000_000_000 + @posts.size).to_s
       @posts << { "id" => id, "text" => json_body["text"], "media_ids" => json_body.dig("media", "media_ids") }
-      return [200, { "content-length" => "300" }, CutBody.new] if drop_next_post && !(self.drop_next_post = false)
+      if (drop = drop_next_post)
+        self.drop_next_post = false
+        # :gateway — created, then a proxy answers 502; true — the connection is cut.
+        return drop == :gateway ? json({ "title" => "Bad Gateway" }, 502) : [200, { "content-length" => "300" }, CutBody.new]
+      end
 
       json({ "data" => { "id" => id, "text" => json_body["text"] } }, 201)
     in ["GET", "/2/tweets"]

@@ -104,6 +104,14 @@ class XAddonTest < ActionDispatch::IntegrationTest
     assert_equal 1, @api.posts.size
   end
 
+  test "a server error after posting is reconciled, not posted twice" do
+    account = connect!
+    @api.drop_next_post = :gateway
+    target = run_until_done(post!(account, "Gateway hiccup"))
+    assert target.published?, target.state
+    assert_equal 1, @api.posts.size
+  end
+
   test "images use the simple upload with alt text" do
     account = connect!
     image = ready!(Random.bytes(3000), kind: "image", type: "image/png")

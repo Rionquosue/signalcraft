@@ -96,6 +96,14 @@ class BlueskyAddonTest < ActionDispatch::IntegrationTest
     assert_equal 1, @pds.records.size
   end
 
+  test "a server error after posting is reconciled, not posted twice" do
+    account = connect!
+    @pds.drop_next_create = :gateway
+    target = publish!(account, "Gateway hiccup")
+    assert target.published?, target.state
+    assert_equal 1, @pds.records.size
+  end
+
   test "rate limits wait until Bluesky's reset time" do
     account = connect!
     @pds.rate_limit_next = true

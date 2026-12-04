@@ -79,8 +79,12 @@ module SignalcraftMastodon
         SP::RateLimited.new("The Mastodon server's rate limit was reached", scope: "account", retry_at: reset,
                                                                             delivery_state: "not_submitted")
       when 500..599
-        SP::TransientFailure.new("The Mastodon server had a temporary problem",
-                                 delivery_state: sent ? "unknown" : "not_submitted")
+        # After a creating request the post may exist: reconcile, never resend (04).
+        if sent
+          SP::UnknownOutcome.new("The Mastodon server had a temporary problem; the post may have been created")
+        else
+          SP::TransientFailure.new("The Mastodon server had a temporary problem", delivery_state: "not_submitted")
+        end
       else
         SP::PermanentFailure.new(message.presence || "The Mastodon server refused the request",
                                  delivery_state: "not_submitted")

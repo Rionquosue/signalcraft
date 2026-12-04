@@ -100,7 +100,11 @@ class FakeMastodon
                "spoiler_text" => body["spoiler_text"].to_s, "media_ids" => Array(body["media_ids"]) }
     @statuses << status
     @by_key[key] = status if key
-    return [200, { "content-length" => "400" }, CutBody.new] if drop_next_status && !(self.drop_next_status = false)
+    if (drop = drop_next_status)
+      self.drop_next_status = false
+      # :gateway — created, then a proxy answers 502; true — the connection is cut.
+      return drop == :gateway ? json({ "error" => "Bad Gateway" }, 502) : [200, { "content-length" => "400" }, CutBody.new]
+    end
 
     json(status)
   end

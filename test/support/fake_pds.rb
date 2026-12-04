@@ -231,7 +231,11 @@ class FakePds
     end
     uri = "at://#{DID}/app.bsky.feed.post/#{SecureRandom.alphanumeric(13).downcase}"
     @records << { uri: uri, value: body["record"] }
-    return [200, { "content-length" => "500" }, Cut.new] if drop_next_create && !(self.drop_next_create = false)
+    if (drop = drop_next_create)
+      self.drop_next_create = false
+      # :gateway — created, then a proxy answers 502; true — the connection is cut.
+      return drop == :gateway ? json({ "error" => "InternalServerError" }, 502) : [200, { "content-length" => "500" }, Cut.new]
+    end
 
     json("uri" => uri, "cid" => "bafy")
   end

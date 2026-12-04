@@ -95,6 +95,14 @@ class MastodonAddonTest < ActionDispatch::IntegrationTest
     assert_equal 1, @server.statuses.size
   end
 
+  test "a server error after posting is reconciled, not posted twice" do
+    account = connect!
+    @server.drop_next_status = :gateway
+    target = publish!(account, "Gateway hiccup")
+    assert target.published?, target.state
+    assert_equal 1, @server.statuses.size
+  end
+
   test "the server's character limit is enforced, counting links as 23 characters" do
     @server.max_characters = 40
     account = connect!

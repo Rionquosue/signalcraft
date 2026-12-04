@@ -115,8 +115,12 @@ module SignalcraftBluesky
           SP::ValidationError.new(message.presence || "Bluesky rejected the post", provider_code: code)
         end
       when 500..599
-        SP::TransientFailure.new("Bluesky had a temporary problem", provider_code: code,
-                                                                    delivery_state: sent ? "unknown" : "not_submitted")
+        # After a creating request the post may exist: reconcile, never resend (04).
+        if sent
+          SP::UnknownOutcome.new("Bluesky had a temporary problem; the post may have been created", provider_code: code)
+        else
+          SP::TransientFailure.new("Bluesky had a temporary problem", provider_code: code, delivery_state: "not_submitted")
+        end
       else
         SP::PermanentFailure.new(message.presence || "Bluesky refused the request", provider_code: code,
                                                                                     delivery_state: "not_submitted")

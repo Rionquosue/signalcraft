@@ -65,7 +65,12 @@ module SignalcraftX
         SP::RateLimited.new("X's rate limit was reached", scope: "account", retry_at: reset.positive? ? Time.at(reset).utc : nil,
                                                           delivery_state: "not_submitted")
       when 500..599
-        SP::TransientFailure.new("X had a temporary problem", delivery_state: sent ? "unknown" : "not_submitted")
+        # After a creating request the post may exist: reconcile, never resend (04).
+        if sent
+          SP::UnknownOutcome.new("X had a temporary problem; the post may have been created")
+        else
+          SP::TransientFailure.new("X had a temporary problem", delivery_state: "not_submitted")
+        end
       else SP::PermanentFailure.new(detail.presence || "X refused the request", delivery_state: "not_submitted")
       end
     end

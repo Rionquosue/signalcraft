@@ -88,3 +88,10 @@ with a "Verify at implementation" list.
 
 Everything in [publishing.md](publishing.md) applies: exactly-once sending,
 media preparation, checkpoints, rate limits and reconciliation.
+
+- **Server errors after posting:** on Bluesky, Mastodon and X, a 5xx answer
+  to the request that creates the post counts as a lost response: the post
+  may exist, so it is reconciled, never resent. A 5xx before that request
+  (sign-in, media upload) is retried as usual. Tests: "a server error after
+  posting is reconciled, not posted twice" in `test/addons/x_test.rb`,
+  `mastodon_test.rb` and `bluesky_test.rb`.
