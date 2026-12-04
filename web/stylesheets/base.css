@@ -8,6 +8,7 @@ body {
   color: var(--text);
   font: 14px/20px system-ui, -apple-system, "Segoe UI", sans-serif;
   font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;   /* long names, usernames and answers wrap instead of widening the page */
 }
 
 h1 { font-size: 26px; line-height: 32px; margin: 0 0 4px; }
@@ -37,7 +38,8 @@ a { color: var(--accent); }
 .form .button { margin-top: 16px; justify-self: start; }
 
 /* Components */
-.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: 24px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card); padding: 24px; margin-bottom: 12px; }
+li.card { margin-bottom: 0; }   /* list cards are spaced by their list's gap */
 .banner { padding: 12px; border-radius: var(--radius-control); background: var(--selected); }
 .banner-warn { background: var(--warning-surface); color: var(--warning); }
 .empty {

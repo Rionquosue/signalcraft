@@ -16,7 +16,7 @@
     <%= link_to new_post_path(workspace_id: workspace.id), class: "button primary", aria: { label: "New post" } do %>+<span class="new-post-label">&nbsp;New post</span><% end %>
   <% end %>
   <details class="menu user-menu">
-    <summary><%= current_user.display_name %></summary>
+    <summary><span class="user-name"><%= current_user.display_name %></span></summary>
     <div class="menu-panel">
       <p class="sub"><%= current_user.email %></p>
       <%= link_to "Preferences", edit_preferences_path, class: "button" %>

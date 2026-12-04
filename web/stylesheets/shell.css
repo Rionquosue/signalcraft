@@ -10,13 +10,19 @@
 .topbar form { margin: 0; }
 .brand {
   display: inline-flex; align-items: center; font-weight: 750; font-size: 16px;
-  color: var(--text); text-decoration: none;
+  color: var(--text); text-decoration: none; white-space: nowrap; flex: none;
 }
 .wordmark {
   display: inline-grid; place-items: center; width: 28px; height: 28px; margin-right: 8px;
   border-radius: 7px; background: var(--accent); color: var(--accent-text); font-size: 16px;
 }
 .topbar-workspace { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.topbar > * { flex: none; }
+.topbar > .topbar-workspace { flex: 1; }
+/* A long display name is cut to two lines instead of squeezing the other controls. */
+.topbar > .user-menu { flex: 0 1 auto; min-width: 0; }
+.menu.user-menu > summary { max-width: 100%; }
+.user-name { min-width: 0; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; max-width: 16em; overflow: hidden; }
 
 /* Disclosure menus in the top bar (no JavaScript needed). */
 .menu { position: relative; }

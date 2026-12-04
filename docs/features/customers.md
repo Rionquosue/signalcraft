@@ -47,6 +47,9 @@ None.
 
 `test/services/stores/customers_test.rb`, `customers_controller_test`, `jinxxy_test`, `itch_io_test`.
 
+Checked in a browser at 1280 px and 390 px with long, non-Latin and HTML-like
+names and answers: they wrap inside their cards and are shown as text.
+
 ## Not built yet
 
 - Search decrypts and matches in the application, so it reads at most
