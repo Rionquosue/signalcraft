@@ -112,6 +112,15 @@ class XAddonTest < ActionDispatch::IntegrationTest
     assert_equal 1, @api.posts.size
   end
 
+  test "a JPEG over 5 MB is shrunk in proportion to its bytes" do
+    media = SignalCraft::SocialPublisher::MediaInput.new(asset_id: "a", content_type: "image/jpeg", byte_size: 8 * 1024 * 1024,
+                                                         media_kind: "image", width: 3000, height: 2000)
+    spec = SignalcraftX::Addon.new.media_variant(context: nil, media: media)
+    # sqrt(5 MiB * 0.9 / 8 MiB) = 0.75
+    assert_equal({ "width" => 2250, "height" => 1500, "fit" => "contain", "jpeg_quality" => 85 }, spec[:parameters])
+    assert_nil SignalcraftX::Addon.new.media_variant(context: nil, media: media.dup.tap { |m| m.byte_size = 4 * 1024 * 1024 })
+  end
+
   test "images use the simple upload with alt text" do
     account = connect!
     image = ready!(Random.bytes(3000), kind: "image", type: "image/png")

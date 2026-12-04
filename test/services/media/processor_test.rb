@@ -80,6 +80,18 @@ test "an identical copy of a ready original is rejected as a duplicate" do
     assert_empty Dir.children(Media::Library.root.join(Media::Library::INCOMING)), "no partial file left behind"
   end
 
+  test "a modified version records its size, and a video copy its source's duration" do
+    source = original_asset(Random.bytes(5000))
+    source.update!(state: "ready", content_type: "video/webm", media_kind: "video", ready_at: Time.current,
+                   metadata: { "width" => 1920, "height" => 1080, "duration_seconds" => 8.0 })
+    resized = transcode(source)
+    kept = Media.request!(source, operation: "transcode", output_format: "mp4", variant_key: "mp4-same", parameters: { "quality" => 23 })
+    process!
+
+    assert_equal({ "width" => 1280, "height" => 720, "duration_seconds" => 8.0 }, resized.reload.result_asset.metadata)
+    assert_equal({ "width" => 1920, "height" => 1080, "duration_seconds" => 8.0 }, kept.reload.result_asset.metadata)
+  end
+
   test "a modified version in a subfolder stays beside its source; a second one with the same name gets _2" do
     source = original_asset(Random.bytes(5000), name: "food/tortilla.png")
     source.update!(state: "ready", content_type: "image/png", media_kind: "image", ready_at: Time.current)

@@ -132,7 +132,7 @@ module SignalcraftBluesky
              [media.width.to_i, media.height.to_i].max <= MAX_IMAGE_SIDE
       return nil if fits
 
-      width, height = scaled(media.width.to_i, media.height.to_i)
+      width, height = within_bytes(media, *scaled(media.width.to_i, media.height.to_i))
       { operation: "resize", output_format: "jpg", variant_key: "bluesky-#{width}x#{height}-q80",
         parameters: { "width" => width, "height" => height, "fit" => "contain", "jpeg_quality" => 80 } }
     end
@@ -291,6 +291,20 @@ module SignalcraftBluesky
       entry = { "image" => handle["blob"], "alt" => item["alt_text"].to_s }
       entry["aspectRatio"] = { "width" => handle["width"], "height" => handle["height"] } if handle["width"].to_i.positive? && handle["height"].to_i.positive?
       entry
+    end
+
+    # A JPEG still over the byte limit (often a copy made for this check) is
+    # shrunk in proportion: its size at the new dimensions is estimated from
+    # its bytes per pixel, with a 10% margin. The host offers each copy again.
+    def within_bytes(media, width, height)
+      pixels = media.width.to_i * media.height.to_i
+      return [width, height] unless media.content_type == "image/jpeg" && pixels.positive?
+
+      estimate = media.byte_size * (width * height).fdiv(pixels)
+      return [width, height] if estimate <= MAX_IMAGE_BYTES
+
+      factor = Math.sqrt(MAX_IMAGE_BYTES * 0.9 / estimate)
+      [[(width * factor).floor, 16].max, [(height * factor).floor, 16].max]
     end
 
     # The largest size within the side limit with the same aspect ratio, never larger than the source.

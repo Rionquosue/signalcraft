@@ -19,6 +19,7 @@ module Publishing
   class MediaPreparation
     SP = SignalCraft::SocialPublisher
     VARIANT_POLL = 5.seconds
+    VARIANT_ROUNDS = 3
 
     Result = Struct.new(:status, :handles, :wait_until, :reason, :message, keyword_init: true) do
       def ready? = status == :ready
@@ -78,21 +79,42 @@ module Publishing
     private
 
     # The asset to send: the original, or the adjusted copy the addon asks for.
+    # A copy is offered to the addon again, so one that still misses a limit
+    # (a JPEG over the byte cap, which only shows once it's made) gets a
+    # further copy, up to VARIANT_ROUNDS times (02-5, size-capped variants).
     def sendable_asset(asset, item)
       return missing(asset) unless Media::Library.exist?(asset)
       return asset unless @addon.respond_to?(:media_variant)
 
-      spec = @addon.media_variant(context: @context, media: self.class.input(asset, alt_text: item["alt_text"]))
-      return asset unless spec
+      current = asset
+      VARIANT_ROUNDS.times do
+        spec = @addon.media_variant(context: @context, media: self.class.input(current, alt_text: item["alt_text"]))
+        return current unless spec
 
-      if asset.protection_declared?
-        return blocked("protected_media_incompatible",
-                       "This image is declared protected, so it is published only as uploaded, and #{platform} can't accept it as it is.")
+        if asset.protection_declared?
+          return blocked("protected_media_incompatible",
+                         "This image is declared protected, so it is published only as uploaded, and #{platform} can't accept it as it is.")
+        end
+
+        variant = variant_of(current, spec.transform_keys(&:to_sym))
+        return variant if variant.is_a?(Result)
+
+        current = variant
+      end
+      blocked("media_unavailable", "#{platform} needs a smaller copy of this file than could be made.")
+    end
+
+    # The finished copy `spec` describes, or a Result to wait or block with.
+    # A copy that already failed for this publish request blocks it (Media.request!
+    # would start another); rescheduling makes a new request, which tries again.
+    def variant_of(source, spec)
+      latest = source.processing_requests.where(variant_key: spec.fetch(:variant_key)).order(:created_at).last
+      if latest && %w[failed abandoned].include?(latest.state) && latest.created_at >= @attempt.publish_intent.created_at
+        return blocked("media_unavailable", "An adjusted copy for #{platform} could not be made (#{latest.error_code}).")
       end
 
-      spec = spec.transform_keys(&:to_sym)
-      request = Media.request!(asset, operation: spec.fetch(:operation), output_format: spec.fetch(:output_format),
-                                      parameters: spec.fetch(:parameters, {}), variant_key: spec.fetch(:variant_key))
+      request = Media.request!(source, operation: spec.fetch(:operation), output_format: spec.fetch(:output_format),
+                                       parameters: spec.fetch(:parameters, {}), variant_key: spec.fetch(:variant_key))
       case request.state
       when "completed"
         variant = request.result_asset

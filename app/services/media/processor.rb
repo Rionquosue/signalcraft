@@ -242,10 +242,26 @@ module Media
       ProcessingRequest.transaction do
         asset.update!(state: "ready", sha256: [sha256].pack("H*"), byte_size: size, content_type: expected.content_type,
                       media_kind: Media::OUTPUT_KINDS.fetch(request.output_format), ready_at: Time.current,
-                      library_path: path)
+                      library_path: path, metadata: variant_metadata)
         fenced_update!(state: "completed", completed_at: Time.current, next_attempt_at: nil, error_code: nil)
       end
       delete_remote
+    end
+
+    # What a modified version is known to be without probing it: the size
+    # requested (addons ask for the source's aspect ratio), else the source's,
+    # and the source's duration for video. Addons read it when deciding whether
+    # a copy fits, and Bluesky sends it as the aspect ratio.
+    def variant_metadata
+      kind = Media::OUTPUT_KINDS[request.output_format]
+      return nil unless %w[image video].include?(kind)
+
+      source = request.source_asset.metadata || {}
+      width, height = (request.parameters || {}).values_at("width", "height")
+      width, height = source.values_at("width", "height") unless width && height
+      metadata = { "width" => width, "height" => height }
+      metadata["duration_seconds"] = source["duration_seconds"] if kind == "video" && source["duration_seconds"]
+      metadata.compact.presence
     end
 
     # tortilla.png -> tortilla_modified_webp_1920x1080.webp: the requested

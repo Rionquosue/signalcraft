@@ -20,6 +20,14 @@ uncertain, it checks with the platform before doing anything else.
   uploads it with `prepare_media`. Provider handles are encrypted and reused.
   Protected images are never altered: a platform that can't take them as
   they are is blocked. Waiting for media doesn't count as a retry.
+- **Copies that still miss a limit:** each finished copy is offered to the
+  addon again, so a JPEG still over a byte limit (which only shows once it's
+  made) gets a smaller copy of the copy, up to three rounds. Copies record
+  their size (and a video's duration), which addons use for this check and
+  Bluesky sends as the aspect ratio.
+- **A copy that can't be made:** once the FFmpeg service has failed a copy
+  for this publish request, the target is blocked (`media_unavailable`)
+  instead of asking for the same copy again. Rescheduling tries again.
 - **Results:** published, pending (polled later), or an error. Errors that
   may have reached the provider (`UnknownOutcome`) are reconciled, never
   resent. Retries happen only when nothing was sent, with backoff.
@@ -51,4 +59,6 @@ uncertain, it checks with the platform before doing anything else.
 ## Tests
 
 `dispatcher_test` (duplicate passes, crash after sending, superseded claims,
-retries), `snapshot_test`, and the addon tests in `test/addons/`.
+retries), `snapshot_test`, and the addon tests in `test/addons/`. `bluesky_test`
+covers a copy still over the byte limit and a copy that can't be made;
+`processor_test` covers the size a copy records.

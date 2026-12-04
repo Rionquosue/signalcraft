@@ -49,6 +49,17 @@ class BlueskyAddonTest < ActionDispatch::IntegrationTest
     target.reload
   end
 
+  def complete_variant!(request, bytes, metadata:, byte_size: bytes.bytesize)
+    source = request.source_asset
+    variant = MediaAsset.create!(workspace: source.workspace, kind: "variant", source_asset: source, variant_key: request.variant_key,
+                                 source_protection_declared: false, state: "uploading", byte_size: byte_size)
+    variant.update!(state: "ready", sha256: Digest::SHA256.digest(bytes), content_type: "image/jpeg", media_kind: "image",
+                    ready_at: Time.current, metadata: metadata,
+                    library_path: library_file("photo_modified_jpg_#{metadata['width']}x#{metadata['height']}.jpg", bytes))
+    request.update!(state: "completed", result_asset: variant, completed_at: Time.current)
+    variant
+  end
+
   test "connects with an app password and keeps it only for new sessions" do
     account = connect!
     assert_equal ["Tester", FakePds::HANDLE, "connected"], [account.display_name, account.handle, account.connection_status]
@@ -178,6 +189,45 @@ class BlueskyAddonTest < ActionDispatch::IntegrationTest
     assert_equal ["bluesky"], variant.targets.pluck(:plugin_id), "the version is indexed as made for Bluesky"
     assert_equal [variant_bytes, "image/jpeg"], @pds.blobs.sole.values_at(:bytes, :content_type)
     assert_equal 0, target.publish_attempts.where(state: "failed").count, "waiting is not a failed attempt"
+  end
+
+  test "a copy still over the byte limit gets a smaller copy, which is what gets sent" do
+    account = connect!
+    original = image!(width: 4000, height: 3000)
+    target = post_with_media!(account, [original])
+    dispatch!
+    first = ProcessingRequest.sole
+    heavy = complete_variant!(first, Random.bytes(3000), byte_size: 1_400_000, metadata: { "width" => 2000, "height" => 1500 })
+    travel_to target.reload.retry_at + 1.second
+    dispatch!
+
+    assert target.reload.retry_wait?, target.state
+    second = ProcessingRequest.where.not(id: first.id).sole
+    assert_equal heavy, second.source_asset, "the copy is made from the first copy"
+    assert_equal({ "width" => 1603, "height" => 1202, "fit" => "contain", "jpeg_quality" => 80 }, second.parameters,
+                 "shrunk in proportion to its bytes, with a margin")
+    light_bytes = Random.bytes(2000)
+    complete_variant!(second, light_bytes, metadata: { "width" => 1603, "height" => 1202 })
+    travel_to target.reload.retry_at + 1.second
+    dispatch!
+
+    assert target.reload.published?, target.state
+    assert_equal light_bytes, @pds.blobs.sole[:bytes]
+    assert_equal({ "width" => 1603, "height" => 1202 }, @pds.records.sole[:value]["embed"]["images"].sole["aspectRatio"])
+  end
+
+  test "a copy that can't be made blocks the post instead of being tried again and again" do
+    account = connect!
+    original = image!(width: 4000, height: 3000)
+    target = post_with_media!(account, [original])
+    dispatch!
+    ProcessingRequest.sole.update!(state: "failed", error_code: "processing_failed", retryable: true, next_attempt_at: nil)
+    travel_to target.reload.retry_at + 1.second
+    dispatch!
+
+    assert target.reload.blocked?, target.state
+    assert_equal "media_unavailable", target.blocked_reason
+    assert_equal 1, ProcessingRequest.count, "no new copy is requested for the same publish request"
   end
 
   test "a protected image that would need adjusting is blocked, never altered" do

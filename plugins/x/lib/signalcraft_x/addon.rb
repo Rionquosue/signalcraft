@@ -81,7 +81,7 @@ module SignalcraftX
       return nil unless media.media_kind == "image"
       return nil if IMAGE_TYPES.include?(media.content_type) && media.byte_size <= MAX_IMAGE_BYTES
 
-      width, height = within(media.width.to_i, media.height.to_i, 4096)
+      width, height = within_bytes(media, *within(media.width.to_i, media.height.to_i, 4096))
       { operation: "resize", output_format: "jpg", variant_key: "x-#{width}x#{height}-q85",
         parameters: { "width" => width, "height" => height, "fit" => "contain", "jpeg_quality" => 85 } }
     end
@@ -249,6 +249,20 @@ module SignalcraftX
     end
 
     def comparable(text) = text.to_s.gsub(Text::URL, "").gsub(/\s+/, " ").strip
+
+    # A JPEG still over 5 MB (often a copy made for this check) is shrunk in
+    # proportion to its bytes per pixel, with a 10% margin. The host offers
+    # each copy again.
+    def within_bytes(media, width, height)
+      pixels = media.width.to_i * media.height.to_i
+      return [width, height] unless media.content_type == "image/jpeg" && pixels.positive?
+
+      estimate = media.byte_size * (width * height).fdiv(pixels)
+      return [width, height] if estimate <= MAX_IMAGE_BYTES
+
+      factor = Math.sqrt(MAX_IMAGE_BYTES * 0.9 / estimate)
+      [[(width * factor).floor, 16].max, [(height * factor).floor, 16].max]
+    end
 
     def within(width, height, side)
       return [side, side] if width <= 0 || height <= 0

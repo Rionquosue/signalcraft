@@ -11,8 +11,9 @@ with a "Verify at implementation" list.
   tokens; the app password is used only to start a new session when the
   refresh token is no longer accepted.
 - **Posts:** text with link facets (byte offsets for multi-byte text) and
-  grapheme-based limits; up to 4 images with alt text, resized to fit about
-  1 MB and 2000 px when needed.
+  grapheme-based limits; up to 4 images with alt text, resized to fit
+  1,000,000 bytes and 2000 px when needed (a JPEG copy still over the byte
+  limit is shrunk again in proportion to its size).
 - **Safety:** after a lost response, it finds the post by its exact creation
   time and text before deciding anything. Rate limits honour the reset time.
 - **Metrics:** likes, replies, reposts and quotes (Bluesky reports no views).
@@ -47,7 +48,8 @@ with a "Verify at implementation" list.
 - **Sign-in:** the operator's registered app (`provider_app_credentials`),
   PKCE with rotating refresh tokens.
 - **Posts:** weighted 280-character limit, images and chunked video with
-  processing polls, alt text.
+  processing polls, alt text. Images over 5 MB or of another type get a
+  JPEG copy (q85, up to 4096 px), shrunk again if the copy is still over 5 MB.
 - **Cost:** paid API. Each post and metric read is priced and counted
   against `provider_budgets`; the composer shows the price.
 - **Metrics:** read at 24 hours and 7 days only, to limit cost.
