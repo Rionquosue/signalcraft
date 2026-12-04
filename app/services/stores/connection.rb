@@ -13,7 +13,7 @@ module Stores
       Publishing::Addons.commerce_for(plugin) or raise Error, "This store addon is not available."
     end
 
-    def credential_fields(plugin) = addon_for(plugin).credential_form(context: Context.new)
+    def credential_fields(plugin) = addon_for(plugin).credential_form(context: Context.new(plugin_id: plugin.plugin_id))
 
     # Returns [store account, warning or nil].
     def connect!(workspace:, plugin:, values:, by:)
@@ -23,8 +23,8 @@ module Stores
       raise Error, "Fill in #{missing.map(&:label).join(', ')}." if missing.any?
 
       addon = addon_for(plugin)
-      credential_set = addon.exchange_authorization(context: Context.new, callback_payload: payload, callback_url: nil, pkce_verifier: nil)
-      probe = Context.new
+      credential_set = addon.exchange_authorization(context: Context.new(plugin_id: plugin.plugin_id), callback_payload: payload, callback_url: nil, pkce_verifier: nil)
+      probe = Context.new(plugin_id: plugin.plugin_id)
       probe.define_singleton_method(:credentials) { credential_set.credentials }
       identity = addon.account_identity(context: probe)
       store = StoreAccount.find_or_initialize_by(workspace: workspace, plugin_id: plugin.plugin_id,

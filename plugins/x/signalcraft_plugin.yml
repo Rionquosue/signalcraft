@@ -25,3 +25,6 @@ capabilities:
 hosts:
   - api.x.com
   - x.com
+endpoints:
+  api: https://api.x.com
+  authorize: https://x.com

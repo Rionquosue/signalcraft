@@ -151,6 +151,21 @@ module SettingsHelper
   ensure
     settings.instance_variable_set(:@values, original)
   end
+
+  # Points addons' endpoints at test servers for the rest of the test
+  # (provider_endpoints), e.g. { "x" => { "api" => server.origin } }.
+  def use_provider_endpoints(map)
+    settings = SignalCraft.settings
+    current = settings.instance_variable_get(:@values)
+    @settings_before_endpoints ||= current
+    merged = current[:provider_endpoints].merge(map) { |_id, old, new| old.merge(new) }
+    settings.instance_variable_set(:@values, current.merge(provider_endpoints: merged).freeze)
+  end
+
+  def after_teardown
+    SignalCraft.settings.instance_variable_set(:@values, @settings_before_endpoints) if @settings_before_endpoints
+    super
+  end
 end
 
 class ActiveSupport::TestCase

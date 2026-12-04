@@ -12,7 +12,6 @@ module SignalcraftTiktok
   class Addon
     SP = SignalCraft::SocialPublisher
     Http = SignalCraft::HttpClient
-    API = "open.tiktokapis.com"
     SCOPES = "user.info.basic,video.publish,video.list"
     MB = 1024 * 1024
     # Files under 5 MB go in one chunk; otherwise 10 MB chunks, the last
@@ -40,10 +39,10 @@ module SignalcraftTiktok
     # --- Connecting ----------------------------------------------------------------
 
     def authorization_request(context:, callback_url:, state:, pkce_challenge:)
-      query = URI.encode_www_form(client_key: context.client_credentials["client_key"], scope: SCOPES,
+      query = URI.encode_www_form(client_key: client_id(context.client_credentials), scope: SCOPES,
                                   response_type: "code", redirect_uri: callback_url, state: state,
                                   code_challenge: pkce_challenge, code_challenge_method: "S256")
-      SP::AuthorizationRequest.new(url: "#{origin(context, 'https://www.tiktok.com')}/v2/auth/authorize/?#{query}")
+      SP::AuthorizationRequest.new(url: "#{context.endpoint(:authorize)}/v2/auth/authorize/?#{query}")
     end
 
     def exchange_authorization(context:, callback_payload:, callback_url:, pkce_verifier:)
@@ -56,7 +55,7 @@ module SignalcraftTiktok
     end
 
     def account_identity(context:, credentials:)
-      user = call(context.http, credentials, :get, "/v2/user/info/?fields=open_id,display_name,username").dig("data", "user")
+      user = call(context, credentials, :get, "/v2/user/info/?fields=open_id,display_name,username").dig("data", "user")
       SP::AccountIdentity.new(provider_account_id: user.fetch("open_id"), display_name: user["display_name"],
                               handle: user["username"], profile_url: user["username"] && "https://www.tiktok.com/@#{user['username']}",
                               account_type: "creator")
@@ -119,7 +118,7 @@ module SignalcraftTiktok
       publish_id = receipt.checkpoint && receipt.checkpoint["publish_id"]
       return SP::ReconcileResult.new(status: "unknown", receipt: receipt) unless publish_id
 
-      data = call(context.http, context.credentials, :post, "/v2/post/publish/status/fetch/", json: { publish_id: publish_id })
+      data = call(context, context.credentials, :post, "/v2/post/publish/status/fetch/", json: { publish_id: publish_id })
                .fetch("data", {})
       case data["status"]
       when "PUBLISH_COMPLETE"
@@ -142,7 +141,7 @@ module SignalcraftTiktok
     def fetch_metrics(context:, published_posts:)
       posts = {}
       published_posts.map(&:remote_post_id).each_slice(20) do |ids|
-        videos = call(context.http, context.credentials, :post, "/v2/video/query/?fields=id,view_count,like_count,comment_count,share_count",
+        videos = call(context, context.credentials, :post, "/v2/video/query/?fields=id,view_count,like_count,comment_count,share_count",
                       json: { filters: { video_ids: ids } }).dig("data", "videos") || []
         videos.each do |video|
           posts[video["id"].to_s] = { "views" => "view_count", "likes" => "like_count", "replies" => "comment_count", "shares" => "share_count" }
@@ -155,22 +154,18 @@ module SignalcraftTiktok
 
     private
 
-    def origin(context, default)
-      host = context.respond_to?(:instance_host) ? context.instance_host : nil
-      host.nil? || host == API ? default : base(host)
-    end
-
-    def base(host) = host.to_s.match?(%r{\Ahttps?://}) ? host.to_s.chomp("/") : "https://#{host}"
+    # The operator's app (08) under the names every addon uses; TikTok calls
+    # the client ID its client key, and older configurations used that name.
+    def client_id(client) = client["client_id"].presence || client["client_key"]
 
     def token(context, **form)
       client = context.client_credentials
-      data = request(context.http, base(origin(context, "https://#{API}")), nil, :post, "/v2/oauth/token/",
-                     form: form.merge(client_key: client["client_key"], client_secret: client["client_secret"]))
+      data = request(context.http, context.endpoint(:api), nil, :post, "/v2/oauth/token/",
+                     form: form.merge(client_key: client_id(client), client_secret: client["client_secret"]))
       raise SP::ReauthorizationRequired, "TikTok did not accept the sign-in." unless data["access_token"]
 
       SP::CredentialSet.new(
-        credentials: { "access_token" => data["access_token"], "refresh_token" => data["refresh_token"],
-                       "api" => origin(context, "https://#{API}") },
+        credentials: { "access_token" => data["access_token"], "refresh_token" => data["refresh_token"] },
         expires_at: Time.now.utc + data.fetch("expires_in", 86_400).to_i, scopes: data["scope"].to_s.split(",")
       )
     end
@@ -200,7 +195,7 @@ module SignalcraftTiktok
         privacy, allow_comments = creator_choices(context, context.credentials)
         urls = media_handles.map { |item| context.media_signed_url(item["handle"]["asset_id"], expires_in: 6 * 3600) }
         text = target.text.to_s
-        data = call(context.http, context.credentials, :post, "/v2/post/publish/content/init/", json: {
+        data = call(context, context.credentials, :post, "/v2/post/publish/content/init/", json: {
                       post_info: { title: text.lines.first.to_s.strip[0, TITLE_LIMIT], description: text,
                                    privacy_level: privacy, disable_comment: !allow_comments },
                       source_info: { source: "PULL_FROM_URL", photo_cover_index: 0, photo_images: urls },
@@ -216,7 +211,7 @@ module SignalcraftTiktok
 
     # The privacy level and comment setting this creator allows right now.
     def creator_choices(context, credentials)
-      creator = call(context.http, credentials, :post, "/v2/post/publish/creator_info/query/", json: {}).fetch("data", {})
+      creator = call(context, credentials, :post, "/v2/post/publish/creator_info/query/", json: {}).fetch("data", {})
       options = Array(creator["privacy_level_options"])
       audited = (context.social_account.capabilities || {})["audited"] == true
       privacy = audited ? (context.settings["privacy_level"].presence || options.first) : "SELF_ONLY"
@@ -231,7 +226,7 @@ module SignalcraftTiktok
     # Creator info first: the chosen privacy and comment setting must be
     # allowed for this creator right now (02-2, Creator info).
     def initialize_post(context, credentials, target, media)
-      creator = call(context.http, credentials, :post, "/v2/post/publish/creator_info/query/", json: {}).fetch("data", {})
+      creator = call(context, credentials, :post, "/v2/post/publish/creator_info/query/", json: {}).fetch("data", {})
       options = Array(creator["privacy_level_options"])
       audited = (context.social_account.capabilities || {})["audited"] == true
       privacy = audited ? (context.settings["privacy_level"].presence || options.first) : "SELF_ONLY"
@@ -241,7 +236,7 @@ module SignalcraftTiktok
       raise SP::ValidationError, "This TikTok account has comments turned off." if allow_comments && creator["comment_disabled"]
 
       chunk, count = self.class.chunking(media.byte_size)
-      data = call(context.http, credentials, :post, "/v2/post/publish/video/init/", json: {
+      data = call(context, credentials, :post, "/v2/post/publish/video/init/", json: {
                     post_info: { title: target.text.to_s, privacy_level: privacy, disable_comment: !allow_comments },
                     source_info: { source: "FILE_UPLOAD", video_size: media.byte_size, chunk_size: chunk,
                                    total_chunk_count: count }
@@ -285,14 +280,14 @@ module SignalcraftTiktok
       buffer.byteslice(0, length)
     end
 
-    def call(http, credentials, verb, path, json: nil)
-      request(http, credentials["api"] || "https://#{API}", credentials["access_token"], verb, path, json: json)
+    def call(context, credentials, verb, path, json: nil)
+      request(context.http, context.endpoint(:api), credentials["access_token"], verb, path, json: json)
     end
 
     # TikTok answers { "data": ..., "error": { "code": "ok" | ..., "message": ... } }.
     def request(http, api, token, verb, path, json: nil, form: nil)
       headers = token ? { "Authorization" => "Bearer #{token}" } : {}
-      response = http.public_send(verb, "#{base(api)}#{path}", headers: headers, json: json, form: form)
+      response = http.public_send(verb, "#{api}#{path}", headers: headers, json: json, form: form)
       data = JSON.parse(response.body.to_s.presence || "{}")
       code = data.dig("error", "code") || data["error"]
       return data if response.success? && (code.nil? || code == "ok")

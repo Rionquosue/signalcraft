@@ -67,6 +67,29 @@ class SettingsTest < Minitest::Test
     end
   end
 
+  def test_provider_endpoints_replace_addon_endpoints_from_json_or_yaml
+    with_tmpdir do |dir|
+      env = minimal_env(dir).merge("PROVIDER_ENDPOINTS" => '{"x": {"api": "https://proxy.example.org/x/"}}')
+      assert_equal({ "x" => { "api" => "https://proxy.example.org/x" } },
+                   SignalCraft::Settings.load(config_dir: dir, env: env).provider_endpoints)
+
+      write(dir.join("signalcraft.yml"), "provider_endpoints:\n  mastodon:\n    api: https://social.lan\n")
+      assert_equal({ "mastodon" => { "api" => "https://social.lan" } },
+                   SignalCraft::Settings.load(config_dir: dir, env: minimal_env(dir)).provider_endpoints)
+      assert_equal({}, SignalCraft::Settings.load(config_dir: dir, env: minimal_env(dir).merge("PROVIDER_ENDPOINTS" => "{}")).provider_endpoints)
+    end
+  end
+
+  def test_rejects_bad_provider_endpoints
+    with_tmpdir do |dir|
+      ["not json", '{"x": "https://a.example"}', '{"Bad Id": {"api": "https://a.example"}}', '{"x": {"api": "ftp://a.example"}}'].each do |value|
+        assert_raises(SignalCraft::Settings::Error, value) do
+          SignalCraft::Settings.load(config_dir: dir, env: minimal_env(dir).merge("PROVIDER_ENDPOINTS" => value))
+        end
+      end
+    end
+  end
+
   def test_reports_every_missing_required_setting_at_once
     with_tmpdir do |dir|
       error = assert_raises(SignalCraft::Settings::Error) do

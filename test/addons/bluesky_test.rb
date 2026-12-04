@@ -272,7 +272,7 @@ class BlueskyAddonTest < ActionDispatch::IntegrationTest
   end
 
   test "a video is streamed to the video service, polled until processed and embedded with alt text (11-9)" do
-    SignalcraftBluesky::Addon.video_service = @pds.origin
+    use_provider_endpoints("bluesky" => { "video" => @pds.origin })
     account = connect!
     asset = video!
     target = post_with_media!(account, [asset], alt: "A short clip")
@@ -289,12 +289,10 @@ class BlueskyAddonTest < ActionDispatch::IntegrationTest
     embed = @pds.records.sole[:value]["embed"]
     assert_equal ["app.bsky.embed.video", "bafkvideo", "A short clip", 1280],
                  [embed["$type"], embed.dig("video", "ref", "$link"), embed["alt"], embed.dig("aspectRatio", "width")]
-  ensure
-    SignalcraftBluesky::Addon.video_service = nil
   end
 
   test "the daily video limit makes the post wait instead of failing (11-9)" do
-    SignalcraftBluesky::Addon.video_service = @pds.origin
+    use_provider_endpoints("bluesky" => { "video" => @pds.origin })
     @pds.video_limit_reached = true
     account = connect!
     target = post_with_media!(account, [video!])
@@ -304,13 +302,11 @@ class BlueskyAddonTest < ActionDispatch::IntegrationTest
     assert_empty @pds.videos
     assert target.retry_at.nil? || target.retry_at > Time.current
     refute target.failed?
-  ensure
-    SignalcraftBluesky::Addon.video_service = nil
   end
 
 
   test "atproto OAuth: handle to PDS and authorization server, PAR with PKCE and DPoP, then DPoP-bound publishing (11-9)" do
-    SignalcraftBluesky::OAuth.plc_directory = @pds.origin
+    use_provider_endpoints("bluesky" => { "plc" => @pds.origin })
     with_settings(tracked_links: "on") do
       with_pds do
         post integration_connect_path("bluesky"), params: { workspace_id: workspaces(:studio).id,
@@ -334,8 +330,6 @@ class BlueskyAddonTest < ActionDispatch::IntegrationTest
     target = publish!(account, "Signed in with OAuth")
     assert target.published?, target.state
     assert_equal "Signed in with OAuth", @pds.records.sole[:value]["text"]
-  ensure
-    SignalcraftBluesky::OAuth.plc_directory = nil
   end
 
   test "atproto OAuth tokens are refreshed with DPoP; a refused refresh asks to reconnect (11-9)" do
@@ -350,7 +344,7 @@ class BlueskyAddonTest < ActionDispatch::IntegrationTest
                     "refresh_jwt" => "ort-start", "dpop_jwk" => dpop.private_jwk, "token_endpoint" => "#{@pds.origin}/oauth/token",
                     "client_id" => "https://example.test/integrations/bluesky/client-metadata.json" }
     renewed = with_pds { oauth.refresh(credentials) }
-    assert_match(/\Aoat-/, renewed.credentials["access_jwt"])
+    assert_match(/\Aoat-/, renewed.credentials["access_token"])
     assert_equal "refresh_token", @pds.token_requests.last["grant_type"]
 
     @pds.reject_refresh = true

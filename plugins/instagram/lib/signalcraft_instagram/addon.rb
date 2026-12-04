@@ -12,7 +12,6 @@ module SignalcraftInstagram
   # status").
   class Addon
     SP = SignalCraft::SocialPublisher
-    GRAPH = "graph.instagram.com"
     VERSION = "v23.0"
     SCOPES = "instagram_business_basic,instagram_business_content_publish,instagram_business_manage_insights"
     MAX_CAROUSEL = 20
@@ -26,25 +25,25 @@ module SignalcraftInstagram
     def authorization_request(context:, callback_url:, state:, pkce_challenge:)
       query = URI.encode_www_form(client_id: context.client_credentials["client_id"], redirect_uri: callback_url,
                                   response_type: "code", scope: SCOPES, state: state)
-      SP::AuthorizationRequest.new(url: "#{origin(context, 'https://www.instagram.com')}/oauth/authorize?#{query}")
+      SP::AuthorizationRequest.new(url: "#{context.endpoint(:authorize)}/oauth/authorize?#{query}")
     end
 
     # Exchanges the code for a short-lived token, then for a 60-day token.
     def exchange_authorization(context:, callback_payload:, callback_url:, pkce_verifier:)
       client = context.client_credentials
-      short = Client.new(context.http, origin(context, "https://api.instagram.com")).post("/oauth/access_token", form: {
+      short = Client.new(context.http, context.endpoint(:token)).post("/oauth/access_token", form: {
                                                                                             client_id: client["client_id"], client_secret: client["client_secret"],
                                                                                             grant_type: "authorization_code", redirect_uri: callback_url,
                                                                                             code: callback_payload["code"].to_s
                                                                                           })
-      long = Client.new(context.http, graph(context)).get("/access_token", grant_type: "ig_exchange_token",
+      long = Client.new(context.http, context.endpoint(:api)).get("/access_token", grant_type: "ig_exchange_token",
                                                                              client_secret: client["client_secret"],
                                                                              access_token: short.fetch("access_token"))
       credential_set(context, long)
     end
 
     def refresh_credentials(context:)
-      data = Client.new(context.http, graph(context)).get("/refresh_access_token", grant_type: "ig_refresh_token",
+      data = Client.new(context.http, context.endpoint(:api)).get("/refresh_access_token", grant_type: "ig_refresh_token",
                                                                                      access_token: context.credentials["access_token"])
       credential_set(context, data)
     rescue SP::ValidationError
@@ -52,7 +51,7 @@ module SignalcraftInstagram
     end
 
     def account_identity(context:, credentials:)
-      me = Client.new(context.http, credentials["graph"], token: credentials["access_token"])
+      me = Client.new(context.http, context.endpoint(:api), token: credentials["access_token"])
                  .get("/#{VERSION}/me", fields: "user_id,username,name,account_type")
       SP::AccountIdentity.new(provider_account_id: (me["user_id"] || me["id"]).to_s, handle: me["username"],
                               display_name: me["name"].presence || me["username"],
@@ -160,22 +159,15 @@ module SignalcraftInstagram
 
     private
 
-    def origin(context, default)
-      host = context.respond_to?(:instance_host) ? context.instance_host : nil
-      host.nil? || host == GRAPH ? default : Client.origin(host)
-    end
-
-    def graph(context) = origin(context, "https://#{GRAPH}")
-
     def client(context)
       credentials = context.credentials
-      Client.new(context.http, credentials["graph"], token: credentials["access_token"])
+      Client.new(context.http, context.endpoint(:api), token: credentials["access_token"])
     end
 
     def user_id(context) = context.social_account.provider_account_id
 
     def credential_set(context, data)
-      SP::CredentialSet.new(credentials: { "access_token" => data.fetch("access_token"), "graph" => graph(context) },
+      SP::CredentialSet.new(credentials: { "access_token" => data.fetch("access_token") },
                             expires_at: Time.now.utc + data.fetch("expires_in", 5_184_000).to_i, scopes: SCOPES.split(","))
     end
 

@@ -4,6 +4,8 @@ module Accounts
   # Context handed to an addon while connecting or refreshing an account
   # (design specifications/04, Context services). Built per call.
   class AuthContext
+    include AddonEndpoints::Access
+
     attr_reader :app_registration, :social_account, :settings, :login_hint, :oauth_state
 
     # `login_hint`: what the person typed to start a sign-in (a handle);
@@ -17,6 +19,9 @@ module Accounts
     end
 
     def instance_host = app_registration.instance_host
+
+    def endpoint_plugin_id = app_registration.plugin_id
+    def endpoint_instance_host = instance_host
 
     def redirect_uri = app_registration.redirect_uri
 

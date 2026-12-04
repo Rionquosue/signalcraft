@@ -20,8 +20,9 @@ module SignalcraftMastodon
     # --- Connecting ----------------------------------------------------------------
 
     # Called by the host the first time an account on this server connects.
-    def register_app(http:, instance_host:, redirect_uri:)
-      app = Client.new(http, instance_host).post("/api/v1/apps", json: {
+    # `api_url` is the server's `api` endpoint (the instance).
+    def register_app(http:, api_url:, redirect_uri:)
+      app = Client.new(http, api_url).post("/api/v1/apps", json: {
                                                    client_name: "SignalCraft", redirect_uris: redirect_uri,
                                                    scopes: SCOPES, website: redirect_uri.sub(%r{/integrations/.*\z}, "")
                                                  })
@@ -32,12 +33,12 @@ module SignalcraftMastodon
       query = URI.encode_www_form(response_type: "code", client_id: context.client_credentials["client_id"],
                                   redirect_uri: callback_url, scope: SCOPES, state: state,
                                   code_challenge: pkce_challenge, code_challenge_method: "S256")
-      SP::AuthorizationRequest.new(url: "#{Client.origin(context.instance_host)}/oauth/authorize?#{query}")
+      SP::AuthorizationRequest.new(url: "#{context.endpoint(:api)}/oauth/authorize?#{query}")
     end
 
     def exchange_authorization(context:, callback_payload:, callback_url:, pkce_verifier:)
       client = context.client_credentials
-      token = Client.new(context.http, context.instance_host).post("/oauth/token", form: {
+      token = Client.new(context.http, context.endpoint(:api)).post("/oauth/token", form: {
                                                                      grant_type: "authorization_code",
                                                                      code: callback_payload["code"].to_s,
                                                                      client_id: client["client_id"],
@@ -46,23 +47,24 @@ module SignalcraftMastodon
                                                                      code_verifier: pkce_verifier, scope: SCOPES
                                                                    })
       # Mastodon access tokens do not expire; they are revoked instead.
-      SP::CredentialSet.new(credentials: { "access_token" => token.fetch("access_token"),
-                                           "instance" => context.instance_host },
+      SP::CredentialSet.new(credentials: { "access_token" => token.fetch("access_token") },
                             expires_at: nil, scopes: token["scope"].to_s.split)
     end
 
     def account_identity(context:, credentials:)
-      account = Client.new(context.http, credentials["instance"], token: credentials["access_token"])
+      account = Client.new(context.http, context.endpoint(:api), token: credentials["access_token"])
                       .get("/api/v1/accounts/verify_credentials")
+      # The account's own server, from its profile URL.
+      server = URI(account["url"].to_s).host || URI(context.endpoint(:api)).host
       SP::AccountIdentity.new(provider_account_id: account.fetch("id").to_s,
-                              handle: "#{account['username']}@#{URI(Client.origin(credentials['instance'])).host}",
+                              handle: "#{account['username']}@#{server}",
                               display_name: account["display_name"].presence || account["username"],
                               profile_url: account["url"], account_type: account["bot"] ? "bot" : "personal")
     end
 
     def revoke_credentials(context:)
       client = context.client_credentials
-      Client.new(context.http, context.instance_host).post("/oauth/revoke", form: {
+      Client.new(context.http, context.endpoint(:api)).post("/oauth/revoke", form: {
                                                              client_id: client["client_id"],
                                                              client_secret: client["client_secret"],
                                                              token: context.credentials["access_token"]
@@ -221,10 +223,7 @@ module SignalcraftMastodon
       [[(width * factor).floor, 16].max, [(height * factor).floor, 16].max]
     end
 
-    def client(context)
-      credentials = context.credentials
-      Client.new(context.http, credentials["instance"], token: credentials["access_token"])
-    end
+    def client(context) = Client.new(context.http, context.endpoint(:api), token: context.credentials["access_token"])
 
     def published(status, receipt, as: SP::PublishResult)
       as.new(status: "published", remote_post_id: status.fetch("id").to_s, remote_url: status["url"],

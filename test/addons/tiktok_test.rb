@@ -9,6 +9,7 @@ class TiktokAddonTest < ActionDispatch::IntegrationTest
   setup do
     @api = FakeTiktok.new
     install_addon!("tiktok")
+    use_provider_endpoints("tiktok" => { "api" => @api.origin, "authorize" => @api.origin })
     PluginAppRegistration.create!(plugin_id: "tiktok", instance_host: @api.origin, credentials_source: "operator_config",
                                   redirect_uri: "https://localhost/integrations/tiktok/callback")
     @http = loopback_http
@@ -23,13 +24,13 @@ class TiktokAddonTest < ActionDispatch::IntegrationTest
     SignalcraftTiktok::Addon.single_chunk_limit = nil
   end
 
-  def with_tiktok(audited: false, &block)
-    client = { "tiktok" => { "client_key" => "tt-key", "client_secret" => "tt-secret", "audited" => audited } }.to_json
+  def with_tiktok(audited: false, id_name: "client_id", &block)
+    client = { "tiktok" => { id_name => "tt-key", "client_secret" => "tt-secret", "audited" => audited } }.to_json
     with_settings(provider_app_credentials: client) { with_addon_http(@http, &block) }
   end
 
-  def connect!(audited: false)
-    with_tiktok(audited: audited) do
+  def connect!(audited: false, id_name: "client_id")
+    with_tiktok(audited: audited, id_name: id_name) do
       post integration_connect_path("tiktok"), params: { workspace_id: workspaces(:studio).id }
       state = URI.decode_www_form(URI(response.location).query).to_h["state"]
       get integration_callback_path("tiktok"), params: { state: state, code: "any" }
@@ -56,6 +57,13 @@ class TiktokAddonTest < ActionDispatch::IntegrationTest
       travel_to [target.retry_at, target.next_poll_at, Time.current].compact.max + 1.second
     end
     target.reload
+  end
+
+  test "the operator's client ID is sent as TikTok's client key, and the older client_key name still works" do
+    %w[client_id client_key].each do |id_name|
+      connect!(id_name: id_name)
+      assert_equal ["tt-key", "tt-secret"], @api.token_forms.last.values_at("client_key", "client_secret"), id_name
+    end
   end
 
   test "chunking follows TikTok's rules at the boundaries" do

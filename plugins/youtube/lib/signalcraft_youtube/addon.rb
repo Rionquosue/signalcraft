@@ -16,9 +16,6 @@ module SignalcraftYoutube
   class Addon
     SP = SignalCraft::SocialPublisher
     Http = SignalCraft::HttpClient
-    AUTH = "https://accounts.google.com"
-    TOKEN = "https://oauth2.googleapis.com"
-    API = "https://www.googleapis.com"
     SCOPES = %w[https://www.googleapis.com/auth/youtube.upload https://www.googleapis.com/auth/youtube.readonly
                 https://www.googleapis.com/auth/yt-analytics.readonly].join(" ")
     QUANTUM = 256 * 1024
@@ -38,7 +35,7 @@ module SignalcraftYoutube
       query = URI.encode_www_form(client_id: context.client_credentials["client_id"], redirect_uri: callback_url,
                                   response_type: "code", scope: SCOPES, state: state, access_type: "offline",
                                   prompt: "consent", code_challenge: pkce_challenge, code_challenge_method: "S256")
-      SP::AuthorizationRequest.new(url: "#{origin(context, AUTH)}/o/oauth2/v2/auth?#{query}")
+      SP::AuthorizationRequest.new(url: "#{context.endpoint(:authorize)}/o/oauth2/v2/auth?#{query}")
     end
 
     def exchange_authorization(context:, callback_payload:, callback_url:, pkce_verifier:)
@@ -53,7 +50,7 @@ module SignalcraftYoutube
     end
 
     def account_identity(context:, credentials:)
-      channel = request(context.http, credentials, :get, "#{credentials['api']}/youtube/v3/channels?part=snippet&mine=true")
+      channel = request(context.http, credentials, :get, "#{context.endpoint(:api)}/youtube/v3/channels?part=snippet&mine=true")
                 .fetch("items", []).first or raise SP::ValidationError, "This Google account has no YouTube channel."
       snippet = channel.fetch("snippet", {})
       SP::AccountIdentity.new(provider_account_id: channel.fetch("id"), display_name: snippet["title"],
@@ -103,7 +100,7 @@ module SignalcraftYoutube
       return SP::ReconcileResult.new(status: "unknown", receipt: receipt) unless title
 
       credentials = context.credentials
-      api = credentials["api"]
+      api = context.endpoint(:api)
       uploads = request(context.http, credentials, :get, "#{api}/youtube/v3/channels?part=contentDetails&mine=true")
                 .dig("items", 0, "contentDetails", "relatedPlaylists", "uploads")
       items = request(context.http, credentials, :get,
@@ -121,11 +118,9 @@ module SignalcraftYoutube
     # --- Metrics (09) -----------------------------------------------------------------
 
     # Analytics per video (02-3, Metrics); total watch time is minutes x 60.
-    ANALYTICS = "https://youtubeanalytics.googleapis.com"
-
     def fetch_metrics(context:, published_posts:)
       credentials = context.credentials
-      analytics = credentials["api"] == API ? ANALYTICS : credentials["api"]
+      analytics = context.endpoint(:analytics)
       first_day = published_posts.filter_map(&:published_at).min || Time.now.utc
       query = URI.encode_www_form(ids: "channel==MINE", startDate: first_day.utc.to_date.iso8601, endDate: Time.now.utc.to_date.iso8601,
                                   metrics: "views,likes,comments,averageViewDuration,estimatedMinutesWatched",
@@ -143,21 +138,15 @@ module SignalcraftYoutube
 
     private
 
-    def origin(context, default)
-      host = context.respond_to?(:instance_host) ? context.instance_host : nil
-      host.nil? || host == URI(AUTH).host ? default : (host.to_s.match?(%r{\Ahttps?://}) ? host.to_s.chomp("/") : "https://#{host}")
-    end
-
     def token(context, form, keep_refresh: nil)
       client = context.client_credentials
-      response = context.http.post("#{origin(context, TOKEN)}/token",
+      response = context.http.post("#{context.endpoint(:token)}/token",
                                    form: form.merge(client_id: client["client_id"], client_secret: client["client_secret"]))
       data = JSON.parse(response.body.to_s.presence || "{}")
       raise SP::ReauthorizationRequired, "Google did not accept the sign-in." unless response.success? && data["access_token"]
 
       SP::CredentialSet.new(
-        credentials: { "access_token" => data["access_token"], "refresh_token" => data["refresh_token"] || keep_refresh,
-                       "api" => origin(context, API) },
+        credentials: { "access_token" => data["access_token"], "refresh_token" => data["refresh_token"] || keep_refresh },
         expires_at: Time.now.utc + data.fetch("expires_in", 3600).to_i, scopes: data["scope"].to_s.split
       )
     rescue Http::Error, JSON::ParserError
@@ -174,7 +163,7 @@ module SignalcraftYoutube
                status: { privacyStatus: context.settings["privacy_status"].presence || "public",
                          selfDeclaredMadeForKids: false } }
       response = raw(context.http, credentials, :post,
-                     "#{credentials['api']}/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status",
+                     "#{context.endpoint(:api)}/upload/youtube/v3/videos?uploadType=resumable&part=snippet,status",
                      json: body, headers: { "X-Upload-Content-Type" => media.content_type,
                                             "X-Upload-Content-Length" => media.byte_size.to_s })
       raise error_for(response) unless response.success? && response.headers["location"]

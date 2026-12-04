@@ -13,13 +13,8 @@ module SignalcraftBluesky
   class OAuth
     SP = SignalCraft::SocialPublisher
     SCOPE = "atproto transition:generic"
-    PLC_DIRECTORY = "https://plc.directory"
 
     class << self
-      attr_writer :plc_directory
-
-      def plc_directory = @plc_directory || PLC_DIRECTORY
-
       def client_id(base_url) = "#{base_url}/integrations/bluesky/client-metadata.json"
 
       # The public client metadata document (served by the host).
@@ -41,10 +36,10 @@ module SignalcraftBluesky
       handle = context.login_hint.to_s.strip.delete_prefix("@").downcase
       raise SP::ValidationError, "Enter your Bluesky handle, for example yourname.bsky.social." if handle.empty?
 
-      did = Client.new(@http, context.instance_host).get("com.atproto.identity.resolveHandle", { handle: handle })["did"]
+      did = Client.new(@http, context.endpoint(:api)).get("com.atproto.identity.resolveHandle", { handle: handle })["did"]
       raise SP::ValidationError, "Bluesky doesn't know the handle #{handle}." unless did
 
-      pds = pds_for(did)
+      pds = pds_for(did, context.endpoint(:plc))
       issuer = Array(get_json("#{pds}/.well-known/oauth-protected-resource")["authorization_servers"]).first
       raise SP::PermanentFailure, "This Bluesky server doesn't offer OAuth sign-in." unless issuer
 
@@ -85,7 +80,7 @@ module SignalcraftBluesky
     def refresh(credentials)
       dpop = Dpop.from_jwk(credentials["dpop_jwk"])
       tokens, nonce = dpop_form(dpop, credentials["token_endpoint"], credentials["as_nonce"], {
-        grant_type: "refresh_token", refresh_token: credentials["refresh_jwt"].to_s, client_id: credentials["client_id"]
+        grant_type: "refresh_token", refresh_token: Client.refresh_token(credentials).to_s, client_id: credentials["client_id"]
       })
       raise SP::ReauthorizationRequired, "Bluesky signed in a different account." unless tokens["sub"] == credentials["did"]
 
@@ -98,7 +93,7 @@ module SignalcraftBluesky
       SP::CredentialSet.new(
         credentials: {
           "auth" => "oauth", "did" => state["did"], "handle" => state["handle"], "pds" => state["pds"],
-          "access_jwt" => tokens.fetch("access_token"), "refresh_jwt" => tokens["refresh_token"],
+          "access_token" => tokens.fetch("access_token"), "refresh_token" => tokens["refresh_token"],
           "dpop_jwk" => state["dpop_jwk"], "token_endpoint" => state["token_endpoint"], "issuer" => state["issuer"],
           "client_id" => state["client_id"], "as_nonce" => state["nonce"]
         },
@@ -107,9 +102,9 @@ module SignalcraftBluesky
     end
 
     # The PDS from the DID document (did:plc from the PLC directory, did:web from the domain).
-    def pds_for(did)
+    def pds_for(did, plc_directory)
       doc = if did.start_with?("did:plc:")
-              get_json("#{self.class.plc_directory}/#{did}")
+              get_json("#{plc_directory}/#{did}")
             elsif did.start_with?("did:web:")
               get_json("https://#{did.delete_prefix('did:web:')}/.well-known/did.json")
             else

@@ -13,6 +13,7 @@ class InstagramAddonTest < ActionDispatch::IntegrationTest
   setup do
     @api = FakeInstagram.new
     install_addon!("instagram")
+    use_provider_endpoints("instagram" => { "api" => @api.origin, "token" => @api.origin, "authorize" => @api.origin })
     PluginAppRegistration.create!(plugin_id: "instagram", instance_host: @api.origin, credentials_source: "operator_config",
                                   redirect_uri: "https://localhost/integrations/instagram/callback")
     @http = loopback_http

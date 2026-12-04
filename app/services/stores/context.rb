@@ -5,10 +5,14 @@ module Stores
   # decrypted for this call only, the owner's fee settings, the addon's
   # import state and the host HTTP client.
   class Context
+    include AddonEndpoints::Access
+
     attr_reader :store_account, :settings, :state
 
-    def initialize(store_account: nil, settings: {}, state: {})
+    # `plugin_id` names the addon before a store account exists (connecting).
+    def initialize(store_account: nil, plugin_id: nil, settings: {}, state: {})
       @store_account = store_account
+      @plugin_id = plugin_id || store_account&.plugin_id
       @settings = store_account ? store_account.fees : settings
       @state = (store_account&.addon_state || state).deep_dup
     end
@@ -20,6 +24,9 @@ module Stores
     end
 
     def http = @http ||= SignalCraft::HttpClient.for_addons
+
+    def endpoint_plugin_id = @plugin_id
+    def endpoint_instance_host = nil
   end
 end
 

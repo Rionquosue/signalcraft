@@ -52,5 +52,11 @@ provider_budgets: {}
 # outbound_private_hosts:
 #   - mastodon.lan
 
+# Replacement base URLs for addon endpoints (a proxy or a test server), by
+# addon and the endpoint names in its manifest. Others keep the manifest's URL.
+# provider_endpoints:
+#   x:
+#     api: https://proxy.example.org/x
+
 # Provider apps the operator registered (X, YouTube, ...), as a JSON secret file:
 # provider_app_credentials_file: secrets/provider_app_credentials.json

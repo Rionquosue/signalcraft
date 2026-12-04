@@ -10,17 +10,10 @@ module SignalcraftItchIo
   class Addon
     SP = SignalCraft::SocialPublisher
     Http = SignalCraft::HttpClient
-    API = "https://api.itch.io"
     # Purchases from this long before the newest one seen are read again, to
     # catch late writes; the host deduplicates by purchase ID.
     OVERLAP = 3600
     MAX_PAGES = 20
-
-    class << self
-      attr_writer :api
-
-      def api = @api || API
-    end
 
     # --- Connecting ----------------------------------------------------------------
 
@@ -31,13 +24,13 @@ module SignalcraftItchIo
 
     def exchange_authorization(context:, callback_payload:, callback_url:, pkce_verifier:)
       key = callback_payload["api_key"].to_s
-      info = get(context.http, key, "/credentials/info")
+      info = get(context, key, "/credentials/info")
       SP::CredentialSet.new(credentials: { "api_key" => key, "scopes" => Array(info["scopes"]) }, expires_at: nil,
                             scopes: Array(info["scopes"]))
     end
 
     def account_identity(context:)
-      user = get(context.http, context.credentials["api_key"], "/profile").fetch("user")
+      user = get(context, context.credentials["api_key"], "/profile").fetch("user")
       SP::StoreIdentity.new(provider_store_id: user.fetch("id").to_s, display_name: user["display_name"].presence || user["username"],
                             store_url: user["url"])
     end
@@ -72,7 +65,7 @@ module SignalcraftItchIo
         game_id = game["id"].to_s
         from = newest[game_id] && Time.parse(newest[game_id]) - OVERLAP
         (1..MAX_PAGES).each do |page|
-          purchases = Array(get(context.http, key, "/games/#{game_id}/purchases?page=#{page}")["purchases"])
+          purchases = Array(get(context, key, "/games/#{game_id}/purchases?page=#{page}")["purchases"])
           break if purchases.empty?
 
           purchases.each do |purchase|
@@ -92,7 +85,7 @@ module SignalcraftItchIo
 
     private
 
-    def games(context) = Array(get(context.http, context.credentials["api_key"], "/profile/games")["games"])
+    def games(context) = Array(get(context, context.credentials["api_key"], "/profile/games")["games"])
 
     def order(game_id, purchase, created)
       currency = purchase["currency"].to_s.upcase
@@ -118,8 +111,8 @@ module SignalcraftItchIo
       value.filter_map { |label, answer| { "label" => "Address #{label}", "answer" => answer.to_s } if answer.present? }
     end
 
-    def get(http, key, path)
-      response = http.get("#{self.class.api}#{path}", headers: { "Authorization" => "Bearer #{key}" })
+    def get(context, key, path)
+      response = context.http.get("#{context.endpoint(:api)}#{path}", headers: { "Authorization" => "Bearer #{key}" })
       data = JSON.parse(response.body.to_s.presence || "{}")
       return data if response.success? && data["errors"].nil?
 

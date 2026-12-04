@@ -40,3 +40,5 @@ target_options:
     type: string
     max_length: 500
     label: Content warning
+endpoints:
+  api: instance

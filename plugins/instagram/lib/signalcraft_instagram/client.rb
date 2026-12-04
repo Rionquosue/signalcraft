@@ -10,14 +10,9 @@ module SignalcraftInstagram
     SP = SignalCraft::SocialPublisher
     Http = SignalCraft::HttpClient
 
-    def self.origin(host_or_url)
-      value = host_or_url.to_s.chomp("/")
-      value.match?(%r{\Ahttps?://}) ? value : "https://#{value}"
-    end
-
-    def initialize(http, api_host, token: nil)
+    def initialize(http, base_url, token: nil)
       @http = http
-      @base = self.class.origin(api_host)
+      @base = base_url
       @token = token
     end
 

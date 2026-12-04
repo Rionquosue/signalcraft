@@ -9,7 +9,7 @@ require "puma"
 class FakeTiktok
   OPEN_ID = "open-id-123"
 
-  attr_reader :photo_inits, :inits, :chunks, :calls
+  attr_reader :photo_inits, :inits, :chunks, :calls, :token_forms
   attr_accessor :privacy_options, :comment_disabled, :expire_next_upload, :status_polls
 
   def initialize
@@ -43,6 +43,7 @@ class FakeTiktok
       return [201, {}, []]
     end
     if request.path == "/v2/oauth/token/"
+      (@token_forms ||= []) << request.POST
       return [200, { "content-type" => "application/json" },
               [JSON.generate("access_token" => "tt-access", "refresh_token" => "tt-refresh", "expires_in" => 86_400,
                              "open_id" => OPEN_ID, "scope" => "user.info.basic,video.publish,video.list")]]

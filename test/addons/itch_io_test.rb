@@ -7,15 +7,14 @@ require "test_helper"
 class ItchIoAddonTest < ActionDispatch::IntegrationTest
   setup do
     @api = FakeItch.new
-    SignalcraftItchIo::Addon.api = @api.origin
     install_addon!("itch_io")
+    use_provider_endpoints("itch_io" => { "api" => @api.origin })
     @http = loopback_http
     sign_in_as users(:bob)
   end
 
   teardown do
     @api.stop
-    SignalcraftItchIo::Addon.api = nil
   end
 
   def connect!(key: FakeItch::KEY)

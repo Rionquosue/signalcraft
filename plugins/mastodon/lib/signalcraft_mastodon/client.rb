@@ -10,14 +10,10 @@ module SignalcraftMastodon
     SP = SignalCraft::SocialPublisher
     Http = SignalCraft::HttpClient
 
-    def self.origin(host_or_url)
-      value = host_or_url.to_s.chomp("/")
-      value.match?(%r{\Ahttps?://}) ? value : "https://#{value}"
-    end
-
-    def initialize(http, instance, token: nil)
+    # `base_url` is `context.endpoint(:api)`; `token` is sent as a Bearer token.
+    def initialize(http, base_url, token: nil)
       @http = http
-      @base = self.class.origin(instance)
+      @base = base_url
       @token = token
     end
 

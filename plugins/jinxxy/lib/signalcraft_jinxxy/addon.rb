@@ -13,18 +13,11 @@ module SignalcraftJinxxy
   class Addon
     SP = SignalCraft::SocialPublisher
     Http = SignalCraft::HttpClient
-    API = "https://api.creators.jinxxy.com/v1"
     PAGE_LIMIT = 50
     # Order details fetched per import at most, and the rate-limit headroom
     # (of 120 requests a minute) left for the owner's other tools.
     DETAILS_PER_RUN = 25
     RESERVED_REQUESTS = 30
-
-    class << self
-      attr_writer :api
-
-      def api = @api || API
-    end
 
     # --- Connecting ----------------------------------------------------------------
 
@@ -36,12 +29,12 @@ module SignalcraftJinxxy
 
     def exchange_authorization(context:, callback_payload:, callback_url:, pkce_verifier:)
       key = callback_payload["api_key"].to_s
-      request(context.http, key, :get, "/me")
+      request(context, key, :get, "/me")
       SP::CredentialSet.new(credentials: { "api_key" => key }, expires_at: nil, scopes: [])
     end
 
     def account_identity(context:)
-      me = request(context.http, context.credentials["api_key"], :get, "/me")
+      me = request(context, context.credentials["api_key"], :get, "/me")
       SP::StoreIdentity.new(provider_store_id: me.fetch("id").to_s, display_name: me["name"].presence || me["username"],
                             store_url: me["username"].presence && "https://jinxxy.com/#{me['username']}")
     end
@@ -52,7 +45,7 @@ module SignalcraftJinxxy
 
     def list_products(context:, cursor:)
       page = (cursor || 1).to_i
-      data = request(context.http, context.credentials["api_key"], :get, "/products?#{URI.encode_www_form(limit: PAGE_LIMIT, page: page)}")
+      data = request(context, context.credentials["api_key"], :get, "/products?#{URI.encode_www_form(limit: PAGE_LIMIT, page: page)}")
       products = Array(data["results"]).map do |item|
         SP::Product.new(provider_product_id: item.fetch("id").to_s, name: item["name"], url: item["url"],
                         currency: item["currency_code"].to_s.upcase.presence, list_price_minor: minor(item["base_price"]),
@@ -71,11 +64,11 @@ module SignalcraftJinxxy
       key = context.credentials["api_key"]
       state = context.state || {}
       seen = state.fetch("seen", {}).dup
-      currency = state["currency"] || store_currency(context.http, key)
+      currency = state["currency"] || store_currency(context, key)
       backfilled = state["backfilled"]
       page = (cursor || (backfilled ? 1 : state["resume_page"] || 1)).to_i
       @headroom = nil
-      data = request(context.http, key, :get, "/orders?#{URI.encode_www_form(limit: PAGE_LIMIT, page: page, sort_field: 'updated_at', sort_order: 'desc')}")
+      data = request(context, key, :get, "/orders?#{URI.encode_www_form(limit: PAGE_LIMIT, page: page, sort_field: 'updated_at', sort_order: 'desc')}")
       orders = []
       problems = {}
       changed = false
@@ -90,9 +83,9 @@ module SignalcraftJinxxy
           stopped = true
           break
         end
-        detail = request(context.http, key, :get, "/orders/#{URI.encode_www_form_component(id)}")
+        detail = request(context, key, :get, "/orders/#{URI.encode_www_form_component(id)}")
         first_gross = seen[id]&.split("|", -1)&.last.presence
-        result = order(context.http, key, detail, currency, first_gross)
+        result = order(context, key, detail, currency, first_gross)
         if result.is_a?(String) then problems[id] = result else orders << result end
         seen[id] = "#{mark}|#{first_gross || (result.gross_minor unless result.is_a?(String))}"
       end
@@ -109,7 +102,7 @@ module SignalcraftJinxxy
       body = { name: "SignalCraft #{label}", code: label, type: "PERCENTAGE", amount: percent,
                scope: product_ids.any? ? "PRODUCT" : "STORE" }
       body[:product_ids] = product_ids if product_ids.any?
-      data = request(context.http, context.credentials["api_key"], :post, "/discount_codes", json: body)
+      data = request(context, context.credentials["api_key"], :post, "/discount_codes", json: body)
       SP::AttributionCode.new(provider_code_id: data["id"].to_s, code: data["code"] || label, kind: "discount",
                               terms_summary: "#{percent}% off#{product_ids.any? ? " #{product_ids.size} products" : ''}")
     end
@@ -118,7 +111,7 @@ module SignalcraftJinxxy
 
     # The order with its buyer, checkout answers and license keys; a String is
     # returned for an order that can't be imported.
-    def order(http, key, item, currency, first_gross)
+    def order(context, key, item, currency, first_gross)
       payout = minor(item["payout_total"])
       return "payout_total missing" if payout.nil?
 
@@ -135,7 +128,7 @@ module SignalcraftJinxxy
       products = lines.select { |line| line["target_type"] == "DIGITAL_PRODUCT" }
       SP::Order.new(provider_order_id: item.fetch("id").to_s, ordered_at: Time.parse(item.fetch("paid_at").to_s), status: "completed",
                     currency: currency, gross_minor: gross, fee_minor: nil, refunded_minor: refunded,
-                    codes: discount_codes(http, key, lines), items: split(products, gross), customer: customer(item),
+                    codes: discount_codes(context, key, lines), items: split(products, gross), customer: customer(item),
                     responses: Array(item["checkout_fields"]).map { |field| { "label" => field["label"].to_s, "answer" => field["answer"].to_s } })
     end
 
@@ -156,18 +149,18 @@ module SignalcraftJinxxy
     end
 
     # DISCOUNT items name their code by id; the store's codes are read once per call.
-    def discount_codes(http, key, lines)
+    def discount_codes(context, key, lines)
       discounts = lines.select { |line| line["target_type"] == "DISCOUNT" }
       return [] if discounts.empty?
 
-      @codes ||= Array(request(http, key, :get, "/discount_codes?#{URI.encode_www_form(limit: 100)}")["results"])
+      @codes ||= Array(request(context, key, :get, "/discount_codes?#{URI.encode_www_form(limit: 100)}")["results"])
                  .to_h { |code| [code["id"].to_s, code["code"]] }
       discounts.filter_map { |line| @codes[line["target_id"].to_s] || line["name"] }
     end
 
     # Orders carry no currency; the store's products do.
-    def store_currency(http, key)
-      product = Array(request(http, key, :get, "/products?#{URI.encode_www_form(limit: 1, page: 1)}")["results"]).first
+    def store_currency(context, key)
+      product = Array(request(context, key, :get, "/products?#{URI.encode_www_form(limit: 1, page: 1)}")["results"]).first
       product && product["currency_code"].to_s.upcase.presence
     end
 
@@ -181,10 +174,10 @@ module SignalcraftJinxxy
 
     def low_headroom? = !@headroom.nil? && @headroom < RESERVED_REQUESTS
 
-    def request(http, key, verb, path, json: nil)
+    def request(context, key, verb, path, json: nil)
       options = { headers: { "x-api-key" => key } }
       options[:json] = json if json
-      response = http.public_send(verb, "#{self.class.api}#{path}", **options)
+      response = context.http.public_send(verb, "#{context.endpoint(:api)}#{path}", **options)
       @headroom = Integer(response.headers["x-ratelimit-remaining"], exception: false) || @headroom
       raise SP::ReauthorizationRequired, "Jinxxy did not accept the API key." if response.status == 401
       raise SP::ReauthorizationRequired, "The Jinxxy API key is missing a scope." if response.status == 403
@@ -229,9 +222,9 @@ end
 #                             a String is returned for an order that can't be imported.
 #   customer(item)
 #   split(products, gross)    Items carry no prices; the order's amount is split evenly between them (inferred).
-#   discount_codes(http, key, lines)  DISCOUNT items name their code by id; the store's codes are read once per
+#   discount_codes(context, key, lines)  DISCOUNT items name their code by id; the store's codes are read once per
 #                             call.
 #   store_currency(http, key) Orders carry no currency; the store's products do.
 #   minor(value)              Amounts are taken as cents, as the discount-code amounts are documented (inferred).
 #   low_headroom?
-#   request(http, key, verb, path, json: nil)
+#   request(context, key, verb, path, json: nil)

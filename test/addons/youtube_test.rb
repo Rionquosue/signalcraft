@@ -11,6 +11,7 @@ class YoutubeAddonTest < ActionDispatch::IntegrationTest
   setup do
     @api = FakeYoutube.new
     install_addon!("youtube")
+    use_provider_endpoints("youtube" => { "api" => @api.origin, "analytics" => @api.origin, "token" => @api.origin, "authorize" => @api.origin })
     PluginAppRegistration.create!(plugin_id: "youtube", instance_host: @api.origin, credentials_source: "operator_config",
                                   redirect_uri: "https://localhost/integrations/youtube/callback")
     @http = loopback_http

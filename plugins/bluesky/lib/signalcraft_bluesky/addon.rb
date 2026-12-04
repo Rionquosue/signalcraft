@@ -20,16 +20,9 @@ module SignalcraftBluesky
     # Blobs not referenced by a record are garbage-collected after about an hour.
     BLOB_LIFETIME = 45 * 60
     # Video (02-5, 11-9): one per post; verify the limits at implementation.
-    VIDEO_SERVICE = "https://video.bsky.app"
     MAX_VIDEO_BYTES = 300_000_000
     MAX_VIDEO_SECONDS = 600
     VIDEO_POLL = 5
-
-    class << self
-      attr_writer :video_service
-
-      def video_service = @video_service || VIDEO_SERVICE
-    end
 
     # --- Connecting ----------------------------------------------------------------
 
@@ -61,16 +54,16 @@ module SignalcraftBluesky
 
       identifier = callback_payload["identifier"].to_s.strip.delete_prefix("@")
       app_password = callback_payload["app_password"].to_s.strip
-      session = Client.new(context.http, context.instance_host)
+      session = Client.new(context.http, context.endpoint(:api))
                       .post("com.atproto.server.createSession", { identifier: identifier, password: app_password })
-      credential_set(session, identifier: identifier, app_password: app_password, entryway: context.instance_host)
+      credential_set(session, identifier: identifier, app_password: app_password, server: context.endpoint(:api))
     rescue SP::AuthenticationExpired, SP::ValidationError, SP::PermanentFailure
       raise SP::ReauthorizationRequired, "Bluesky did not accept that handle and app password."
     end
 
     def account_identity(context:, credentials:)
       profile = Client.for(context.http, credentials)
-                      .get("app.bsky.actor.getProfile", { actor: credentials["did"] }, token: credentials["access_jwt"])
+                      .get("app.bsky.actor.getProfile", { actor: credentials["did"] }, token: Client.access_token(credentials))
       SP::AccountIdentity.new(provider_account_id: credentials["did"], handle: profile["handle"] || credentials["handle"],
                               display_name: profile["displayName"].presence || profile["handle"] || credentials["handle"],
                               profile_url: "https://bsky.app/profile/#{profile['handle'] || credentials['did']}",
@@ -85,21 +78,21 @@ module SignalcraftBluesky
       return OAuth.new(context.http).refresh(credentials) if credentials["auth"] == "oauth"
 
       client = Client.for(context.http, credentials)
-      session = client.post("com.atproto.server.refreshSession", nil, token: credentials["refresh_jwt"])
+      session = client.post("com.atproto.server.refreshSession", nil, token: Client.refresh_token(credentials))
       credential_set(session, identifier: credentials["identifier"], app_password: credentials["app_password"],
-                              entryway: credentials["entryway"])
+                              server: context.endpoint(:api))
     rescue SP::AuthenticationExpired, SP::ValidationError
       raise SP::ReauthorizationRequired, "The Bluesky sign-in expired." if credentials["app_password"].to_s.empty?
 
       begin
-        session = Client.new(context.http, credentials["entryway"] || credentials["pds"]).post(
+        session = Client.new(context.http, context.endpoint(:api)).post(
           "com.atproto.server.createSession", { identifier: credentials["identifier"], password: credentials["app_password"] }
         )
       rescue SP::AuthenticationExpired, SP::ValidationError, SP::PermanentFailure
         raise SP::ReauthorizationRequired, "Bluesky no longer accepts the saved app password."
       end
       credential_set(session, identifier: credentials["identifier"], app_password: credentials["app_password"],
-                              entryway: credentials["entryway"])
+                              server: context.endpoint(:api))
     end
 
     def revoke_credentials(context:)
@@ -107,7 +100,7 @@ module SignalcraftBluesky
       return nil if credentials["auth"] == "oauth" # tokens expire; there is no app-password session to end
 
       Client.for(context.http, credentials)
-            .post("com.atproto.server.deleteSession", nil, token: credentials["refresh_jwt"])
+            .post("com.atproto.server.deleteSession", nil, token: Client.refresh_token(credentials))
     end
 
     # --- Publishing ----------------------------------------------------------------
@@ -146,7 +139,7 @@ module SignalcraftBluesky
       bytes = media.read(limit: MAX_IMAGE_BYTES)
       blob = Client.for(context.http, credentials).upload("com.atproto.repo.uploadBlob", bytes,
                                                                   content_type: media.content_type,
-                                                                  token: credentials["access_jwt"])
+                                                                  token: Client.access_token(credentials))
       SP::MediaResult.ready({ "blob" => blob.fetch("blob"), "width" => media.width, "height" => media.height },
                             expires_at: Time.now.utc + BLOB_LIFETIME)
     end
@@ -177,7 +170,7 @@ module SignalcraftBluesky
       begin
         created = Client.for(context.http, credentials).post(
           "com.atproto.repo.createRecord", { repo: credentials["did"], collection: COLLECTION, record: record },
-          token: credentials["access_jwt"], creates: true
+          token: Client.access_token(credentials), creates: true
         )
       rescue SP::UnknownOutcome => e
         raise SP::UnknownOutcome.new(e.message, receipt: receipt)
@@ -194,7 +187,7 @@ module SignalcraftBluesky
 
       listed = Client.for(context.http, credentials).get(
         "com.atproto.repo.listRecords", { repo: credentials["did"], collection: COLLECTION, limit: RECONCILE_WINDOW },
-        token: credentials["access_jwt"]
+        token: Client.access_token(credentials)
       )
       found = Array(listed["records"]).find { |item| item.dig("value", "createdAt") == created_at }
       return published(found["uri"], credentials, receipt, as: SP::ReconcileResult) if found
@@ -212,7 +205,7 @@ module SignalcraftBluesky
       found = {}
       uris.keys.each_slice(25) do |batch|
         query = batch.map { |uri| ["uris", uri] }
-        Array(client.get("app.bsky.feed.getPosts", query, token: credentials["access_jwt"])["posts"]).each do |view|
+        Array(client.get("app.bsky.feed.getPosts", query, token: Client.access_token(credentials))["posts"]).each do |view|
           found[uris[view["uri"]]] = { "likes" => ["likeCount", view["likeCount"]], "replies" => ["replyCount", view["replyCount"]],
                                        "reposts" => ["repostCount", view["repostCount"]], "quotes" => ["quoteCount", view["quoteCount"]] }
         end
@@ -240,13 +233,13 @@ module SignalcraftBluesky
     # polls its job until the blob is ready.
     def prepare_video(context, media, checkpoint)
       credentials = context.credentials
-      video = Client.new(context.http, self.class.video_service)
+      video = Client.new(context.http, context.endpoint(:video))
       job_id = checkpoint && checkpoint["job_id"]
       unless job_id
         raise SP::ValidationError, "This video is too large for Bluesky." if media.byte_size > MAX_VIDEO_BYTES
 
         limits = video.get("app.bsky.video.getUploadLimits", {},
-                           token: service_token(context, credentials, did_web(self.class.video_service), "app.bsky.video.getUploadLimits"))
+                           token: service_token(context, credentials, did_web(context.endpoint(:video)), "app.bsky.video.getUploadLimits"))
         unless limits["canUpload"]
           raise SP::RateLimited.new(limits["message"].presence || "Bluesky's daily video limit was reached.", scope: "account",
                                     retry_at: Time.now.utc.to_date.next_day.to_time, delivery_state: "not_submitted")
@@ -273,7 +266,7 @@ module SignalcraftBluesky
     def service_token(context, credentials, audience, method)
       Client.for(context.http, credentials)
             .get("com.atproto.server.getServiceAuth", { aud: audience, lxm: method, exp: Time.now.to_i + 1800 },
-                 token: credentials["access_jwt"]).fetch("token")
+                 token: Client.access_token(credentials)).fetch("token")
     end
 
     def did_web(origin) = "did:web:#{URI(Client.origin(origin)).host}"
@@ -321,13 +314,13 @@ module SignalcraftBluesky
              remote_url: "https://bsky.app/profile/#{credentials['handle'] || credentials['did']}/post/#{rkey}")
     end
 
-    def credential_set(session, identifier:, app_password:, entryway:)
+    def credential_set(session, identifier:, app_password:, server:)
       pds = session.dig("didDoc", "service")&.find { |s| s["id"].to_s.end_with?("#atproto_pds") }&.dig("serviceEndpoint")
       SP::CredentialSet.new(
         credentials: {
-          "did" => session["did"], "handle" => session["handle"], "access_jwt" => session["accessJwt"],
-          "refresh_jwt" => session["refreshJwt"], "pds" => Client.origin(pds || entryway),
-          "entryway" => entryway, "identifier" => identifier, "app_password" => app_password
+          "did" => session["did"], "handle" => session["handle"], "access_token" => session["accessJwt"],
+          "refresh_token" => session["refreshJwt"], "pds" => Client.origin(pds || server),
+          "identifier" => identifier, "app_password" => app_password
         },
         expires_at: token_expiry(session["accessJwt"]), scopes: []
       )

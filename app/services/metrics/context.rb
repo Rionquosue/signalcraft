@@ -3,6 +3,8 @@
 module Metrics
   # Account-level context for fetch_metrics (04, Context services).
   class Context
+    include AddonEndpoints::Access
+
     attr_reader :social_account, :settings
 
     def initialize(account)
@@ -17,6 +19,9 @@ module Metrics
     end
 
     def http = @http ||= SignalCraft::HttpClient.for_addons
+
+    def endpoint_plugin_id = social_account.plugin_id
+    def endpoint_instance_host = social_account.plugin_app_registration&.instance_host
   end
 end
 

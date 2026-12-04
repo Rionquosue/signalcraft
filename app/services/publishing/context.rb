@@ -4,6 +4,8 @@ module Publishing
   # Per-invocation context handed to an addon (design specifications/04,
   # Context services). Built fresh for each call; never global.
   class Context
+    include AddonEndpoints::Access
+
     # Checkpoints for one publish attempt, encrypted at rest.
     class Checkpoints
       def initialize(attempt)
@@ -46,6 +48,9 @@ module Publishing
     rescue JSON::ParserError
       {}
     end
+
+    def endpoint_plugin_id = social_account.plugin_id
+    def endpoint_instance_host = social_account.plugin_app_registration&.instance_host
 
     # Validated media of this account's workspace (04, Context services).
     def media_input(asset_id)

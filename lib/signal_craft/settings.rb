@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 require "pathname"
+require "json"
 require "uri"
 require "yaml"
 
@@ -119,6 +120,9 @@ module SignalCraft
     # Operator-registered provider apps (credentials_source operator_config),
     # as JSON: { "x": { "client_id": "...", "client_secret": "..." }, ... }.
     define :provider_app_credentials, :string, secret: true
+    # Replacements for addon endpoints (04, Manifest: endpoints), e.g. to go
+    # through a proxy or reach a test server: { "x": { "api": "https://..." } }.
+    define :provider_endpoints, :endpoint_map, default: {}
     # Private hosts addons may reach, such as a LAN-only Mastodon instance
     # (02, Security and operations). Everything private is blocked otherwise.
     define :outbound_private_hosts, :list
@@ -290,6 +294,8 @@ module SignalCraft
         value
       when :budget_map
         coerce_budget_map(key, raw, source)
+      when :endpoint_map
+        coerce_endpoint_map(key, raw, source)
       else
         raise ArgumentError, "unknown setting type #{definition.type}"
       end
@@ -337,6 +343,23 @@ module SignalCraft
         @errors << "#{key}: budget for #{plugin} must not be negative (from #{source})" if dollars.negative?
         [plugin, (dollars * 1_000_000).round] # stored in micro-dollars
       end.freeze
+    end
+
+    # { plugin_id => { endpoint name => http(s) base URL } }, from YAML or JSON.
+    def coerce_endpoint_map(key, raw, source)
+      hash = raw.is_a?(String) ? JSON.parse(raw) : raw
+      raise ArgumentError unless hash.is_a?(Hash) && hash.values.all?(Hash)
+
+      hash.to_h do |plugin, endpoints|
+        plugin = plugin.to_s
+        @errors << "#{key}: '#{plugin}' is not a plugin id (from #{source})" unless plugin.match?(/\A[a-z][a-z0-9_]{0,63}\z/)
+        urls = endpoints.to_h do |name, url|
+          [name.to_s, coerce_url("#{key}.#{plugin}.#{name}", url.to_s, {}, source)]
+        end
+        [plugin, urls.freeze]
+      end.freeze
+    rescue JSON::ParserError
+      raise ArgumentError
     end
 
     def check_min_length(key, value, opts)

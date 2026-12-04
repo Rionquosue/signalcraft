@@ -8,7 +8,6 @@ module SignalcraftX
   # the host reserves `estimate_cost` against the monthly budget first.
   class Addon
     SP = SignalCraft::SocialPublisher
-    API_HOST = "api.x.com"
     SCOPES = "tweet.read tweet.write users.read media.write offline.access"
     # Price per post from the summary reviewed (02-4, Cost); verify in the console.
     POST_COST_MICROS = 15_000
@@ -39,7 +38,7 @@ module SignalcraftX
       query = URI.encode_www_form(response_type: "code", client_id: context.client_credentials["client_id"],
                                   redirect_uri: callback_url, scope: SCOPES, state: state,
                                   code_challenge: pkce_challenge, code_challenge_method: "S256")
-      SP::AuthorizationRequest.new(url: "#{authorize_origin(context)}/i/oauth2/authorize?#{query}")
+      SP::AuthorizationRequest.new(url: "#{context.endpoint(:authorize)}/i/oauth2/authorize?#{query}")
     end
 
     def exchange_authorization(context:, callback_payload:, callback_url:, pkce_verifier:)
@@ -53,14 +52,14 @@ module SignalcraftX
     end
 
     def account_identity(context:, credentials:)
-      user = Client.new(context.http, api_host(context), token: credentials["access_token"]).get("/2/users/me").fetch("data")
+      user = Client.new(context.http, context.endpoint(:api), token: credentials["access_token"]).get("/2/users/me").fetch("data")
       SP::AccountIdentity.new(provider_account_id: user.fetch("id"), display_name: user["name"], handle: user["username"],
                               profile_url: "https://x.com/#{user['username']}", account_type: "personal")
     end
 
     def revoke_credentials(context:)
       client = context.client_credentials
-      Client.new(context.http, api_host(context)).post("/2/oauth2/revoke", form: {
+      Client.new(context.http, context.endpoint(:api)).post("/2/oauth2/revoke", form: {
                                                          token: context.credentials["refresh_token"], client_id: client["client_id"]
                                                        }, headers: basic(client))
     end
@@ -185,27 +184,16 @@ module SignalcraftX
 
     private
 
-    def api_host(context) = context.respond_to?(:instance_host) ? context.instance_host : context.credentials["api_host"] || API_HOST
-
-    # Tests point the registration at a local server; the real one signs in on x.com.
-    def authorize_origin(context)
-      context.instance_host == API_HOST ? "https://x.com" : Client.origin(context.instance_host)
-    end
-
-    def client(context)
-      credentials = context.credentials
-      Client.new(context.http, credentials["api_host"] || API_HOST, token: credentials["access_token"])
-    end
+    def client(context) = Client.new(context.http, context.endpoint(:api), token: context.credentials["access_token"])
 
     def basic(client) = { "Authorization" => "Basic #{Base64.strict_encode64("#{client['client_id']}:#{client['client_secret']}")}" }
 
     def token(context, **form)
       client = context.client_credentials
-      data = Client.new(context.http, api_host(context))
+      data = Client.new(context.http, context.endpoint(:api))
                    .post("/2/oauth2/token", form: form.merge(client_id: client["client_id"]), headers: basic(client))
       SP::CredentialSet.new(
-        credentials: { "access_token" => data.fetch("access_token"), "refresh_token" => data["refresh_token"],
-                       "api_host" => api_host(context) },
+        credentials: { "access_token" => data.fetch("access_token"), "refresh_token" => data["refresh_token"] },
         expires_at: data["expires_in"] && Time.now.utc + data["expires_in"].to_i, scopes: data["scope"].to_s.split
       )
     rescue SP::ValidationError, SP::AuthenticationExpired

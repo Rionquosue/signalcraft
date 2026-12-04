@@ -33,3 +33,7 @@ hosts:
   - graph.instagram.com
   - api.instagram.com
   - www.instagram.com
+endpoints:
+  api: https://graph.instagram.com
+  token: https://api.instagram.com
+  authorize: https://www.instagram.com

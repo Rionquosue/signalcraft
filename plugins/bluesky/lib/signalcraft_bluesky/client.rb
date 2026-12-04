@@ -24,6 +24,11 @@ module SignalcraftBluesky
       new(http, base, dpop: dpop)
     end
 
+    # The session tokens under the names every addon uses; accounts saved
+    # before the rename kept them as access_jwt and refresh_jwt.
+    def self.access_token(credentials) = credentials["access_token"] || credentials["access_jwt"]
+    def self.refresh_token(credentials) = credentials["refresh_token"] || credentials["refresh_jwt"]
+
     # An https origin for a host name; a full origin is kept as given.
     def self.origin(host_or_url)
       value = host_or_url.to_s.chomp("/")

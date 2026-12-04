@@ -12,6 +12,7 @@ class XAddonTest < ActionDispatch::IntegrationTest
   setup do
     @api = FakeX.new
     @plugin = install_addon!("x")
+    use_provider_endpoints("x" => { "api" => @api.origin, "authorize" => @api.origin })
     PluginAppRegistration.create!(plugin_id: "x", instance_host: @api.origin, credentials_source: "operator_config",
                                   redirect_uri: "https://localhost/integrations/x/callback")
     @http = loopback_http
@@ -37,7 +38,7 @@ class XAddonTest < ActionDispatch::IntegrationTest
       get integration_callback_path("x"), params: { state: state, code: "good-code" }
     end
     account = SocialAccount.find_by!(provider_account_id: FakeX::USER_ID)
-    JSON.parse(account.credentials)["api_host"] == @api.origin ? account : flunk("api host not stored")
+    account
   end
 
   def run_until_done(target, budget: 25_000_000, rounds: 8)

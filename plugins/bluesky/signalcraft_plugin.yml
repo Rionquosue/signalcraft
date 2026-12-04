@@ -23,3 +23,9 @@ capabilities:
   metrics: [likes, replies, reposts, quotes]
 hosts:
   - bsky.social
+  - video.bsky.app
+  - plc.directory
+endpoints:
+  api: instance
+  video: https://video.bsky.app
+  plc: https://plc.directory

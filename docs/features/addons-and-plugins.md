@@ -28,6 +28,19 @@ its declared settings; secret settings are encrypted.
   `outbound_private_hosts`.
 - Addons return `SignalCraft::SocialPublisher` types and raise its
   normalized errors.
+- Every addon finds its provider the same way. The manifest's `endpoints`
+  names each base URL by purpose (`api`, `authorize`, `token`, `video`, ...)
+  as an https URL on one of its `hosts`, or `instance` for the server the
+  account was connected to (Mastodon, the Bluesky entryway). Code asks for
+  `context.endpoint(:api)` (`AddonEndpoints`) and keeps no provider URLs of
+  its own, and credentials never store a base URL. The deployment can replace
+  any endpoint with `provider_endpoints` (a proxy, or a test server).
+- Every addon uses the same names for its keys. Operator apps in
+  `provider_app_credentials` use `client_id` and `client_secret` (TikTok sends
+  `client_id` as its `client_key`; an older `client_key` entry is still read).
+  Account credentials use `access_token` and `refresh_token` (Bluesky accounts
+  saved as `access_jwt` / `refresh_jwt` are still read), and pasted keys use
+  `api_key`. Clients are built as `Client.new(http, base_url, token:)`.
 
 ## Code
 
@@ -37,15 +50,16 @@ its declared settings; secret settings are encrypted.
 | Manifests, registry, lock | `lib/signal_craft/plugins/` |
 | Loading | `app/services/publishing/addons.rb`, `PluginRegistrySync` |
 | HTTP client | `lib/signal_craft/http_client.rb` |
+| Endpoints | `app/services/addon_endpoints.rb` |
 | Settings page | `Settings::PluginsController`, `WorkspacePlugin` |
 | Packaging guide | `plugins/README.md` |
 
 ## Settings
 
-`outbound_private_hosts`, `provider_app_credentials`.
+`outbound_private_hosts`, `provider_app_credentials`, `provider_endpoints`.
 
 ## Tests
 
 `test/lib/plugin_manifest_test.rb`, `test/lib/plugin_registry_test.rb`,
-`plugin_registry_sync_test`, `http_client_test`,
+`test/lib/settings_test.rb`, `plugin_registry_sync_test`, `http_client_test`, `addon_endpoints_test`,
 `test/controllers/settings/plugins_controller_test.rb`.

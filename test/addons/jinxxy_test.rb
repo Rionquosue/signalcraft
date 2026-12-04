@@ -8,8 +8,8 @@ require "test_helper"
 class JinxxyAddonTest < ActionDispatch::IntegrationTest
   setup do
     @api = FakeJinxxy.new
-    SignalcraftJinxxy::Addon.api = @api.origin
     install_addon!("jinxxy")
+    use_provider_endpoints("jinxxy" => { "api" => @api.origin })
     @http = loopback_http
     sign_in_as users(:bob)
     with_addon_http(@http) do
@@ -20,7 +20,6 @@ class JinxxyAddonTest < ActionDispatch::IntegrationTest
 
   teardown do
     @api.stop
-    SignalcraftJinxxy::Addon.api = nil
   end
 
   def import! = with_addon_http(@http) { Stores::Importer.new(@store.reload).run }
