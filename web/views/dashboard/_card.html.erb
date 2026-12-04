@@ -31,7 +31,12 @@
   <% end %>
   <% media = target.effective_media %>
   <% if media.any? %>
-    <div class="media"><%= media_summary(media) %></div>
+    <div class="media">
+      <span class="media-thumbs" aria-hidden="true">
+        <% media.first(4).each do |item| %><%= queue_thumbnail(item.media_asset) %><% end %>
+      </span>
+      <span><%= media_summary(media) %></span>
+    </div>
   <% end %>
   <p class="sub origin"><%= content_origin(target) %></p>
   <div class="cardfoot">

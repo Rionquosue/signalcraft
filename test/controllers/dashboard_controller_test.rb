@@ -93,6 +93,26 @@ class DashboardControllerTest < ActionDispatch::IntegrationTest
     sign_in_as users(:alice)
     get root_path
     assert_select ".card .media", "1 image"
+    assert_select ".card .media img.mini[src=?][alt='']", media_asset_path(asset)
+  end
+
+  test "a card for media that isn't ready shows a placeholder, not a broken image" do
+    asset = original_asset(state: "uploaded")
+    target = post_targets(:launch_bluesky)
+    PostMedia.create!(workspace_id: target.workspace_id, post: target.post, media_asset: asset, position: 0)
+    sign_in_as users(:alice)
+    get root_path
+    assert_select ".card .media span.mini"
+    assert_select ".card .media img", 0
+  end
+
+  test "a long handle can wrap at its dots instead of mid-word" do
+    post_targets(:launch_bluesky).social_account.update!(handle: "someone.example.social")
+    sign_in_as users(:alice)
+    get root_path
+    assert_select ".colhead .sub", text: /@someone\.example\.social/ do |subs|
+      assert_equal 2, subs.first.css("wbr").size, "a break after each dot, none after the leading @"
+    end
   end
 
   test "owners see media storage use, with a warning near the quota (11-5)" do
@@ -120,4 +140,6 @@ end
 #   test "the list view shows every account's publications in time order"
 #   test "the account filter narrows the columns"
 #   test "a card with media says what it carries"
+#   test "a card for media that isn't ready shows a placeholder, not a broken image"
+#   test "a long handle can wrap at its dots instead of mid-word"
 #   test "owners see media storage use, with a warning near the quota (11-5)"

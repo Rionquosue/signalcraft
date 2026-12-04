@@ -29,10 +29,10 @@ a { color: var(--accent); }
 .button { text-decoration: none; }
 .button.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 
-.form { display: grid; gap: 8px; }
+.form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
 .form label { font-weight: 600; margin-top: 8px; }
 .form input[type="email"], .form input[type="password"], .form input[type="text"] {
-  min-height: 36px; padding: 8px 12px; font: inherit; color: var(--text); background: var(--surface);
+  width: 100%; min-height: 36px; padding: 8px 12px; font: inherit; color: var(--text); background: var(--surface);
   border: 1px solid var(--border-control); border-radius: var(--radius-control);
 }
 .form .button { margin-top: 16px; justify-self: start; }

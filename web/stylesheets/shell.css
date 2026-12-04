@@ -35,12 +35,16 @@
 .menu-panel {
   position: absolute; right: 0; top: calc(100% + 6px); min-width: 220px; padding: 8px;
   background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-card);
-  box-shadow: 0 12px 35px #17203324; display: grid; gap: 4px;
+  box-shadow: 0 12px 35px #17203324; display: grid; gap: 4px; max-width: calc(100vw - 32px);
 }
 .menu-panel .button { width: 100%; justify-content: center; }
 .nav-menu { display: none; }
 
-.layout { display: grid; grid-template-columns: 208px 1fr; min-height: calc(100vh - 64px); }
+.layout {
+  display: grid; grid-template-columns: 208px 1fr; min-height: calc(100vh - 64px);
+  --rail-width: 208px;
+  background: linear-gradient(to right, var(--surface) calc(var(--rail-width) - 1px), var(--border) 0 var(--rail-width), transparent 0);
+}
 .rail {
   padding: 18px 12px; background: var(--surface); border-right: 1px solid var(--border);
   position: sticky; top: 64px; align-self: start; height: calc(100vh - 64px); overflow-y: auto;
@@ -71,13 +75,13 @@
 .bare-main { max-width: 420px; margin: 10vh auto; padding: 0 16px; }
 
 @media (max-width: 1279px) {
-  .layout { grid-template-columns: 64px 1fr; }
+  .layout { grid-template-columns: 64px 1fr; --rail-width: 64px; }
   .rail { padding: 18px 10px; }
   .rail .nav { justify-content: center; padding: 10px 0; }
   .rail .lbl, .rail .rail-heading { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 @media (max-width: 899px) {
-  .layout { grid-template-columns: 1fr; }
+  .layout { grid-template-columns: 1fr; background: none; }
   .rail { display: none; }
   .nav-menu { display: block; }
   .nav-menu .menu-panel { left: 0; right: auto; min-width: 240px; }

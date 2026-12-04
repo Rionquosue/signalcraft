@@ -38,11 +38,18 @@ module QueueHelper
   def account_summary(account, targets)
     queued, scheduled = targets.partition(&:queue?)
     parts = [platform_name(account)]
-    parts << "@#{account.handle.delete_prefix('@')}" if account.handle.present?
+    parts << breakable_handle(account.handle) if account.handle.present?
     parts << "#{queued.size} queued" if queued.any?
     parts << "#{scheduled.size} scheduled" if scheduled.any?
     parts << "Nothing scheduled" if targets.empty?
-    parts.join(" · ")
+    safe_join(parts, " · ")
+  end
+
+  # "@name@server.example" with line-break opportunities after each "@" and
+  # ".", so a long handle wraps at its parts instead of mid-word.
+  def breakable_handle(handle)
+    pieces = "@#{handle.to_s.delete_prefix('@')}".split(/(?<=\.)|(?<=\w@)/)
+    safe_join(pieces.flat_map { |piece| [piece, tag.wbr] }[0...-1])
   end
 
   # "Shared post", plus what this platform's copy changed (the badge says
@@ -53,6 +60,18 @@ module QueueHelper
   end
 
   # "1 image", "2 videos", "1 image and 1 video", from a target's media items.
+  # A small square preview for a queue card (sheet 05, Queue card anatomy):
+  # the image, a video's poster frame, or a placeholder while media is not
+  # ready or has no still.
+  def queue_thumbnail(asset)
+    still = if asset.ready? && asset.media_kind == "image" then asset
+            elsif asset.ready? && asset.media_kind == "video" then Media.thumbnail_for(asset)
+            end
+    return tag.span(class: "mini") unless still
+
+    image_tag media_asset_path(still), alt: "", class: "mini", loading: "lazy", decoding: "async"
+  end
+
   def media_summary(media)
     media.map(&:media_asset).group_by { |asset| asset.media_kind || "file" }.map { |kind, list| pluralize(list.size, kind) }.to_sentence
   end

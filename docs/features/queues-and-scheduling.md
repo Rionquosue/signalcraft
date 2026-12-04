@@ -10,7 +10,10 @@ giving two posts the same slot.
 ## How to use it
 
 - **Queue page** (`/`, the dashboard): one column per account with its
-  queued cards in sheet 05's status language.
+  queued cards in sheet 05's status language. A card with media shows up to
+  four small previews (a video's poster frame, or a plain square while media
+  is still being prepared) above its media count. Card actions sit on their
+  own row under the status badges.
 - **Slots:** edit an account's weekdays and local times; the editor shows the
   next ten occurrences.
 - **Reorder:** drag a card to a new place in its column, or use Move up /
@@ -58,3 +61,8 @@ giving two posts the same slot.
 
 Nothing from sheet 11-3. On touch screens, hold a card for about half a
 second to pick it up, then move and lift.
+
+Card previews load each image's original file; a small preview copy would
+load faster for very large images. Cards marked "Publication unconfirmed"
+offer only "Copy to new draft": sheet 05's Check status, Open account and
+"I verified it was not published" actions are not built.
