@@ -50,6 +50,8 @@ with a "Verify at implementation" list.
 - **Posts:** weighted 280-character limit, images and chunked video with
   processing polls, alt text. Images over 5 MB or of another type get a
   JPEG copy (q85, up to 4096 px), shrunk again if the copy is still over 5 MB.
+  X takes video only as MP4 or MOV; other video (WebM, …) gets an MP4 copy
+  (H.264/AAC, up to 1920 px on the longer side, even dimensions).
 - **Cost:** paid API. Each post and metric read is priced and counted
   against `provider_budgets`; the composer shows the price.
 - **Metrics:** read at 24 hours and 7 days only, to limit cost.

@@ -121,6 +121,15 @@ class XAddonTest < ActionDispatch::IntegrationTest
     assert_nil SignalcraftX::Addon.new.media_variant(context: nil, media: media.dup.tap { |m| m.byte_size = 4 * 1024 * 1024 })
   end
 
+  test "video other than MP4 or MOV gets an MP4 copy no larger than 1920 px" do
+    webm = SignalCraft::SocialPublisher::MediaInput.new(asset_id: "v", content_type: "video/webm", byte_size: 1000,
+                                                        media_kind: "video", width: 3840, height: 2160)
+    spec = SignalcraftX::Addon.new.media_variant(context: nil, media: webm)
+    assert_equal ["transcode", "mp4", { "width" => 1920, "height" => 1080, "fit" => "contain", "quality" => 23 }],
+                 spec.values_at(:operation, :output_format, :parameters)
+    assert_nil SignalcraftX::Addon.new.media_variant(context: nil, media: webm.dup.tap { |m| m.content_type = "video/quicktime" })
+  end
+
   test "images use the simple upload with alt text" do
     account = connect!
     image = ready!(Random.bytes(3000), kind: "image", type: "image/png")

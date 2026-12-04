@@ -15,6 +15,9 @@ module SignalcraftX
     POST_WITH_LINK_COST_MICROS = 200_000
     IMAGE_TYPES = %w[image/jpeg image/png image/gif image/webp].freeze
     MAX_IMAGE_BYTES = 5 * 1024 * 1024
+    # Video X accepts (media/upload/initialize media_type), and the copy's longer side.
+    VIDEO_TYPES = %w[video/mp4 video/quicktime].freeze
+    MAX_VIDEO_SIDE = 1920
     MAX_IMAGES = 4
     CHUNK_BYTES = 4 * 1024 * 1024
     # Progress is checkpointed (returned as pending) after this many segments.
@@ -76,8 +79,11 @@ module SignalcraftX
       true
     end
 
-    # Images over 5 MB or of another type become a JPEG; video is sent as is.
+    # Images over 5 MB or of another type become a JPEG. X takes video only as
+    # MP4 or MOV, so other video gets an MP4 copy (H.264/AAC-LC), at most
+    # 1920 px on its longer side; MP4 and MOV are sent as they are.
     def media_variant(context:, media:)
+      return video_variant(media) if media.media_kind == "video"
       return nil unless media.media_kind == "image"
       return nil if IMAGE_TYPES.include?(media.content_type) && media.byte_size <= MAX_IMAGE_BYTES
 
@@ -262,6 +268,14 @@ module SignalcraftX
 
       factor = Math.sqrt(MAX_IMAGE_BYTES * 0.9 / estimate)
       [[(width * factor).floor, 16].max, [(height * factor).floor, 16].max]
+    end
+
+    def video_variant(media)
+      return nil if VIDEO_TYPES.include?(media.content_type)
+
+      width, height = within(media.width.to_i, media.height.to_i, MAX_VIDEO_SIDE).map { |side| side - (side % 2) }
+      { operation: "transcode", output_format: "mp4", variant_key: "x-mp4-#{width}x#{height}",
+        parameters: { "width" => width, "height" => height, "fit" => "contain", "quality" => 23 } }
     end
 
     def within(width, height, side)
