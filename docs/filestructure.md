@@ -29,7 +29,7 @@ signalcraft/
 ├── Dockerfile                 Production image (web, jobs and media roles)
 ├── design specifications/     Authoritative design sheets 01–10, the 11 series for unbuilt features, 08_schema.sql
 ├── docs/
-│   ├── for_agents/            Rules for AI agents: for_agents, script_structure, bugcheck
+│   ├── for_agents/            Rules for AI agents: for_agents, script_structure, bugcheck, plugin_standard
 │   ├── features/              One document per built feature
 │   ├── filestructure.md       This file
 │   ├── variables.md           Settings, environment variables, secret files, recurring jobs

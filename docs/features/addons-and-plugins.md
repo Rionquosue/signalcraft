@@ -41,6 +41,10 @@ its declared settings; secret settings are encrypted.
   Account credentials use `access_token` and `refresh_token` (Bluesky accounts
   saved as `access_jwt` / `refresh_jwt` are still read), and pasted keys use
   `api_key`. Clients are built as `Client.new(http, base_url, token:)`.
+- `docs/for_agents/plugin_standard.md` sets these names and the format of
+  manifests, credentials and settings for every addon;
+  `test/lib/plugin_standard_test.rb` checks the manifest rules on each one.
+  Every boolean, number and fixed-choice setting has a default.
 
 ## Code
 
@@ -53,6 +57,7 @@ its declared settings; secret settings are encrypted.
 | Endpoints | `app/services/addon_endpoints.rb` |
 | Settings page | `Settings::PluginsController`, `WorkspacePlugin` |
 | Packaging guide | `plugins/README.md` |
+| Interface and settings standard | `docs/for_agents/plugin_standard.md` |
 
 ## Settings
 
@@ -60,6 +65,6 @@ its declared settings; secret settings are encrypted.
 
 ## Tests
 
-`test/lib/plugin_manifest_test.rb`, `test/lib/plugin_registry_test.rb`,
+`test/lib/plugin_manifest_test.rb`, `test/lib/plugin_standard_test.rb`, `test/lib/plugin_registry_test.rb`,
 `test/lib/settings_test.rb`, `plugin_registry_sync_test`, `http_client_test`, `addon_endpoints_test`,
 `test/controllers/settings/plugins_controller_test.rb`.

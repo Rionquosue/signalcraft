@@ -27,7 +27,9 @@ settings:
     help: Role IDs separated by commas, from the destination's allowed list
   - key: publish_announcement
     type: boolean
+    default: false
     label: Publish to followers (announcement channels)
   - key: suppress_link_previews
     type: boolean
+    default: false
     label: Hide link previews

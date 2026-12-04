@@ -23,7 +23,9 @@ capabilities:
 settings:
   - key: silent
     type: boolean
+    default: false
     label: Send without notification
   - key: suppress_link_previews
     type: boolean
+    default: false
     label: Hide link previews

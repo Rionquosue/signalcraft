@@ -16,6 +16,7 @@ capabilities:
 settings:
   - key: platform_fee_percent
     type: decimal
+    default: 0
     label: Jinxxy fee (%)
     help: Leave at 0 if Jinxxy's order payouts already exclude its fee
   - key: payment_fee_percent

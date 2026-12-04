@@ -144,6 +144,7 @@ is added, renamed or removed.
 
 | Class or module | File | Purpose |
 |---|---|---|
+| `AddonEndpoints` | `app/services/addon_endpoints.rb` | Where an addon sends its requests: the manifest's named `endpoints`, the connection's server for `instance`, or the deployment's `provider_endpoints` replacement (design specifications/04, Manifest and discovery). |
 | `Composer` | `app/services/composer.rb` | The composer's schedule table: one row per target with its mode and time (design specifications/05, Composer and independent publishing times). |
 | `Customers::Directory` | `app/services/customers/directory.rb` | The Customers page's list: search and pages over decrypted customers (11-12). |
 | `Customers::Export` | `app/services/customers/export.rb` | Export customers as CSV, safe from spreadsheet formulas (11-12). |
