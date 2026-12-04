@@ -88,7 +88,8 @@ isolated FFmpeg service before it's ever shown or published.
 
 `test/services/media/` (library, scan, uploads, processor, probe, FFmpeg
 client), `uploads_controller_test`, `media_assets_controller_test`,
-`media_fetches_controller_test`, `media_asset_test`, `bin/deploy-smoke`.
+`media_fetches_controller_test`, `media_asset_test`, `workspace_test`
+(quotas above 2 GiB), `bin/deploy-smoke`.
 
 ## Housekeeping
 

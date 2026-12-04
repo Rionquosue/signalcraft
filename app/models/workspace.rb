@@ -13,7 +13,7 @@ class Workspace < ApplicationRecord
   has_many :store_accounts, dependent: :restrict_with_error
   has_many :customers, dependent: :restrict_with_error
 
-  attribute :media_quota_bytes, :integer, default: -> { SignalCraft.settings.workspace_media_quota_bytes }
+  attribute :media_quota_bytes, default: -> { SignalCraft.settings.workspace_media_quota_bytes }
   attribute :default_timezone, :string, default: -> { SignalCraft.settings.default_timezone }
 
   validates :name, presence: true, length: { maximum: 100 }
