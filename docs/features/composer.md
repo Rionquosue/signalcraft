@@ -43,6 +43,9 @@ the others.
   checked under a row lock.
 - Platforms that need media (Instagram, TikTok, YouTube) show "Needs a photo
   or video". The X row shows the price when a budget applies.
+- The "will publish now" confirmation is the composer page again with a
+  422 status: Turbo shows a form response only when it redirects or reports
+  an error, so a 200 would leave the button doing nothing.
 
 ## Code
 

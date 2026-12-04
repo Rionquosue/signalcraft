@@ -103,7 +103,7 @@ class PostsControllerTest < ActionDispatch::IntegrationTest
     rows = { now_target.id => { mode: "now" }, later.id => { mode: "queue" } }
 
     schedule(record, rows)
-    assert_response :success
+    assert_response :unprocessable_content
     assert_select ".confirm", /Studio.*will publish now/m
     assert now_target.reload.draft?
 

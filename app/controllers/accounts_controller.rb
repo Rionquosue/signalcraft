@@ -6,6 +6,13 @@
 class AccountsController < ApplicationController
   include WorkspaceAccess
 
+  # Connect and Reconnect redirect to the provider's sign-in page, and browsers
+  # apply form-action to that redirect. The provider can be any server (a
+  # Mastodon instance, a Bluesky PDS), so this page allows any HTTPS origin.
+  content_security_policy do |policy|
+    policy.form_action :self, :https
+  end
+
   def index
     @workspace = selected_workspace(params[:workspace_id])
     return unless @workspace

@@ -22,6 +22,14 @@ posts to that account wait until it's reconnected.
   credential form (Bluesky's atproto OAuth). The host then keeps the
   addon's own sign-in state, encrypted, with the pending sign-in
   (`oauth_states.addon_state`, schema 1.6).
+- **Provider apps:** the first Connect for a server creates its app
+  registration. Mastodon registers an app on each server (`register_app`);
+  X, YouTube, TikTok and Instagram use the operator's app from
+  `provider_app_credentials`, and without an entry there the page says the
+  server isn't set up for that provider.
+- **Leaving for the provider:** browsers check the page's `form-action`
+  policy against the redirect after Connect, so the Accounts page allows
+  any HTTPS origin there; other pages keep `'self'`.
 - **Credential forms:** the addon declares fields; secrets are never shown
   again after saving.
 - **Storage:** credentials are encrypted with Active Record encryption.
@@ -49,8 +57,9 @@ posts to that account wait until it's reconnected.
 
 ## Tests
 
-`accounts_controller_test`, `credential_refresh_test`, `reencryption_test`,
-`key_rotation_test`, and each addon test.
+`accounts_controller_test`, `accounts_csp_test`, `connection_test`,
+`credential_refresh_test`, `reencryption_test`, `key_rotation_test`, and
+each addon test.
 
 ## Not built yet
 

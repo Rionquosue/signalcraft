@@ -41,18 +41,29 @@ module Accounts
       return existing if existing
 
       redirect_uri = "#{SignalCraft.settings.public_base_url.to_s.chomp('/')}/integrations/#{plugin.plugin_id}/callback"
-      if interactive?(plugin)
-        addon = Publishing::Addons.publisher_for(plugin)
-        return nil unless addon.respond_to?(:register_app)
-
+      addon = interactive?(plugin) && Publishing::Addons.publisher_for(plugin)
+      if addon.respond_to?(:register_app)
         client = addon.register_app(http: SignalCraft::HttpClient.for_addons, instance_host: host, redirect_uri: redirect_uri)
         attributes = { credentials_source: "stored", client_credentials: JSON.generate(client) }
+      elsif interactive?(plugin)
+        # X, YouTube, TikTok, Instagram: the operator's app from deployment secrets (08).
+        return nil unless operator_app?(plugin)
+
+        attributes = { credentials_source: "operator_config" }
       else
         attributes = { credentials_source: "operator_config" }
       end
       PluginAppRegistration.create_or_find_by!(plugin_id: plugin.plugin_id, instance_host: host) do |registration|
         registration.assign_attributes(redirect_uri: redirect_uri, **attributes)
       end
+    end
+
+    # True when the deployment's provider_app_credentials name a client for this addon.
+    def operator_app?(plugin)
+      apps = JSON.parse(SignalCraft.settings.provider_app_credentials.to_s.presence || "{}")
+      apps.is_a?(Hash) && apps.dig(plugin.plugin_id, "client_id").present?
+    rescue JSON::ParserError
+      false
     end
 
     def addon_for(registration)

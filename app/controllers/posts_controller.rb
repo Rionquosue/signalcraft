@@ -113,7 +113,9 @@ class PostsController < ApplicationController
     @confirm_now = @composer.now_rows
     @confirm_action = params[:commit_action]
     @tab = @composer.rows.first&.target
-    render :edit
+    # Turbo only renders a form response that redirects or has an error
+    # status; a 200 here would be dropped and the button would do nothing.
+    render :edit, status: :unprocessable_content
   end
 
   # The first autosave on the New post page creates the draft (11-2); the
