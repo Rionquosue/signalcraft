@@ -21,6 +21,7 @@ module Media
     LEASE = 10.minutes
     MAX_ATTEMPTS = 5
     POLL_INTERVAL = 2.seconds
+    BUSY_WAIT = 5 # seconds
     METADATA_LIMIT = 1.megabyte
     # Media problems found while validating an original reject it for good.
     REJECTING_ERRORS = %w[invalid_media unsupported_media duration_exceeded dimensions_exceeded duplicate_media].freeze
@@ -282,6 +283,13 @@ module Media
         # The job was lost in a processor restart, expired or was removed:
         # resubmit from the library original (03, Client recovery).
         resubmit(error.code)
+      elsif busy?(error)
+        # The service turned the work away for now (01, Concurrency and
+        # capacity): wait as told without using up an attempt. The processing
+        # deadline still bounds the wait.
+        attempts = request.submitting? ? request.attempt_count - 1 : request.attempt_count
+        fenced_update!(state: request.submitting? ? "pending" : request.state, attempt_count: attempts,
+                       next_attempt_at: busy_until(error.retry_after))
       elsif error.retryable? && request.attempt_count < MAX_ATTEMPTS
         # Submission already counted its attempt; failed polls and downloads count here.
         attempts = request.submitting? ? request.attempt_count : request.attempt_count + 1
@@ -320,6 +328,18 @@ module Media
 
     def poll_at(retry_after = nil)
       now + (retry_after || POLL_INTERVAL).to_f + rand * 0.5
+    end
+
+    # 429 (this consumer's job or rate limit) and 503 capacity_exhausted
+    # (03, Synchronous HTTP errors) are back-pressure, not failures.
+    def busy?(error)
+      error.status == 429 || (error.status == 503 && error.code == "capacity_exhausted")
+    end
+
+    # Retry-After, at least BUSY_WAIT, with jitter so waiting requests spread out.
+    def busy_until(retry_after)
+      delay = [retry_after.to_i, BUSY_WAIT].max
+      now + delay + rand * delay * 0.5
     end
 
     # Capped exponential backoff with jitter: about 10 s, 20 s, 40 s, 80 s, 160 s.

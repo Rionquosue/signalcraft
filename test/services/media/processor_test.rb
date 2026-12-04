@@ -176,6 +176,20 @@ test "an identical copy of a ready original is rejected as a duplicate" do
     assert request.reload.completed?
   end
 
+  test "a busy service does not use up the request's attempts" do
+    request = transcode(original_asset)
+    (Media::Processor::MAX_ATTEMPTS + 2).times do
+      @ffmpeg.fail_next(429, "rate_limited", retry_after: 3)
+      Media::Processor.new(client: @ffmpeg.client).run
+      assert request.reload.pending?, request.error_code
+      assert_equal 0, request.attempt_count
+      assert_operator request.next_attempt_at, :>=, 5.seconds.from_now
+      request.update_columns(next_attempt_at: Time.current)
+    end
+    process!
+    assert request.reload.completed?
+  end
+
   test "a worker whose lease was taken over writes nothing" do
     request = transcode(original_asset)
     stale = Media::Processor.new(client: @ffmpeg.client)

@@ -49,6 +49,10 @@ isolated FFmpeg service before it's ever shown or published.
   FFmpeg service, polls, and downloads the result into the library's hidden
   `.incoming` folder (resuming after an interruption). After the size and
   SHA-256 match, it moves the result to its modified-version name.
+- **A busy FFmpeg service:** a 429 or a 503 `capacity_exhausted` means the
+  service turned the job away for now (it allows few jobs per consumer). The
+  request waits for the service's Retry-After without using up one of its
+  five attempts; only failures count, and the deadline bounds the wait.
 - **Index of versions:** each modified version is a variant of its source.
   Each platform it was used for (`bluesky`, `mastodon`, `x`, …) is recorded
   in `media_asset_targets`. Another workspace needing the same version of the
@@ -86,8 +90,8 @@ isolated FFmpeg service before it's ever shown or published.
 
 ## Tests
 
-`test/services/media/` (library, scan, uploads, processor, probe, FFmpeg
-client), `uploads_controller_test`, `media_assets_controller_test`,
+`test/services/media/` (library, scan, uploads, processor including "a busy
+service does not use up the request's attempts", probe, FFmpeg client), `uploads_controller_test`, `media_assets_controller_test`,
 `media_fetches_controller_test`, `media_asset_test`, `workspace_test`
 (quotas above 2 GiB), `bin/deploy-smoke`.
 
