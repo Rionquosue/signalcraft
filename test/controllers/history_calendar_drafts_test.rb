@@ -35,16 +35,28 @@ class HistoryCalendarDraftsTest < ActionDispatch::IntegrationTest
     assert_select "a", text: "View on service", count: 0
   end
 
-  test "the calendar shows a week of scheduled and published targets in the display timezone" do
-    published!("Out already", at: Time.zone.parse("2026-10-20 15:00 UTC"))
+  test "the calendar shows a month with short previews and the selected day's publications" do
+    body = "A long announcement for the October release"
+    published!(body, at: Time.zone.parse("2026-10-21 02:00 UTC"))
+    published!("Another day", at: Time.zone.parse("2026-10-22 15:00 UTC"))
+
     get calendar_path
     assert_response :success
-    assert_select ".day", 7
-    assert_select ".chip-item", /Out already/
-    assert_select ".chip-item .time", "11:00" # America/Toronto, EDT
+    assert_select "select[name=month] option[selected]", "October 2026"
+    assert_select ".calendar-weekday", 7
+    assert_select ".day", 35
+    assert_select '.day[data-date="2026-10-20"] .calendar-preview', "A long announceme..."
+    assert_select "#calendar-posts", /No posts for this day/
 
-    get calendar_path(view: "month")
-    assert_operator css_select(".day").size, :>=, 28
+    get calendar_path(date: "2026-10-20")
+    assert_select '.day[data-date="2026-10-20"] a[aria-current=date]'
+    assert_select "#calendar-posts .calendar-post", 1
+    assert_select "#calendar-posts time", "22:00" # America/Toronto, EDT
+    assert_select "#calendar-posts a", body
+
+    get calendar_path(month: "2026-11")
+    assert_select "select[name=month] option[selected]", "November 2026"
+    assert_select "#calendar-posts-heading", "Sunday, 1 November 2026"
   end
 
   test "drafts list posts with targets that are not scheduled" do
@@ -52,8 +64,26 @@ class HistoryCalendarDraftsTest < ActionDispatch::IntegrationTest
     target.update_columns(state: "draft")
     get drafts_path
     assert_response :success
-    assert_select ".preview-text", /Still writing/
+    assert_select ".draft-grid .draft-card textarea[readonly]", /Still writing/
+    assert_select ".draft-carousel", count: 0
     assert_select "a", text: "Continue editing"
+  end
+
+  test "draft cards show shared and distinct platform attachments before the text box" do
+    target = new_target(body: "A draft with attachments")
+    first = original_asset("first", name: "cover.png")
+    second = original_asset("second", name: "clip.mp4", type: "video/mp4")
+    first.update!(state: "ready", media_kind: "image", content_type: "image/png", ready_at: Time.current)
+    second.update!(state: "ready", media_kind: "video", content_type: "video/mp4", ready_at: Time.current)
+    target.post.update_shared_media!([{ media_asset: first, alt_text: "Front cover" }], by: users(:alice))
+    target.edit_for_platform!(by: users(:alice), media: [{ media_asset: first }, { media_asset: second }])
+
+    get drafts_path
+    assert_response :success
+    assert_select ".draft-slide", count: 2
+    assert_select ".draft-slide img[src=?][alt=?]", media_asset_path(first), "Front cover"
+    assert_select ".draft-slide video[src=?][preload=none]", media_asset_path(second)
+    assert_select ".draft-carousel + textarea[readonly]", /A draft with attachments/
   end
 
   test "archiving a settled post hides it from Drafts and its cancellations from History, and Undo restores it" do
@@ -109,7 +139,7 @@ end
 #   published!(body, at:, url:)
 #   test "history lists outcomes with attempts and links to the service"
 #   test "history never links to non-web URLs"
-#   test "the calendar shows a week of scheduled and published targets in the display timezone"
+#   test "the calendar shows a month with short previews and the selected day's publications"
 #   test "drafts list posts with targets that are not scheduled"
 #   test "archiving a settled post hides it from Drafts and its cancellations from History, and Undo restores it"
 #   test "a post with a scheduled publication can't be archived, and an archived post is read-only"

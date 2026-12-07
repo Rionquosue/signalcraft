@@ -20,17 +20,26 @@
   <div class="library">
     <nav class="folders" aria-label="Folders">
       <p class="rail-heading">Folders</p>
-      <%= link_to "All media", media_assets_path(request.query_parameters.except("folder", "page")),
-                  class: class_names("nav", active: folder.empty?), aria: { current: (folder.empty? ? "page" : nil) } %>
+      <%= link_to "All media", media_assets_path(request.query_parameters.except("folder", "page", "trash")),
+                  class: class_names("nav", active: folder.empty? && !@trash), aria: { current: (folder.empty? && !@trash ? "page" : nil) } %>
       <% @browser.folders.each do |name| %>
         <% value = name.empty? ? "/" : name %>
-        <%= link_to (name.empty? ? "Library" : name), media_assets_path(request.query_parameters.merge("folder" => value).except("page")),
+        <%= link_to (name.empty? ? "Library" : name), media_assets_path(request.query_parameters.merge("folder" => value).except("page", "trash")),
                     class: class_names("nav", active: folder == value), aria: { current: (folder == value ? "page" : nil) } %>
+      <% end %>
+      <% if @owner %>
+        <%= link_to media_assets_path(workspace_id: @workspace.id, trash: "1"),
+                    class: class_names("nav", active: @trash), aria: { current: ("page" if @trash) } do %>
+          <span>Trash</span>
+        <% end %>
       <% end %>
     </nav>
 
     <div class="library-main">
-      <% if @can_publish %>
+      <% if @trash %>
+        <h2>Trash</h2>
+      <% end %>
+      <% if @can_publish && !@trash %>
         <section class="upload" data-controller="upload"
                  data-upload-workspace-value="<%= @workspace.id %>"
                  data-upload-create-url-value="<%= uploads_path %>"
@@ -42,9 +51,19 @@
           </label>
           <p class="sub" data-upload-target="status" role="status" aria-live="polite"></p>
           <progress max="100" value="0" hidden data-upload-target="progress"></progress>
+          <details class="menu folder-create">
+            <summary class="button with-icon"><%= shell_icon("plus") %><span>New folder</span></summary>
+            <%= form_with url: media_folders_path, class: "menu-panel" do %>
+              <%= hidden_field_tag :workspace_id, @workspace.id %>
+              <%= hidden_field_tag :parent, folder %>
+              <label>Folder name <%= text_field_tag :name, nil, id: nil, class: "textinput", required: true %></label>
+              <%= submit_tag "Create folder", class: "button primary", name: nil %>
+            <% end %>
+          </details>
         </section>
       <% end %>
 
+      <% unless @trash %>
       <%= form_with url: media_assets_path, method: :get, class: "toolbar media-filters" do %>
         <%= hidden_field_tag :workspace_id, @workspace.id %>
         <%= hidden_field_tag :folder, folder if folder.present? %>
@@ -59,13 +78,22 @@
         <label class="check"><%= check_box_tag :unused, "1", params[:unused].present? %> Not used</label>
         <%= submit_tag "Filter", class: "button", name: nil %>
       <% end %>
+      <% end %>
 
       <% if @browser.shown.empty? %>
-        <div class="empty"><p><%= @browser.filters.any? ? "Nothing matches these filters." : "No media yet. Upload a file or copy files into the library folder." %></p></div>
+        <div class="empty"><p><%= @trash ? "Trash is empty." : "No files here." %></p></div>
       <% else %>
         <ul class="media-grid">
           <% @browser.shown.each do |asset| %>
-            <%= render "asset", asset: asset, usage: @browser.usage %>
+            <% if @trash %>
+              <li class="media-item">
+                <p class="name"><%= asset.file_name %></p>
+                <p class="sub"><%= File.dirname(asset.library_path.split("/", 3).last) == "." ? "Library" : File.dirname(asset.library_path.split("/", 3).last) %></p>
+                <%= button_to "Restore", restore_media_asset_path(asset), class: "button" %>
+              </li>
+            <% else %>
+              <%= render "asset", asset: asset, usage: @browser.usage %>
+            <% end %>
           <% end %>
         </ul>
         <nav class="pager" aria-label="Pages">

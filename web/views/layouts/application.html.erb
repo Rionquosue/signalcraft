@@ -6,6 +6,7 @@
     <meta name="application-name" content="SignalCraft">
     <%= csrf_meta_tags %>
     <%= csp_meta_tag %>
+    <%= javascript_include_tag "theme", nonce: true, "data-turbo-track": "reload" %>
     <%= stylesheet_link_tag "tokens", "base", "shell", "queue", "composer", "pages", "data-turbo-track": "reload" %>
     <%= javascript_importmap_tags %>
   </head>

@@ -12,16 +12,16 @@ module Media
 
     attr_reader :workspace, :filters, :page
 
-    def initialize(workspace, filters = {}, page: 1)
+    def initialize(workspace, filters = {}, page: 1, trash: false)
       @workspace = workspace
       @filters = filters.to_h.symbolize_keys.slice(:folder, :kind, :state, :platform, :unused).compact_blank
       @page = [page.to_i, 1].max
+      @trash = trash
     end
 
     # Library folders holding this workspace's originals ("" is the root).
     def folders
-      @folders ||= base.where.not(library_path: nil).pluck(:library_path)
-                       .map { |path| File.dirname(path) == "." ? "" : File.dirname(path) }.uniq.sort
+      @folders ||= LibraryFiles.visible_folders(live.where.not(library_path: nil).pluck(:library_path))
     end
 
     # Platforms the workspace's versions were made for, as [plugin_id, name].
@@ -53,8 +53,15 @@ module Media
 
     private
 
-    def base
+    def live
       workspace.media_assets.where(kind: "original").where.not(state: "expired")
+    end
+
+    def base
+      return live unless @trash
+
+      workspace.media_assets.where(kind: "original", state: "expired")
+               .where("library_path LIKE ?", LibraryFiles::TRASH_PATH)
     end
 
     def filtered

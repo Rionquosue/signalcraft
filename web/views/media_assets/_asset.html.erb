@@ -31,6 +31,30 @@
     </details>
   <% end %>
 
+  <% if @owner && asset.ready? && !asset.missing? && asset.library_path.present? %>
+    <details class="file-actions">
+      <summary class="linkbutton">File actions</summary>
+      <%= form_with url: media_asset_file_path(asset), method: :patch do %>
+        <%= hidden_field_tag :folder, File.dirname(asset.library_path) == "." ? "" : File.dirname(asset.library_path), id: nil %>
+        <label>File name <%= text_field_tag :name, asset.file_name, id: nil, required: true, class: "textinput" %></label>
+        <%= submit_tag "Rename", class: "button", name: nil %>
+      <% end %>
+      <%= form_with url: media_asset_file_path(asset), method: :patch do %>
+        <%= hidden_field_tag :name, asset.file_name, id: nil %>
+        <label>Destination folder
+          <%= select_tag :folder,
+                         options_for_select(@browser.folders.map { |name| [name.presence || "Library", name] },
+                                            File.dirname(asset.library_path) == "." ? "" : File.dirname(asset.library_path)),
+                         id: nil, class: "select" %>
+        </label>
+        <%= submit_tag "Move", class: "button", name: nil %>
+      <% end %>
+      <%= link_to "Download", media_asset_path(asset), download: asset.file_name %>
+      <%= button_to "Move to Trash", media_asset_file_path(asset), method: :delete, class: "button",
+                    form: { data: { turbo_confirm: "Move this file and its versions to Trash? You can restore them later." } } %>
+    </details>
+  <% end %>
+
   <% if @can_publish %>
     <div class="cardactions">
       <% if asset.ready? && !asset.missing? %>

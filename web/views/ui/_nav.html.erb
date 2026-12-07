@@ -2,7 +2,10 @@
 <% main, workspace = shell_nav_items %>
 <% if local_assigns[:menu] %>
   <%= form_with url: search_path, method: :get, class: "menu-search", html: { role: "search" } do %>
-    <%= search_field_tag :q, nil, placeholder: "Search", "aria-label": "Search", id: "menu-search", class: "textinput", minlength: 2 %>
+    <div class="shell-search">
+      <%= shell_icon("search") %>
+      <%= search_field_tag :q, nil, placeholder: "Search", "aria-label": "Search", id: "menu-search", class: "textinput", minlength: 2 %>
+    </div>
   <% end %>
 <% end %>
 <% main.each do |item| %>
@@ -10,5 +13,16 @@
 <% end %>
 <p class="rail-heading">Workspace</p>
 <% workspace.each do |item| %>
+  <% if item.path == settings_plugins_path %>
+    <button type="button" class="nav theme-toggle" data-theme-toggle aria-pressed="false" hidden>
+      <span class="theme-track" aria-hidden="true">
+        <span class="theme-thumb">
+          <%= shell_icon("sun", class_name: "theme-sun") %>
+          <%= shell_icon("moon", class_name: "theme-moon") %>
+        </span>
+      </span>
+      <span class="lbl">Dark mode</span>
+    </button>
+  <% end %>
   <%= render "ui/nav_item", item: item %>
 <% end %>

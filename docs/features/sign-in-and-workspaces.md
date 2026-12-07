@@ -60,3 +60,7 @@ workspace are created from the console (see DEVELOPMENT.md, Local setup).
 ## Not built yet
 
 - Argon2id, when Rails supports it.
+
+The **Dark mode** switch sits immediately above **Settings** in the sidebar and phone menu. Its sun and moon indicate light and dark. SignalCraft follows the system until you switch themes, then saves your choice in the browser and applies it on the sign-in page as well.
+
+The main rail and phone menu share the bundled Tabler outline icons. The compact rail retains accessible names for every destination.

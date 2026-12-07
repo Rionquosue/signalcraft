@@ -1,0 +1,25 @@
+<div class="draft-carousel" data-controller="draft-carousel">
+  <div class="draft-slides" role="region" aria-label="Attached media"
+       data-draft-carousel-target="viewport" data-action="scroll->draft-carousel#update"
+       <% if media.size > 1 %>tabindex="0"<% end %>>
+    <% media.each do |item| %>
+      <% asset = item.media_asset %>
+      <div class="draft-slide">
+        <% if asset.ready? && !asset.missing? %>
+          <%= render "media_assets/preview", asset: asset, alt_text: item.alt_text, preload: "none" %>
+        <% else %>
+          <p class="sub"><%= asset.original_filename %> is unavailable.</p>
+        <% end %>
+      </div>
+    <% end %>
+  </div>
+  <% if media.size > 1 %>
+    <div class="draft-carousel-controls" data-draft-carousel-target="controls" hidden>
+      <button type="button" class="button" aria-label="Previous attachment"
+              data-draft-carousel-target="previous" data-action="draft-carousel#previous" disabled><%= shell_icon("chevron-left") %></button>
+      <span class="sub" data-draft-carousel-target="position" aria-live="polite">1 / <%= media.size %></span>
+      <button type="button" class="button" aria-label="Next attachment"
+              data-draft-carousel-target="next" data-action="draft-carousel#next"><%= shell_icon("chevron-right") %></button>
+    </div>
+  <% end %>
+</div>

@@ -42,6 +42,7 @@ module Media
     # provider handle, fetch URL, relay grant, active processing or a variant.
     def unreferenced
       scope = MediaAsset.where.not(state: "uploading")
+                        .where("library_path IS NULL OR library_path NOT LIKE ?", LibraryFiles::TRASH_PATH)
       REFERENCES.each { |condition| scope = scope.where(condition) }
       # Originals already removed from the index stay as expired entries.
       scope = scope.where.not("media_assets.kind = 'original' AND media_assets.state = 'expired'")

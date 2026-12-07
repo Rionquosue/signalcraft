@@ -21,6 +21,8 @@ a { color: var(--accent); }
 .sub { color: var(--text-secondary); font-size: 12px; line-height: 16px; }
 
 /* Controls */
+.ui-icon { width: 1.15em; height: 1.15em; flex: none; vertical-align: -0.15em; }
+.with-icon { display: inline-flex; align-items: center; gap: .4em; }
 .button {
   display: inline-flex; align-items: center; min-height: 36px; padding: 8px 14px;
   border: 1px solid var(--border-control); border-radius: var(--radius-control);

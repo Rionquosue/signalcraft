@@ -12,11 +12,16 @@
 <% elsif @posts.empty? %>
   <div class="empty"><p>No drafts.</p><p class="sub">Posts you save without scheduling every account appear here.</p></div>
 <% else %>
-  <ul class="account-list">
+  <ul class="draft-grid">
     <% @posts.each do |post| %>
-      <li class="card account-row">
+      <li class="card draft-card">
+        <% media = @media_by_post.fetch(post.id) %>
+        <% if media.any? %>
+          <%= render "drafts/carousel", media: media %>
+        <% end %>
+        <%= text_area_tag nil, post.body.to_s, id: nil, rows: 4, readonly: true, placeholder: "No text yet",
+                          class: "preview-text draft-text", aria: { label: "Draft text" } %>
         <div>
-          <p class="preview-text"><%= truncate(post.body.to_s, length: 180).presence || "(No text yet)" %></p>
           <p class="sub">Edited <%= display_time(post.updated_at, display_zone) %><%= " ·" if post.post_targets.any? %>
             <% post.post_targets.each do |target| %>
               <span class="badge <%= 'warn' if target.draft? && target.scheduling_problem %>"
@@ -24,7 +29,7 @@
             <% end %>
           </p>
         </div>
-        <div class="actions">
+        <div class="draft-actions">
           <%= link_to "Continue editing", edit_post_path(post), class: "button" %>
           <% if post.archivable? %>
             <%= button_to "Archive", archive_post_path(post), class: "button",

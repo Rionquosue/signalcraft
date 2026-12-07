@@ -13,14 +13,48 @@ class MediaAssetsController < ApplicationController
 
     @can_publish = publisher?(@workspace.id)
     @owner = membership_for(@workspace.id).owner?
-    @browser = Media::Browser.new(@workspace, params.permit(:folder, :kind, :state, :platform, :unused).to_h,
-                                  page: params[:page])
+    @trash = @owner && params[:trash] == "1"
+    filters = @trash ? {} : params.permit(:folder, :kind, :state, :platform, :unused).to_h
+    @browser = Media::Browser.new(@workspace, filters, page: params[:page], trash: @trash)
     @usage = Media::Uploads.workspace_usage(@workspace)
+  end
+
+  rescue_from Media::LibraryFiles::Error, with: :show_file_error
+
+  def create_folder
+    workspace = selected_workspace(params[:workspace_id])
+    raise WorkspaceAccess::Forbidden unless workspace && publisher?(workspace.id)
+
+    folder = Media::LibraryFiles.new(current_user).create_folder(parent: params[:parent], name: params[:name])
+    redirect_to media_assets_path(workspace_id: workspace.id, folder: folder), notice: "Folder created.", status: :see_other
+  end
+
+  def move_file
+    asset = editable_asset
+    path = Media::LibraryFiles.new(current_user).move(asset, folder: params[:folder], name: params[:name])
+    folder = File.dirname(path)
+    redirect_to media_assets_path(workspace_id: asset.workspace_id, folder: folder == "." ? "/" : folder),
+                notice: "File saved in the library.", status: :see_other
+  end
+
+  def trash_file
+    asset = editable_asset
+    Media::LibraryFiles.new(current_user).trash(asset)
+    redirect_back_or_to media_assets_path(workspace_id: asset.workspace_id), notice: "Moved to Trash.", status: :see_other
+  end
+
+  def restore_file
+    asset = editable_asset
+    Media::LibraryFiles.new(current_user).restore(asset)
+    redirect_to media_assets_path(workspace_id: asset.workspace_id, trash: "1"), notice: "File restored.", status: :see_other
   end
 
   # Removes this workspace's index entry; the file stays in the library (11-4).
   def destroy
     asset = editable_asset
+    if asset.library_path.to_s.start_with?("#{Media::LibraryFiles::TRASH}/")
+      return redirect_back_or_to media_assets_path, alert: "This file is already in Trash."
+    end
     if asset.post_media_in_use?
       return redirect_back_or_to media_assets_path, alert: "A draft or scheduled post uses this file. Remove it from the post first."
     end
@@ -78,6 +112,10 @@ class MediaAssetsController < ApplicationController
   end
 
   private
+
+  def show_file_error(error)
+    redirect_back_or_to media_assets_path(workspace_id: params[:workspace_id]), alert: error.message, status: :see_other
+  end
 
   def editable_asset
     asset = accessible(MediaAsset).find(params[:id])

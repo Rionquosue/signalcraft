@@ -1,10 +1,10 @@
 <% if asset.ready? %>
   <% case asset.media_kind %>
   <% when "image" %>
-    <%= image_tag media_asset_path(Media.thumbnail_for(asset) || asset), alt: asset.original_filename.to_s, class: "thumb", loading: "lazy" %>
+    <%= image_tag media_asset_path(Media.thumbnail_for(asset) || asset), alt: local_assigns[:alt_text].presence || asset.original_filename.to_s, class: "thumb", loading: "lazy" %>
   <% when "video" %>
     <% thumbnail = Media.thumbnail_for(asset) %>
-    <video class="thumb" src="<%= media_asset_path(asset) %>" controls preload="<%= thumbnail ? "none" : "metadata" %>"<% if thumbnail %> poster="<%= media_asset_path(thumbnail) %>"<% end %>></video>
+    <video class="thumb" src="<%= media_asset_path(asset) %>" controls preload="<%= local_assigns.fetch(:preload) { thumbnail ? "none" : "metadata" } %>"<% if thumbnail %> poster="<%= media_asset_path(thumbnail) %>"<% end %>></video>
   <% else %>
     <audio src="<%= media_asset_path(asset) %>" controls preload="none"></audio>
   <% end %>

@@ -39,13 +39,17 @@
 <% else %>
   <div class="toolbar" data-controller="queue-view" data-queue-view-key-value="queue-view:<%= @workspace.id %>">
     <nav class="segmented" aria-label="Queue view">
-      <%= link_to "Columns", queue_path_with(view: "columns"), class: class_names("seg", selected: @view == "columns"),
-                             aria: { current: (@view == "columns" ? "page" : nil) }, data: { action: "queue-view#remember" } %>
-      <%= link_to "List", queue_path_with(view: "list"), class: class_names("seg", selected: @view == "list"),
-                          aria: { current: (@view == "list" ? "page" : nil) }, data: { action: "queue-view#remember" } %>
+      <%= link_to queue_path_with(view: "columns"), class: class_names("seg with-icon", selected: @view == "columns"),
+                  aria: { current: (@view == "columns" ? "page" : nil) }, data: { action: "queue-view#remember" } do %>
+        <%= shell_icon("layout-columns") %><span>Columns</span>
+      <% end %>
+      <%= link_to queue_path_with(view: "list"), class: class_names("seg with-icon", selected: @view == "list"),
+                  aria: { current: (@view == "list" ? "page" : nil) }, data: { action: "queue-view#remember" } do %>
+        <%= shell_icon("list") %><span>List</span>
+      <% end %>
     </nav>
     <details class="menu filter-menu">
-      <summary class="seg"><%= @accounts.size %> of <%= pluralize(@all_accounts.size, "account") %></summary>
+      <summary class="seg"><%= shell_icon("filter") %><span><%= @accounts.size %> of <%= pluralize(@all_accounts.size, "account") %></span></summary>
       <%= form_with url: root_path, method: :get, class: "menu-panel", data: { action: "submit->queue-view#remember" } do %>
         <%= hidden_field_tag :workspace_id, @workspace.id %>
         <%= hidden_field_tag :view, @view if @view == "list" %>

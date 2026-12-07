@@ -23,11 +23,13 @@ module Media
     def run
       return @result unless Library.root.directory?
 
-      files = library_files
-      indexed = MediaAsset.where.not(library_path: nil).distinct.pluck(:library_path).to_set
-      mark_missing(files)
-      (files.keys - indexed.to_a).sort_by { |path| modified?(path) ? 1 : 0 }.each { |path| add(path, files) }
-      @result
+      Library.with_directory_lock do
+        files = library_files
+        indexed = MediaAsset.where.not(library_path: nil).distinct.pluck(:library_path).to_set
+        mark_missing(files)
+        (files.keys - indexed.to_a).sort_by { |path| modified?(path) ? 1 : 0 }.each { |path| add(path, files) }
+        @result
+      end
     end
 
     private
@@ -39,7 +41,7 @@ module Media
       Find.find(root.to_s) do |absolute|
         next if absolute == root.to_s
 
-        if File.basename(absolute).start_with?(".")
+        if File.basename(absolute).start_with?(".") || absolute == root.join(LibraryFiles::TRASH).to_s
           Find.prune
         elsif File.file?(absolute) && !File.symlink?(absolute) && File.mtime(absolute) <= @now - SETTLE
           files[absolute.delete_prefix("#{root}/")] = absolute

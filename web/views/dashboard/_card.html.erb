@@ -19,7 +19,7 @@
     </span>
     <span class="mode">
       <% if target.manual? %>
-        <svg class="pin" aria-hidden="true" viewBox="0 0 16 16" width="12" height="12"><path d="M6 1.5h4l-.5 4 2.5 2.5v1H4v-1L6.5 5.5zM8 9v5.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+        <%= shell_icon("pin", class_name: "pin") %>
       <% end %>
       <%= mode_label(target) %>
     </span>
@@ -55,7 +55,9 @@
             <%= button_to "Check status", check_status_post_target_path(target), class: "linkbutton" %>
           <% end %>
           <% if target.social_account.profile_url.present? %>
-            <%= link_to "Open account", target.social_account.profile_url, target: "_blank", rel: "noopener noreferrer" %>
+            <%= link_to target.social_account.profile_url, class: "with-icon", target: "_blank", rel: "noopener noreferrer" do %>
+              <%= shell_icon("external-link") %><span>Open account</span>
+            <% end %>
           <% end %>
           <%= link_to "Resolve…", resolve_post_target_path(target) %>
         <% else %>
@@ -63,16 +65,20 @@
         <% end %>
         <% if position && queue %>
           <% if position.positive? %>
-            <%= link_to "Move up", new_channel_queue_move_path(queue, entry_id: entry.id, direction: "up") %>
+            <%= link_to new_channel_queue_move_path(queue, entry_id: entry.id, direction: "up"), class: "with-icon" do %>
+              <%= shell_icon("arrow-up") %><span>Move up</span>
+            <% end %>
           <% end %>
           <% if position < waiting.size - 1 %>
-            <%= link_to "Move down", new_channel_queue_move_path(queue, entry_id: entry.id, direction: "down") %>
+            <%= link_to new_channel_queue_move_path(queue, entry_id: entry.id, direction: "down"), class: "with-icon" do %>
+              <%= shell_icon("arrow-down") %><span>Move down</span>
+            <% end %>
           <% end %>
         <% end %>
         <% others = @all_accounts.to_a - [target.social_account] if @all_accounts %>
         <% if target.editable? && others.present? %>
           <details class="menu copy-menu">
-            <summary class="linkbutton">Copy to another account…</summary>
+            <summary class="linkbutton"><%= shell_icon("copy") %><span>Copy to another account…</span></summary>
             <div class="menu-panel">
               <% others.each do |other| %>
                 <%= link_to "#{other.display_name} · #{platform_name(other)}", copy_to_post_target_path(target, account_id: other.id) %>
@@ -81,8 +87,12 @@
           </details>
         <% end %>
         <% if target.needs_attention? && target.attention_schedule_missed? %>
-          <%= button_to "Publish now", publish_now_post_target_path(target), class: "linkbutton" %>
-          <%= link_to "Reschedule", edit_post_path(target.post, target: target.id) %>
+          <%= button_to publish_now_post_target_path(target), class: "linkbutton with-icon" do %>
+            <%= shell_icon("send") %><span>Publish now</span>
+          <% end %>
+          <%= link_to edit_post_path(target.post, target: target.id), class: "with-icon" do %>
+            <%= shell_icon("calendar-event") %><span>Reschedule</span>
+          <% end %>
         <% end %>
       </div>
     <% end %>

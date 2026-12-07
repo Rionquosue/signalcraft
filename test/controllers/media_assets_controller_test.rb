@@ -113,6 +113,71 @@ class MediaAssetsControllerTest < ActionDispatch::IntegrationTest
     assert_select ".media-item", 0
   end
 
+  test "owners can create folders and rename, move, trash and restore an original with its version" do
+    sign_in_as users(:alice)
+    version_path = library_file("photo_modified_jpg_10x10.jpg", "abc")
+    version = MediaAsset.create!(workspace: @asset.workspace, kind: "variant", source_asset: @asset,
+                                 source_protection_declared: false, variant_key: "bsky", state: "ready",
+                                 byte_size: 3, sha256: Digest::SHA256.digest("abc"), media_kind: "image",
+                                 content_type: "image/jpeg", library_path: version_path, ready_at: Time.current)
+
+    post media_folders_path, params: { workspace_id: @asset.workspace_id, name: "Campaign" }
+    assert_redirected_to media_assets_path(workspace_id: @asset.workspace_id, folder: "Campaign")
+    follow_redirect!
+    assert_select ".folders a", text: "Campaign"
+
+    patch media_asset_file_path(@asset), params: { folder: "Campaign", name: "cover.png" }
+    assert_response :see_other
+    assert_equal "Campaign/cover.png", @asset.reload.library_path
+    assert_equal "Campaign/cover_modified_jpg_10x10.jpg", version.reload.library_path
+    assert_equal @bytes, Media::Library.absolute(@asset.library_path).binread
+    assert_not Media::Library.absolute("photo.png").exist?
+
+    delete media_asset_file_path(@asset)
+    assert_response :see_other
+    trashed_path = @asset.reload.library_path
+    assert_match(%r{\A#{Media::LibraryFiles::TRASH}/}, trashed_path)
+    assert @asset.expired?
+    assert version.reload.expired?
+    get media_asset_path(@asset)
+    assert_response :not_found
+    get media_assets_path(trash: "1")
+    assert_select "button", text: "Restore"
+
+    post restore_media_asset_path(@asset)
+    assert_response :see_other
+    assert_not Media::Library.absolute(trashed_path).exist?
+    assert_equal "Campaign/cover.png", @asset.reload.library_path
+    assert @asset.ready?
+    assert version.reload.ready?
+    get media_asset_path(@asset)
+    assert_equal @bytes, response.body.b
+  end
+
+  test "file actions reject editor access, escaping paths, collisions and trashing referenced media" do
+    patch media_asset_file_path(@asset), params: { name: "renamed.png", folder: "" }
+    assert_match(/owner/, flash[:alert])
+    sign_in_as users(:alice)
+
+    patch media_asset_file_path(@asset), params: { name: "renamed.png", folder: "../outside" }
+    assert_match(/non-hidden name/, flash[:alert])
+    File.symlink("/tmp", Media::Library.root.join("linked-folder"))
+    patch media_asset_file_path(@asset), params: { name: "renamed.png", folder: "linked-folder" }
+    assert_match(/Links to other folders/, flash[:alert])
+
+    library_file("taken.png", "keep")
+    patch media_asset_file_path(@asset), params: { name: "taken.png", folder: "" }
+    assert_match(/already exists/, flash[:alert])
+    assert_equal "keep", Media::Library.absolute("taken.png").binread
+
+    target = post_targets(:launch_bluesky)
+    PostMedia.create!(workspace_id: target.workspace_id, post: target.post, media_asset: @asset, position: 0)
+    delete media_asset_file_path(@asset)
+    assert_match(/posts or deliveries/, flash[:alert])
+    assert_equal "photo.png", @asset.reload.library_path
+    assert @asset.ready?
+  end
+
   test "a file whose check failed can be tried again (11-5)" do
     failed = original_asset(Random.bytes(50), name: "broken.png")
     failed.update!(state: "failed")

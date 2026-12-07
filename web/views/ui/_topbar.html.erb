@@ -2,25 +2,38 @@
 <% workspace = shell_workspace %>
 <header class="topbar">
   <details class="menu nav-menu">
-    <summary>Menu</summary>
+    <summary><%= shell_icon("menu-2") %><span>Menu</span></summary>
     <nav class="menu-panel" aria-label="Main"><%= render "ui/nav", menu: true %></nav>
   </details>
   <%= link_to root_path, class: "brand" do %><span class="wordmark" aria-hidden="true">S</span>SignalCraft<% end %>
   <span class="sub topbar-workspace"><%= workspace&.name %></span>
   <%= form_with url: search_path, method: :get, class: "topbar-search", html: { role: "search" }, data: { controller: "search-shortcut" } do %>
     <%= hidden_field_tag :workspace_id, workspace&.id, id: nil %>
-    <%= search_field_tag :q, params[:q], placeholder: "Search  /", "aria-label": "Search", minlength: 2,
-                         id: "topbar-search", class: "textinput", data: { search_shortcut_target: "input" } %>
+    <div class="shell-search">
+      <%= shell_icon("search") %>
+      <%= search_field_tag :q, params[:q], placeholder: "Search  /", "aria-label": "Search", minlength: 2,
+                           id: "topbar-search", class: "textinput", data: { search_shortcut_target: "input" } %>
+    </div>
   <% end %>
   <% if shell_can_publish? %>
-    <%= link_to new_post_path(workspace_id: workspace.id), class: "button primary", aria: { label: "New post" } do %>+<span class="new-post-label">&nbsp;New post</span><% end %>
+    <%= link_to new_post_path(workspace_id: workspace.id), class: "button primary with-icon", aria: { label: "New post" } do %>
+      <%= shell_icon("plus") %><span class="new-post-label">New post</span>
+    <% end %>
   <% end %>
   <details class="menu user-menu">
-    <summary><span class="user-name"><%= current_user.display_name %></span></summary>
+    <summary>
+      <%= shell_icon("user-circle", class_name: "user-menu-icon") %>
+      <span class="user-name"><%= current_user.display_name %></span>
+      <%= shell_icon("chevron-down", class_name: "user-menu-chevron") %>
+    </summary>
     <div class="menu-panel">
       <p class="sub"><%= current_user.email %></p>
-      <%= link_to "Preferences", edit_preferences_path, class: "button" %>
-      <%= button_to "Sign out", session_path, method: :delete, class: "button" %>
+      <%= link_to edit_preferences_path, class: "button with-icon" do %>
+        <%= shell_icon("adjustments-horizontal") %><span>Preferences</span>
+      <% end %>
+      <%= button_to session_path, method: :delete, class: "button with-icon" do %>
+        <%= shell_icon("logout") %><span>Sign out</span>
+      <% end %>
     </div>
   </details>
 </header>

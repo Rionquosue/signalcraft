@@ -21,6 +21,7 @@ isolated FFmpeg service before it's ever shown or published.
   versions, each with chips for the platforms it was made for, or "Added
   from the folder". Filter by kind, state (including Missing), platform and
   "Not used". Uploading while a folder is open stores the file in that folder.
+- **File management:** Create folders from the upload toolbar. Workspace owners can rename, move, download, or send available files and their versions to Trash. Open **Trash** to restore items to their original folders. Moving a shared file requires ownership in every workspace indexing it. Files in use or being processed cannot be trashed.
 - **Thumbnails:** a validated video gets a 480-pixel frame (from about a
   second in) used as its poster, and an image wider than 480 pixels gets a
   480-pixel-wide copy (JPEG stays JPEG, anything else becomes PNG to keep
@@ -82,7 +83,7 @@ isolated FFmpeg service before it's ever shown or published.
 
 | Part | Where |
 |---|---|
-| Library files and names | `Media::Library` |
+| Library files, names and file management | `Media::Library`, `Media::LibraryFiles` |
 | Scan | `Media::LibraryScan`, `MediaLibraryScanJob` |
 | Browser and clean-up | `Media::Browser`, `Media::GarbageCollector`, `web/views/media_assets/` |
 | Uploads | `Media::Uploads`, `Media::Chunks`, `UploadsController`, `upload_controller.js` |

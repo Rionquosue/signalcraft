@@ -59,6 +59,10 @@ Rails.application.routes.draw do
   end
   get "media" => "media_assets#index", as: :media_assets
   post "media/rescan" => "media_assets#rescan", as: :media_rescan
+  post "media/folders" => "media_assets#create_folder", as: :media_folders
+  patch "media/:id/file" => "media_assets#move_file", as: :media_asset_file
+  delete "media/:id/file" => "media_assets#trash_file"
+  post "media/:id/restore" => "media_assets#restore_file", as: :restore_media_asset
   get "media/:id" => "media_assets#show", as: :media_asset
   delete "media/:id" => "media_assets#destroy"
   post "media/:id/retry" => "media_assets#retry", as: :retry_media_asset

@@ -30,6 +30,15 @@ module Media
         end
       end
 
+      # Serializes the file manager and scans of the shared media directory.
+      def with_directory_lock
+        FileUtils.mkdir_p(root)
+        File.open(root.join(".library.lock"), File::RDWR | File::CREAT, 0o600) do |lock|
+          lock.flock(File::LOCK_EX)
+          yield
+        end
+      end
+
       # The absolute path for a library path, refusing anything outside the library.
       def absolute(relative)
         path = root.join(relative.to_s).expand_path
@@ -96,7 +105,7 @@ module Media
       # in the root when the folder is blank, hidden or outside the library.
       def folder_path(folder, name)
         folder = folder.to_s.split("/").reject { |part| part.empty? || part.start_with?(".") }.join("/")
-        return name if folder.empty?
+        return name if folder.empty? || folder.split("/").first == LibraryFiles::TRASH
 
         absolute(File.join(folder, name)) # raises when outside the library
         File.join(folder, name)

@@ -1,7 +1,7 @@
 <%# "Insert store link" (sheet 11-1): puts a product URL at the cursor of field_id. %>
 <% if @store_products.present? %>
   <details class="menu store-picker" data-controller="insert-link" data-insert-link-field-value="<%= field_id %>">
-    <summary class="linkbutton">Insert store link</summary>
+    <summary class="linkbutton"><%= shell_icon("shopping-bag") %><span>Insert store link</span></summary>
     <div class="menu-panel">
       <%= label_tag "#{field_id}_product_filter", "Find a product", class: "sub" %>
       <%= search_field_tag "#{field_id}_product_filter", nil, class: "textinput", form: "",

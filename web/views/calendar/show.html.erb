@@ -3,52 +3,91 @@
 <% if @workspace.nil? %>
   <div class="empty"><p>You're not a member of any workspace yet.</p></div>
 <% else %>
-  <% step = @view == "month" ? 1.month : 1.week %>
+  <% filters = { workspace_id: @workspace.id, account_id: params[:account_id].presence }.compact %>
   <div class="workhead">
     <div>
       <h1>Calendar</h1>
       <p class="sub"><%= @workspace.name %> · Display: <%= display_zone %></p>
     </div>
-    <div class="actions">
-      <%= link_to "Previous", calendar_path(request.query_parameters.merge(date: (@anchor - step).iso8601)), class: "button" %>
-      <%= link_to "Today", calendar_path(request.query_parameters.except("date")), class: "button" %>
-      <%= link_to "Next", calendar_path(request.query_parameters.merge(date: (@anchor + step).iso8601)), class: "button" %>
-      <%= link_to(@view == "month" ? "Week" : "Month", calendar_path(request.query_parameters.merge(view: @view == "month" ? "week" : "month")), class: "button") %>
-    </div>
   </div>
 
-  <h2 class="sub"><%= @view == "month" ? @anchor.strftime("%B %Y") : "#{@range.first.strftime('%-d %b')} – #{@range.last.strftime('%-d %b %Y')}" %></h2>
-
-  <div class="calendar <%= @view %>" role="list" aria-label="Agenda" data-controller="<%= "drag" if @can_publish %>">
-    <p class="visually-hidden" data-drag-target="status" role="status" aria-live="polite"></p>
-    <% @range.each do |day| %>
-      <% items = @by_day.fetch(day, []) %>
-      <section class="day<%= ' today' if day == @zone.today %><%= ' outside' if @view == 'month' && day.month != @anchor.month %>" role="listitem"
-               aria-label="<%= day.strftime('%A %-d %B') %>" data-drag-target="zone" data-date="<%= day.iso8601 %>"
-               data-action="dragover->drag#over dragleave->drag#leave drop->drag#drop">
-        <h3><%= day.strftime("%a %-d %b") %></h3>
-        <% if items.empty? %>
-          <p class="sub empty-day">Nothing scheduled</p>
-        <% else %>
-          <ul>
-            <% items.each do |target| %>
-              <% time = target.published_at || target.due_at %>
-              <% movable = target.editable? && @can_publish %>
-              <li class="chip-item"<% if movable %> data-drag-target="item" data-action="dragstart->drag#start dragend->drag#end"
-                  data-label="<%= target.social_account.display_name %> <%= clock(time.in_time_zone(@zone)) %>"
-                  data-reschedule-url="<%= reschedule_post_target_path(target) %>"<% end %>>
-                <%= link_to edit_post_path(target.post, target: target.id) do %>
-                  <span class="time" title="<%= time_with_offset(time, display_zone) %>"><%= clock(time.in_time_zone(@zone)) %></span>
-                  <span class="account"><%= target.social_account.display_name %></span>
-                  <span class="sub"><%= truncate(target.effective_body.to_s, length: 60) %></span>
-                <% end %>
-                <%= state_badge(target) %>
-                <% if movable %><%= link_to "Reschedule…", reschedule_post_target_path(target), class: "sub" %><% end %>
-              </li>
-            <% end %>
-          </ul>
+  <div data-controller="<%= "drag" if @can_publish %>">
+    <section class="card calendar-card" aria-label="Monthly calendar">
+      <div class="calendar-toolbar">
+        <%= form_with url: calendar_path, method: :get, class: "filters", data: { controller: "submit-on-change" } do %>
+          <% filters.each do |name, value| %>
+            <%= hidden_field_tag name, value %>
+          <% end %>
+          <%= label_tag :month, "Month", class: "visually-hidden" %>
+          <% months = ((@month.year - 1)..(@month.year + 1)).map do |year| %>
+            <% [year, Date::MONTHNAMES.drop(1).each_with_index.map { |name, i| ["#{name} #{year}", format("%04d-%02d", year, i + 1)] }] %>
+          <% end %>
+          <%= select_tag :month, grouped_options_for_select(months, @month.strftime("%Y-%m")), class: "select",
+                         data: { action: "change->submit-on-change#submit" } %>
         <% end %>
-      </section>
-    <% end %>
+        <div class="actions">
+          <%= link_to calendar_path(filters.merge(date: @month.prev_month.iso8601)), class: "button with-icon", aria: { label: "Previous month" } do %>
+            <%= shell_icon("chevron-left") %><span>Previous</span>
+          <% end %>
+          <%= link_to calendar_path(filters), class: "button with-icon" do %>
+            <%= shell_icon("calendar-event") %><span>Today</span>
+          <% end %>
+          <%= link_to calendar_path(filters.merge(date: @month.next_month.iso8601)), class: "button with-icon", aria: { label: "Next month" } do %>
+            <span>Next</span><%= shell_icon("chevron-right") %>
+          <% end %>
+        </div>
+      </div>
+
+      <p class="visually-hidden" data-drag-target="status" role="status" aria-live="polite"></p>
+      <div class="calendar">
+        <% Date::ABBR_DAYNAMES.rotate(1).each do |weekday| %>
+          <span class="calendar-weekday"><%= weekday %></span>
+        <% end %>
+        <% @range.each do |day| %>
+          <% items = @by_day.fetch(day, []) %>
+          <div class="day<%= " today" if day == @today %><%= " outside" if day.month != @month.month %>" data-drag-target="zone"
+               data-date="<%= day.iso8601 %>" data-action="dragover->drag#over dragleave->drag#leave drop->drag#drop">
+            <%= link_to calendar_path(filters.merge(date: day.iso8601, anchor: "calendar-posts")), class: "calendar-day-link", draggable: false,
+                        aria: { label: "#{day.strftime('%A %-d %B %Y')}, #{pluralize(items.size, 'post')}", current: ("date" if day == @selected_day) } do %>
+              <time class="calendar-day-number" datetime="<%= day.iso8601 %>"><%= day.day %></time>
+              <% items.first(3).each do |target| %>
+                <span class="calendar-preview"<% if @can_publish && target.editable? %> data-drag-target="item"
+                      data-action="dragstart->drag#start dragend->drag#end"
+                      data-label="<%= target.social_account.display_name %> <%= clock(target.due_at.in_time_zone(@zone)) %>"
+                      data-reschedule-url="<%= reschedule_post_target_path(target) %>"<% end %>>
+                  <%= truncate(target.effective_body.to_s.squish.presence || "Untitled post", length: 20) %>
+                </span>
+              <% end %>
+              <% if items.size > 3 %><span class="calendar-more">+<%= items.size - 3 %></span><% end %>
+            <% end %>
+          </div>
+        <% end %>
+      </div>
+    </section>
+
+    <section class="card calendar-posts" id="calendar-posts" aria-labelledby="calendar-posts-heading">
+      <h2 id="calendar-posts-heading"><%= @selected_day.strftime("%A, %-d %B %Y") %></h2>
+      <% items = @by_day.fetch(@selected_day, []) %>
+      <% if items.empty? %>
+        <p class="sub">No posts for this day.</p>
+      <% else %>
+        <ul class="plain-list">
+          <% items.each do |target| %>
+            <% time = target.published_at || target.due_at %>
+            <li class="calendar-post">
+              <div class="calendar-post-meta">
+                <time datetime="<%= time.iso8601 %>" title="<%= time_with_offset(time, display_zone) %>"><%= clock(time.in_time_zone(@zone)) %></time>
+                <span><%= target.social_account.display_name %></span>
+                <%= state_badge(target) %>
+              </div>
+              <%= link_to target.effective_body.to_s.squish.presence || "Untitled post", edit_post_path(target.post, target: target.id), class: "calendar-post-link" %>
+              <% if @can_publish && target.editable? %>
+                <%= link_to "Reschedule…", reschedule_post_target_path(target), class: "sub" %>
+              <% end %>
+            </li>
+          <% end %>
+        </ul>
+      <% end %>
+    </section>
   </div>
 <% end %>

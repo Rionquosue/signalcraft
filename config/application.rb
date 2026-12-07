@@ -74,7 +74,7 @@ module SignalCraft
     config.paths["app/helpers"] = "web/helpers"
     config.autoload_paths << root.join("web/helpers")
     config.eager_load_paths << root.join("web/helpers")
-    config.assets.paths << root.join("web/stylesheets") << root.join("web/javascript")
+    config.assets.paths << root.join("web/stylesheets") << root.join("web/javascript") << root.join("web/images")
     config.importmap.cache_sweepers << root.join("web/javascript")
   end
 end
