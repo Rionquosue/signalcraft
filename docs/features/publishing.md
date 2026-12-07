@@ -20,6 +20,8 @@ uncertain, it checks with the platform before doing anything else.
   uploads it with `prepare_media`. Provider handles are encrypted and reused.
   Protected images are never altered: a platform that can't take them as
   they are is blocked. Waiting for media doesn't count as a retry.
+- **Reposts:** the composer asks **Post again?** when locally indexed text, URLs, or media match confirmed history for the same destination account. Open the earlier publication to review it, then confirm before scheduling. A changed revision or match set requires fresh confirmation. The local history check uses no provider calls.
+- **Approved crops:** the host resolves a destination's approved encoded video before addon media preparation. If the original changed or the approved result is missing, the publication waits for the editor to review the crop again. Normal provider conversion rules still run on the approved result.
 - **Copies that still miss a limit:** each finished copy is offered to the
   addon again, so a JPEG still over a byte limit (which only shows once it's
   made) gets a smaller copy of the copy, up to three rounds. Copies record

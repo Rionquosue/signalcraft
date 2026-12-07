@@ -19,7 +19,7 @@ class CalendarController < ApplicationController
     @range = @month.beginning_of_week(:monday)..@month.end_of_month.end_of_week(:monday)
     from = @zone.local(@range.first.year, @range.first.month, @range.first.day)
     to = @zone.local(@range.last.year, @range.last.month, @range.last.day).end_of_day
-    scope = @workspace.post_targets.where(state: STATES)
+    scope = access_policy(@workspace.id).target_scope.where(post_id: access_policy(@workspace.id).posts.select(:id)).where(state: STATES)
     scope = scope.where(social_account_id: params[:account_id]) if params[:account_id].present?
     targets = scope.includes(:post, social_account: :plugin)
                    .where("coalesce(published_at, due_at) BETWEEN ? AND ?", from, to)

@@ -130,6 +130,14 @@ class MastodonAddonTest < ActionDispatch::IntegrationTest
     target = new_target(account: account, body: "Pictures")
     target.post.update!(body: "Pictures")
     target.post.update_shared_media!(assets.map { |asset| { media_asset: asset, alt_text: alt } }, by: users(:bob))
+    matches = Publishing::RepostReview.find_matches(target.reload)
+    if matches.any?
+      post approve_repost_post_target_path(target), params: { review: Publishing::RepostReview.approval_key(target, matches) }
+    end
+    dispatch_media_target!(target)
+  end
+
+  def dispatch_media_target!(target)
     target.reload.publish_now!(by: users(:bob))
     4.times do
       with_addon_http(@http) { perform_enqueued_jobs { Publishing::Dispatcher.new(owner: "test").run } }
@@ -152,6 +160,36 @@ class MastodonAddonTest < ActionDispatch::IntegrationTest
     assert_equal @server.media.keys, @server.statuses.sole["media_ids"]
     assert_includes @server.calls, ["GET", "/api/v1/media/#{@server.media.keys.last}"]
     assert_equal 0, target.publish_attempts.where(state: "failed").count
+  end
+
+  test "audio posts publish each verified attachment through Mastodon's media API" do
+    account = connect!
+    formats = { "aac" => "audio/aac", "flac" => "audio/flac", "m4a" => "audio/mp4",
+                "mp3" => "audio/mpeg", "ogg" => "audio/ogg", "opus" => "audio/ogg",
+                "wav" => "audio/wav" }
+    formats.each do |extension, type|
+      name = "sample.#{extension}"
+      bytes = File.binread(Rails.root.join("tests", "fixtures", "audio", name))
+      asset = original_asset(bytes)
+      asset.update!(state: "ready", media_kind: "audio", content_type: type,
+                    original_filename: name, ready_at: Time.current)
+
+      body = "Audio fixture #{extension}"
+      post posts_path, params: { workspace_id: account.workspace_id, account_ids: [account.id],
+                                 media_ids: [asset.id], post: { body: body } }
+      assert_response :redirect
+      draft = Post.find_by!(body: body)
+      assert_equal asset, draft.post_media.sole.media_asset
+
+      target = dispatch_media_target!(draft.post_targets.sole)
+      assert target.published?, "#{name}: #{target.attributes.slice('state', 'blocked_reason').inspect}"
+      status = @server.statuses.last
+      assert_equal target.remote_post_id, status["id"]
+      assert_equal "<p>#{body}</p>", status["content"]
+      media = @server.media.fetch(status.fetch("media_ids").sole)
+      assert_equal type, media[:type]
+      assert_equal bytes, media[:bytes]
+    end
   end
 
   test "a reused upload gets this post's alt text" do

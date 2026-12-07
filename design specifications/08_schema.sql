@@ -73,6 +73,30 @@ CREATE TABLE memberships (
 );
 CREATE INDEX memberships_user_id_idx ON memberships (user_id);
 
+ALTER TABLE users ADD COLUMN IF NOT EXISTS server_admin boolean NOT NULL DEFAULT false;
+ALTER TABLE memberships ADD COLUMN IF NOT EXISTS group_managed boolean NOT NULL DEFAULT false;
+CREATE UNIQUE INDEX IF NOT EXISTS memberships_id_workspace_key ON memberships (id, workspace_id);
+CREATE TABLE IF NOT EXISTS access_groups (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  workspace_id uuid NOT NULL REFERENCES workspaces ON DELETE CASCADE,
+  name text NOT NULL CHECK (length(name) BETWEEN 1 AND 80),
+  rules jsonb NOT NULL DEFAULT '[]' CHECK (jsonb_typeof(rules) = 'array' AND jsonb_array_length(rules) <= 1000),
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (id, workspace_id),
+  UNIQUE (workspace_id, name)
+);
+CREATE TABLE IF NOT EXISTS access_group_assignments (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  workspace_id uuid NOT NULL,
+  access_group_id uuid NOT NULL,
+  membership_id uuid NOT NULL,
+  UNIQUE (access_group_id, membership_id),
+  FOREIGN KEY (access_group_id, workspace_id) REFERENCES access_groups (id, workspace_id) ON DELETE CASCADE,
+  FOREIGN KEY (membership_id, workspace_id) REFERENCES memberships (id, workspace_id) ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS access_group_assignments_membership_idx ON access_group_assignments (membership_id);
+
 CREATE TABLE invitations (
   id           uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   workspace_id uuid NOT NULL REFERENCES workspaces ON DELETE CASCADE,
@@ -654,6 +678,30 @@ END $$;
 CREATE TRIGGER publish_attempts_freeze_snapshot
   BEFORE UPDATE ON publish_attempts
   FOR EACH ROW EXECUTE FUNCTION publish_attempts_freeze_snapshot();
+
+CREATE TABLE IF NOT EXISTS published_fingerprints (
+  publish_attempt_id uuid PRIMARY KEY REFERENCES publish_attempts ON DELETE CASCADE,
+  workspace_id uuid NOT NULL REFERENCES workspaces ON DELETE CASCADE,
+  social_account_id uuid NOT NULL REFERENCES social_accounts ON DELETE CASCADE,
+  plugin_id text NOT NULL REFERENCES plugins(plugin_id),
+  text_digest text,
+  media_hashes text[] NOT NULL DEFAULT '{}'
+);
+CREATE INDEX IF NOT EXISTS published_fingerprints_scope ON published_fingerprints (workspace_id, plugin_id, text_digest);
+CREATE INDEX IF NOT EXISTS published_fingerprints_media ON published_fingerprints USING gin (media_hashes);
+
+CREATE TABLE IF NOT EXISTS media_fingerprints (
+  id uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  workspace_id uuid NOT NULL REFERENCES workspaces ON DELETE CASCADE,
+  sha256 text NOT NULL CHECK (length(sha256) = 64),
+  media_kind text NOT NULL CHECK (media_kind IN ('image', 'video')),
+  descriptor jsonb NOT NULL,
+  similar_hashes text[] NOT NULL DEFAULT '{}',
+  created_at timestamptz NOT NULL DEFAULT now(),
+  UNIQUE (workspace_id, sha256)
+);
+CREATE INDEX IF NOT EXISTS media_fingerprints_candidates ON media_fingerprints (workspace_id, media_kind, created_at DESC);
+CREATE INDEX IF NOT EXISTS media_fingerprints_similar ON media_fingerprints USING gin (similar_hashes);
 
 CREATE TABLE publish_attempt_media (
   publish_attempt_id uuid NOT NULL REFERENCES publish_attempts ON DELETE CASCADE,

@@ -117,14 +117,28 @@ A recurring job scans the library, including every subfolder, skipping hidden fi
 - A file whose name follows the modified-version pattern and whose source file sits beside it is indexed as a variant of that source, in each workspace that indexes the source, with no platform recorded.
 - An indexed file that is no longer on disk is marked missing (`missing_at`); it is not served or published until it reappears. A new file with the same checksum as a missing one is treated as moved: the index is updated to its new path.
 
+The destination crop preview and approval routes are documented in [sheet 04](04_Rails_Plugin_API_Specification.md#host-owned-video-crop).
+
+### Browser-facing media actions
+
+| Route | Contract |
+|---|---|
+| `POST /media/folders` | Publisher creates a folder using `workspace_id`, `parent` and `name`. |
+| `PATCH /media/{id}/file` | Owner renames or moves an original using `folder` and `name`. Ownership is required in every workspace indexing the same file. |
+| `DELETE /media/{id}/file` | Owner moves an unused original and its versions to Trash. |
+| `POST /media/{id}/restore` | Owner restores a trashed original and its versions. |
+| `GET /media/{id}` | Streams a ready original or variant accessible to the session. Byte ranges support seeking in the crop player. |
+
+Successful file actions return 303 redirects. The web session and CSRF protection apply to mutations. `DELETE /media/{id}` removes an index entry from the workspace. Use `DELETE /media/{id}/file` to move the underlying library files.
+
 ### Chunked upload protocol
 
 A single large request body cannot be streamed into Rails without touching disk, because Puma reads request bodies over about 112 KB into a temporary file before the application sees them. Uploads therefore use browser-side chunking:
 
 1. `POST /uploads` with expected byte size and declared type creates an incomplete asset and an `upload_sessions` row. The response gives the session ID, chunk size and expiry. Reject sizes above `MAX_UPLOAD_BYTES` here.
-2. `PUT /uploads/{session}/chunks/{sequence}` sends one raw `application/octet-stream` body of exactly the chunk size (the last chunk may be shorter). The server writes it to `media_chunks` in one short transaction. Re-sending an already stored sequence with identical bytes is a no-op; different bytes return 409.
-3. `GET /uploads/{session}` returns the received sequences so an interrupted browser can resume.
-4. `POST /uploads/{session}/complete` verifies byte count and contiguous chunks, streams the chunks into the library file while computing SHA-256, deletes the chunks, records the file's path and moves the asset to `uploaded` (not yet validated).
+2. `PUT /uploads/{session}/chunks/{sequence}` sends one raw `application/octet-stream` body of exactly the chunk size (the last chunk may be shorter). The server writes it to `media_chunks` in one short transaction. Re-sending an already stored sequence with identical bytes is a no-op; different bytes return 409. A new chunk write to a completed session also returns 409.
+3. `GET /uploads/{session}` returns the same session fields as creation, plus `received` (stored sequence numbers) and `completed` (boolean). An interrupted browser sends only missing chunks. If `completed` is true, it replays completion directly.
+4. `POST /uploads/{session}/complete` verifies byte count and contiguous chunks, streams the chunks into the library file while computing SHA-256, deletes the chunks, records the file's path and moves the asset to `uploaded` (not yet validated). Completion returns 200 with `asset_id`, `state`, `duplicate` and `file_name`. Same-session completion requests serialize and replay the recorded asset. A missing chunk returns 409. A completed response can be replayed after a lost acknowledgement without uploading bytes again.
 
 Each chunk passes through at most one bounded Puma request buffer. Set `TMPDIR` to a memory-backed tmpfs sized for the media role's threads × (chunk size + overhead); these buffers are transient, deleted at request end, and never hold a whole media file. Limit concurrent upload sessions per user (`MAX_UPLOADS_PER_USER`, default 2). Abandoned sessions and their chunks expire after 24 hours.
 

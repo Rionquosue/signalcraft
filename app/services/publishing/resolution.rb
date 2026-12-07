@@ -64,6 +64,7 @@ module Publishing
         published_at = attempt&.submission_started_at || attempt&.started_at || now
         target.update!(state: "published", attention_reason: nil, published_at: published_at,
                        remote_url: url || target.remote_url, next_poll_at: nil, updater: by)
+        PublishedFingerprint.record!(attempt) if attempt && !PublishedFingerprint.exists?(attempt.id)
         finish!(target)
         audit!(target, by, "post_target.marked_published", url ? { remote_url: url } : nil)
       end

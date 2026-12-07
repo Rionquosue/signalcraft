@@ -5,6 +5,8 @@ class Membership < ApplicationRecord
 
   belongs_to :workspace
   belongs_to :user
+  has_many :access_group_assignments, dependent: :delete_all
+  has_many :access_groups, through: :access_group_assignments
 
   string_enum :role, ROLES
 

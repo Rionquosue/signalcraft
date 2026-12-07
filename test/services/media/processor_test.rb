@@ -247,7 +247,7 @@ test "an identical copy of a ready original is rejected as a duplicate" do
     thumbnail = Media.thumbnail_for(video.reload)
     assert thumbnail, "thumbnail made"
     request = ProcessingRequest.find_by!(result_asset: thumbnail)
-    assert_equal ["thumbnail", { "timestamp_seconds" => 1.0, "width" => 480, "height" => 270, "fit" => "cover" }],
+    assert_equal ["thumbnail", { "timestamp_seconds" => 1.0, "width" => 480, "height" => 270, "fit" => "contain" }],
                  [request.operation, request.parameters]
     assert_equal "clip_modified_jpg_480x270.jpg", thumbnail.library_path
     assert Media.thumbnail?(thumbnail)
@@ -293,6 +293,27 @@ test "an identical copy of a ready original is rejected as a duplicate" do
                  made.map { |request| [request.source_asset_id, request.output_format, request.parameters] }
     made.first.update!(state: "failed", error_code: "ffmpeg_failed")
     assert_empty Media.request_missing_thumbnails!, "a failed thumbnail is not asked for again"
+  end
+
+  test "thumbnail geometry stays within encoder limits" do
+    assert_equal({ "width" => 16, "height" => 16 }, Media.thumbnail_size({ "width" => 16, "height" => 16 }))
+    assert_equal({ "width" => 16, "height" => 18 }, Media.thumbnail_size({ "width" => 17, "height" => 19 }))
+    assert_equal({ "width" => 480, "height" => 16 }, Media.thumbnail_size({ "width" => 4096, "height" => 32 }))
+    assert_equal({ "width" => 256, "height" => 4096 }, Media.thumbnail_size({ "width" => 512, "height" => 8192 }))
+  end
+
+  test "a prior geometry failure is retried once with corrected parameters" do
+    video = original_asset(Random.bytes(4000), type: "video/mp4", name: "tiny.mp4")
+    video.update!(state: "ready", content_type: "video/mp4", media_kind: "video", ready_at: Time.current,
+                  metadata: { "width" => 16, "height" => 16, "duration_seconds" => 1 })
+    prior = Media.request!(video, operation: "thumbnail", output_format: "jpg", variant_key: Media::THUMBNAIL_KEY,
+                           parameters: { "width" => 480, "height" => 480, "fit" => "cover" })
+    prior.update!(state: "failed", error_code: "upscale_not_allowed")
+
+    corrected = Media.request_missing_thumbnails!.sole
+    assert_equal({ "width" => 16, "height" => 16, "timestamp_seconds" => 0.5, "fit" => "contain" }, corrected.parameters)
+    corrected.update!(state: "failed", error_code: "upscale_not_allowed")
+    assert_empty Media.request_missing_thumbnails!
   end
 
   # A PNG header: signature, IHDR length and type, width, height, bit depth, colour type.

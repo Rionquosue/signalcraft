@@ -37,6 +37,7 @@ anything not fixed.
 
 ## Security (S)
 
+- Workspace queries and mutation endpoints use the effective permission policy. Test direct IDs, explicit denies, and delegated grants.
 - Credentials stored encrypted and never shown again after saving.
 - CSRF protection on every form; webhooks verified by signature.
 - No open redirects; tracked-link and callback destinations checked against the allowed domains.

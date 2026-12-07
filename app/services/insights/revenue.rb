@@ -17,8 +17,9 @@ module Insights
 
     attr_reader :accounts, :platforms, :unattributed, :workspace_costs, :excluded_orders, :currency
 
-    def initialize(workspace, from:, to: Time.current, min_posts: 5, min_orders: 5)
+    def initialize(workspace, from:, to: Time.current, min_posts: 5, min_orders: 5, accounts: workspace.social_accounts)
       @workspace = workspace
+      @account_scope = accounts
       @from = from
       @to = to
       @min_posts = min_posts
@@ -36,7 +37,7 @@ module Insights
     private
 
     def build
-      accounts = @workspace.social_accounts.includes(:plugin).to_a
+      accounts = @account_scope.includes(:plugin).to_a
       posts = @workspace.post_targets.where(state: "published", published_at: @from..@to).group(:social_account_id).count
       clicks = TrackedLink.where(workspace_id: @workspace.id)
                           .joins("JOIN link_click_daily d ON d.tracked_link_id = tracked_links.id")
@@ -49,7 +50,8 @@ module Insights
                 posts: posts.fetch(account.id, 0), clicks: clicks.fetch(account.id, 0), orders: orders.fetch(account.id, Set.new).size,
                 revenue: revenue.fetch(account.id, 0.to_d), costs: costs.fetch(account.id, 0.to_d))
       end
-      platform_costs = manual_costs.select { |entry| entry.social_account_id.nil? && entry.plugin_id }.group_by(&:plugin_id)
+      partially_hidden_platforms = @workspace.social_accounts.where.not(id: @account_scope.select(:id)).distinct.pluck(:plugin_id)
+      platform_costs = manual_costs.reject { |entry| partially_hidden_platforms.include?(entry.plugin_id) }.select { |entry| entry.social_account_id.nil? && entry.plugin_id }.group_by(&:plugin_id)
       @platforms = @accounts.group_by(&:platform).map do |platform, rows|
         plugin_id = accounts.find { |a| (a.plugin.manifest["name"] || a.plugin_id) == platform }.plugin_id
         extra = Array(platform_costs[plugin_id]).sum { |entry| converted(entry.amount_minor, entry.currency, entry.period_start) || 0 }

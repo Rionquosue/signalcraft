@@ -11,25 +11,26 @@ module ShellHelper
   def shell_workspace
     return @shell_workspace if defined?(@shell_workspace)
 
-    @shell_workspace = @workspace.is_a?(Workspace) ? @workspace : current_user.workspaces.active.order(:name).first
+    @shell_workspace = @workspace.is_a?(Workspace) ? @workspace : selectable_workspaces.order(:name).first
   end
 
   def shell_can_publish?
     workspace = shell_workspace
-    workspace.present? && current_user.memberships.find_by(workspace_id: workspace.id)&.can_publish?
+    workspace.present? && publisher?(workspace.id)
   end
 
   # Main areas first, then the workspace areas (rendered under a heading).
   def shell_nav_items
+    scope = { workspace_id: shell_workspace&.id }.compact
     [
-      [nav_item("Queue", "list-details", root_path, current_page?(root_path) || controller_name.in?(%w[channel_queues queue_moves])),
-       nav_item("Calendar", "calendar-month", calendar_path, controller_name == "calendar"),
-       nav_item("Drafts", "file-pencil", drafts_path, controller_name.in?(%w[drafts posts]), drafts_count),
-       nav_item("Media", "photo", media_assets_path, controller_name == "media_assets"),
-       nav_item("History", "history", history_path, controller_name == "history"),
-       nav_item("Insights", "chart-bar", insights_path, controller_name == "insights")],
-      [nav_item("Accounts", "users", accounts_path, controller_name.in?(%w[accounts integrations stores customers])),
-       nav_item("Settings", "settings", settings_plugins_path, controller_path.start_with?("settings/"))]
+      [nav_item("Queue", "list-details", root_path(**scope), controller_name.in?(%w[dashboard channel_queues queue_moves])),
+       nav_item("Calendar", "calendar-month", calendar_path(**scope), controller_name == "calendar"),
+       nav_item("Drafts", "file-pencil", drafts_path(**scope), controller_name.in?(%w[drafts posts]), drafts_count),
+       nav_item("Media", "photo", media_assets_path(**scope), controller_name == "media_assets"),
+       nav_item("History", "history", history_path(**scope), controller_name == "history"),
+       nav_item("Insights", "chart-bar", insights_path(**scope), controller_name == "insights")],
+      [nav_item("Accounts", "users", accounts_path(**scope), controller_name.in?(%w[accounts integrations stores customers])),
+       settings_nav_item].compact
     ]
   end
 
@@ -40,7 +41,30 @@ module ShellHelper
     end
   end
 
+  def publication_platform_icon(plugin)
+    brand, label = {
+      "bluesky" => ["bluesky", "Bluesky"], "mastodon" => ["mastodon", "Mastodon"],
+      "x" => ["x", "X"], "instagram" => ["instagram", "Instagram"],
+      "tiktok" => ["tiktok", "TikTok"], "youtube" => ["youtube", "YouTube"],
+      "discord_yagpdb" => ["discord", "Discord"], "telegram_bot" => ["telegram", "Telegram"]
+    }.fetch(plugin, [nil, plugin.humanize])
+    tag.span(class: "badge neutral", title: label, data: { platform: plugin }) do
+      safe_join([shell_icon(brand ? "brand-#{brand}" : "send"), tag.span(label, class: "visually-hidden")])
+    end
+  end
+
   private
+
+  def settings_nav_item
+    workspace = shell_workspace
+    return unless workspace
+
+    policy = access_policy(workspace.id)
+    return unless policy.workspace_allowed?("manage_access")
+
+    path = policy.owner? ? settings_plugins_path(workspace_id: workspace.id) : settings_members_path(workspace_id: workspace.id)
+    nav_item("Settings", "settings", path, controller_path.start_with?("settings/"))
+  end
 
   def nav_item(label, icon, path, active, count = nil)
     NavItem.new(label: label, icon: icon, path: path, active: active, count: count)
@@ -51,7 +75,7 @@ module ShellHelper
     workspace = shell_workspace
     return nil unless workspace
 
-    count = workspace.posts.active.joins(:post_targets).where(post_targets: { state: "draft" }).distinct.count
+    count = access_policy(workspace.id).posts.active.joins(:post_targets).where(post_targets: { state: "draft" }).distinct.count
     count.positive? ? count : nil
   end
 end

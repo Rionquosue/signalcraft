@@ -13,6 +13,7 @@ Features still to be built have spec sheets in the 11 series
 | Configuration, deployment and health | [configuration-and-deployment.md](configuration-and-deployment.md) | 02 |
 | Sign-in, users and workspaces | [sign-in-and-workspaces.md](sign-in-and-workspaces.md) | 02, 08 |
 | Addons and Settings → Plugins | [addons-and-plugins.md](addons-and-plugins.md) | 04 |
+| User management and permissions | [user-management.md](user-management.md) | 02, 05, 08, 11-6 |
 | Connecting accounts | [connecting-accounts.md](connecting-accounts.md) | 02, 04 |
 | Composer and per-platform editing | [composer.md](composer.md) | 05 |
 | Queues and scheduling | [queues-and-scheduling.md](queues-and-scheduling.md) | 02, 05 |
@@ -27,3 +28,5 @@ Features still to be built have spec sheets in the 11 series
 | Customers (and planned mailing lists) | [customers.md](customers.md) | 11-12 |
 | Revenue by source | [revenue-by-source.md](revenue-by-source.md) | 09 |
 | Search | [search.md](search.md) | 11-7 |
+
+For coverage findings, runnable UI simulations and container verification, see [the test suite](../../tests/README.md) and [recorded results](../../tests/Testresults.md).

@@ -9,14 +9,14 @@ class ChannelQueuesController < ApplicationController
                7 => "Sunday" }.freeze
 
   before_action :set_queue
-  before_action -> { require_publisher!(@queue.workspace_id) }, except: :edit
+  before_action -> { raise Forbidden unless access_policy(@queue.workspace_id).allow_manage_queue?(@queue.social_account) }, except: :edit
 
   rescue_from Scheduling::QueueAllocator::StaleQueue do |error|
     redirect_to edit_channel_queue_path(@queue), alert: error.message
   end
 
   def edit
-    @can_publish = publisher?(@queue.workspace_id)
+    @can_publish = access_policy(@queue.workspace_id).allow_manage_queue?(@queue.social_account)
     @times = @queue.queue_slots.group_by(&:iso_weekday)
                    .transform_values { |slots| slots.map { |s| s.local_time.strftime("%H:%M") }.join(", ") }
     @preview = @queue.next_occurrences(count: 10)

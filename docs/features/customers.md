@@ -55,3 +55,5 @@ names and answers: they wrap inside their cards and are shown as text.
 - Search decrypts and matches in the application, so it reads at most
   20,000 customers per workspace.
 - The mailing-list module (11-12).
+
+Customer records require workspace financial reporting access. Export and removal require workspace ownership or server administrator access.

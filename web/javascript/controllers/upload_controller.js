@@ -14,7 +14,7 @@ export default class extends Controller {
     this.inputTarget.disabled = true
     try {
       const session = await this.session(file)
-      await this.send(file, session)
+      if (!session.completed) await this.send(file, session)
       this.say("Checking media…")
       // The library folder being viewed, if any (11-4).
       await this.request(`${this.createUrlValue}/${session.id}/complete`, {
@@ -67,7 +67,14 @@ export default class extends Controller {
   async request(url, options) {
     const response = await fetch(url, { ...options, headers: { ...this.headers(), ...(options.headers || {}) } })
     const text = await response.text()
-    const body = text ? JSON.parse(text) : {}
+    let body = {}
+    if (text) {
+      try {
+        body = JSON.parse(text)
+      } catch {
+        throw new Error("The connection was interrupted.")
+      }
+    }
     if (!response.ok) throw new Error(body.error || "The connection was interrupted.")
     return body
   }

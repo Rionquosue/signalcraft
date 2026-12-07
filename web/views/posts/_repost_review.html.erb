@@ -1,0 +1,21 @@
+<% matches = Publishing::RepostReview.find_matches(target) %>
+<% if matches.any? && target.provider_options.to_h[Publishing::RepostReview::APPROVAL] != Publishing::RepostReview.approval_key(target, matches) %>
+  <section class="banner banner-warn" aria-label="Repost review">
+    <h3>Post again?</h3>
+    <p>Review the earlier publications before scheduling this destination.</p>
+    <ul>
+      <% matches.each do |match| %>
+        <% attempt = match.publish_attempt %>
+        <% earlier = attempt.post_target %>
+        <% url = attempt.remote_url.presence || earlier.remote_url %>
+        <% url = nil unless url.to_s.match?(%r{\Ahttps?://}i) %>
+        <li>
+          <%= earlier.social_account.display_name %> · <%= display_time(earlier.published_at || attempt.finished_at, earlier.social_account.timezone) %>
+          <% if url %><%= link_to "View earlier post", url, target: "_blank", rel: "noopener noreferrer" %><% end %>
+        </li>
+      <% end %>
+    </ul>
+    <%= button_to "Post again?", approve_repost_post_target_path(target),
+                  params: { review: Publishing::RepostReview.approval_key(target, matches) }, class: "button" %>
+  </section>
+<% end %>

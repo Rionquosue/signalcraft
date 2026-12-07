@@ -52,7 +52,11 @@ is added, renamed or removed.
 |---|---|---|
 | `Settings::InvitationsController` | `app/controllers/settings/invitations_controller.rb` | Invitations (design specifications/11-6). |
 | `Settings::LinkDomainsController` | `app/controllers/settings/link_domains_controller.rb` | Settings → Tracked links (design specifications/09): the domains, besides store products, that tracked links may point at. |
-| `Settings::MembersController` | `app/controllers/settings/members_controller.rb` | Settings → Members (design specifications/11-6): members and their roles, pending invitations, and new invitations. |
+| `Settings::MembersController` | `app/controllers/settings/members_controller.rb` | User management, membership roles, group assignment, and invitations. |
+| `Settings::AccessGroupsController` | `app/controllers/settings/access_groups_controller.rb` | Group creation, editing, and deletion under delegation rules. |
+| `Access::WorkspacePolicy` | `app/services/access/workspace_policy.rb` | Permission registry, grant resolution, and record visibility. |
+| `AccessGroup`, `AccessGroupAssignment` | `app/models/access_group.rb`, `app/models/access_group_assignment.rb` | Workspace rules and membership assignments. |
+| `Insights::Conversions` | `app/services/insights/conversions.rb` | Account-scoped, rounded and thresholded conversion rates. |
 | `Settings::PluginsController` | `app/controllers/settings/plugins_controller.rb` | Settings → Plugins (design specifications/05, Plugin-driven UI; 04, lifecycle): owner-only. |
 | `Settings::WorkspacesController` | `app/controllers/settings/workspaces_controller.rb` | Settings → Workspace (design specifications/11-6): name, default timezone, reporting currency and attribution settings (09). |
 
@@ -222,6 +226,7 @@ is added, renamed or removed.
 | `Publishing::RelayPull::Refused` | `app/services/publishing/relay_pull.rb` | A request the protocol refuses; `status` and `code` are what the relay is told. |
 | `Publishing::Results` | `app/services/publishing/results.rb` | Writes publishing outcomes (design specifications/04, Result mapping to target state; 08, Record a provider result). |
 | `Publishing::Snapshot` | `app/services/publishing/snapshot.rb` | The immutable TargetSnapshot recorded on each publish attempt before any network activity (design specifications/04, Social addon DTO definitions). |
+| `Publishing::VideoCrop` | `app/services/publishing/video_crop.rb` | Validates fixed framing, requests an encoded preview and resolves the approved asset. |
 | `Publishing::TargetOptions` | `app/services/publishing/target_options.rb` | Per-post platform options an addon declares in its manifest's `target_options` (design specifications/11-2): validated before they are stored on a target, and merged over the workspace's addon settings when the post is sent, so addons read them through `context.settings`. |
 
 ## `app/services/scheduling/`

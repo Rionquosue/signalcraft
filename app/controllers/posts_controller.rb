@@ -9,7 +9,16 @@ class PostsController < ApplicationController
   include MediaSelection
 
   before_action :set_post, only: %i[edit update autosave archive restore]
-  before_action -> { require_publisher!(@post.workspace_id) }, only: %i[update autosave archive restore]
+  before_action :authorize_post_edit, only: %i[update autosave archive restore]
+
+  private def authorize_post_edit
+    policy = access_policy(@post.workspace_id)
+    raise Forbidden unless policy.allow_edit_post?(@post)
+    if params[:commit_action].in?(%w[schedule schedule_ready]) &&
+       @post.post_targets.where.not(social_account_id: policy.accounts("publish").select(:id)).exists?
+      raise Forbidden
+    end
+  end
   before_action :refuse_archived, only: %i[update autosave]
   before_action :load_library, only: %i[edit update]
 
@@ -17,18 +26,24 @@ class PostsController < ApplicationController
     @workspace = selected_workspace(params[:workspace_id])
     return redirect_to(root_path, alert: "You're not a member of any workspace yet.") unless @workspace
 
+    policy = access_policy(@workspace.id)
+    raise Forbidden if policy.restricted? && !policy.accounts("edit_drafts").exists?
     require_publisher!(@workspace.id)
-    @accounts = @workspace.social_accounts.includes(:plugin, :channel_queue).order(:display_name)
+    @accounts = policy.accounts("edit_drafts").includes(:plugin, :channel_queue).order(:display_name)
     @post = autosaved_draft || @workspace.posts.new
     @media = chosen_media(@workspace)
   end
 
   def create
-    @workspace = current_user.workspaces.active.find(params.require(:workspace_id))
+    @workspace = selectable_workspaces.find(params.require(:workspace_id))
+    policy = access_policy(@workspace.id)
+    raise Forbidden if policy.restricted? && !policy.accounts("edit_drafts").exists?
     require_publisher!(@workspace.id)
     return create_autosaved_draft if request.format.json?
 
-    accounts = @workspace.social_accounts.where(id: Array(params[:account_ids]))
+    requested = Array(params[:account_ids]).reject(&:blank?).uniq
+    accounts = policy.accounts("edit_drafts").where(id: requested)
+    raise ActiveRecord::RecordNotFound if policy.restricted? && accounts.count != requested.size
     if accounts.empty?
       redirect_to new_post_path(workspace_id: @workspace.id, media_ids: params[:media_ids], post_id: autosaved_draft&.id),
                   alert: "Choose at least one account."
@@ -146,7 +161,11 @@ class PostsController < ApplicationController
   def autosaved_draft
     return nil if params[:post_id].blank?
 
-    @workspace.posts.active.find_by(id: params[:post_id], creator: current_user)
+    policy = access_policy(@workspace.id)
+    draft = policy.posts.active.find_by(id: params[:post_id], creator: current_user)
+    raise WorkspaceAccess::Forbidden if draft && !policy.allow_edit_post?(draft)
+
+    draft
   end
 
   # Ready originals chosen with "Use in new post" on the Media page (11-4).
@@ -154,7 +173,7 @@ class PostsController < ApplicationController
     ids = Array(params[:media_ids]).first(Post::MAX_MEDIA)
     return [] if ids.empty?
 
-    found = workspace.media_assets.where(id: ids, kind: "original", state: "ready").index_by(&:id)
+    found = access_policy(workspace.id).media.where(id: ids, kind: "original", state: "ready").index_by(&:id)
     ids.filter_map { |id| found[id] }
   end
 
@@ -175,9 +194,15 @@ class PostsController < ApplicationController
 
   # Ready originals offered in the media picker.
   def load_library
-    @library = @post.workspace.media_assets.where(kind: "original", state: "ready").order(created_at: :desc).limit(60)
+    @library = access_policy(@post.workspace_id).media.where(kind: "original", state: "ready").order(created_at: :desc).limit(60)
     # Products for "Insert store link" (11-1).
-    @store_products = StoreProduct.joins(:store_account).includes(:store_account)
+    @store_products = return_store_products
+  end
+
+  def return_store_products
+    return [] unless access_policy(@post.workspace_id).workspace_allowed?("view_finance")
+
+    StoreProduct.joins(:store_account).includes(:store_account)
                                   .where(workspace_id: @post.workspace_id, store_accounts: { connection_status: "connected" })
                                   .order(:name).limit(200).to_a
   end

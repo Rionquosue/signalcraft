@@ -82,6 +82,26 @@ class UploadsControllerTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
   end
 
+  test "the browser can recover a lost completion response without writing chunks again" do
+    session = start(size: 4)
+    id = session.fetch("id")
+    put_chunk(id, 0, "data")
+    post complete_upload_path(id), as: :json
+    assert_response :ok
+
+    get upload_path(id), as: :json
+    assert_equal [true, []], response.parsed_body.values_at("completed", "received")
+    assert_no_difference "MediaChunk.count" do
+      put_chunk(id, 0, "data")
+      assert_response :conflict
+    end
+    assert_no_difference "ProcessingRequest.count" do
+      post complete_upload_path(id), as: :json
+      assert_response :ok
+      assert_equal session["asset_id"], response.parsed_body["asset_id"]
+    end
+  end
+
   test "abandoned uploads expire with their chunks" do
     session = start
     put_chunk(session["id"], 0, slice(0))

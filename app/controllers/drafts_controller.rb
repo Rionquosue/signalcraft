@@ -10,9 +10,9 @@ class DraftsController < ApplicationController
     return unless @workspace
 
     # Shared posts with an unscheduled target, or none chosen yet (an autosaved new post).
-    without_targets = @workspace.posts.active.where.missing(:post_targets)
-    @posts = @workspace.posts.active.where(id: @workspace.posts.joins(:post_targets).where(post_targets: { state: "draft" }).select(:id))
-                       .or(@workspace.posts.active.where(id: without_targets.select(:id)))
+    without_targets = access_policy(@workspace.id).posts.active.where.missing(:post_targets)
+    @posts = access_policy(@workspace.id).posts.active.where(id: @workspace.posts.joins(:post_targets).where(post_targets: { state: "draft" }).select(:id))
+                       .or(access_policy(@workspace.id).posts.active.where(id: without_targets.select(:id)))
                        .includes(post_media: { media_asset: :variants },
                                  post_targets: { social_account: :plugin, post_target_media: { media_asset: :variants } })
                        .order(updated_at: :desc).limit(100)

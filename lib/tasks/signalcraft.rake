@@ -51,3 +51,22 @@ namespace :signalcraft do
     puts "Recomputed #{count} customer email digests."
   end
 end
+
+namespace :signalcraft do
+  desc "Grant or revoke server administrator access for a user UUID"
+  task :server_admin, [:user_id, :operation] => :environment do |_task, args|
+    unless args[:user_id].present? && %w[grant revoke].include?(args[:operation])
+      abort 'Usage: bin/rails "signalcraft:server_admin[USER_UUID,grant|revoke]"'
+    end
+
+    user = User.find(args[:user_id])
+    enabled = args[:operation] == "grant"
+    user.with_lock do
+      if user.server_admin? != enabled
+        user.update!(server_admin: enabled)
+        AuditEvent.record!(action: enabled ? "server_admin.granted" : "server_admin.revoked", subject: user)
+      end
+    end
+    puts "Server administrator access for #{user.id}: #{enabled ? 'enabled' : 'disabled'}"
+  end
+end

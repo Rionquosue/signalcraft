@@ -20,7 +20,10 @@ class Settings::MembersControllerTest < ActionDispatch::IntegrationTest
     assert_select "input[name=display_name]"
     post path, params: { display_name: "New person", password: "a long enough passphrase" }
     user = User.find_by!(email: "new@example.com")
-    assert_equal "editor", Membership.find_by!(user: user, workspace: workspaces(:studio)).role
+    membership = Membership.find_by!(user: user, workspace: workspaces(:studio))
+    assert_equal "editor", membership.role
+    assert membership.group_managed?
+    assert_empty membership.access_groups
 
     get path
     assert_response :not_found

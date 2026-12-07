@@ -3,7 +3,7 @@
 ## What it does
 
 Runs SignalCraft as one self-hosted unit: PostgreSQL, the Rails roles (migrate,
-web, media, worker) and the FFmpeg service, with configuration checked before
+web, media, worker), the private media fingerprint worker and the FFmpeg service, with configuration checked before
 anything starts.
 
 ## How to use it
@@ -28,6 +28,7 @@ library together.
 - **Roles** share one image. Networks keep PostgreSQL and FFmpeg private;
   only the worker and web reach the internet. Containers run as UID 10001
   on a read-only root filesystem with tmpfs for `tmp/` and `log/`.
+- **Database roles:** the shipped bootstrap creates `signalcraft_migrator` as the schema owner and `signalcraft_app` for runtime table access. Additional reporting and retention roles require explicit database configuration.
 - **Media library** is mounted at `/var/www/signalcraft/medialibrary`
   (default host folder `deploy/medialibrary`, or `SIGNALCRAFT_MEDIA_LIBRARY`).
 - **Health:** `/health/live` (process up) and `/health/ready` (database and
@@ -54,6 +55,8 @@ All settings are listed in `docs/variables.md`.
   the media library and validated by FFmpeg, backup and restore.
 - `test/controllers/health_controller_test.rb`.
 
+- [Backend integration checks](../../tests/README.md) use disposable Compose projects and local provider doubles. Build compatible SignalCraft and FFmpeg images together for the crop checks. The 8K matrix changes the pixel limit only in its disposable service.
+
 ## Release checks
 
 - **CI:** the "Deployment smoke test" job builds both images and runs
@@ -72,3 +75,5 @@ All settings are listed in `docs/variables.md`.
 ## Not built yet
 
 Nothing; the CI job only needs the secret.
+
+Server operators can assign global administrator access by user UUID from the Rails environment. See [Server administrators](user-management.md#server-administrators).

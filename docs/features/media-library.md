@@ -11,7 +11,7 @@ isolated FFmpeg service before it's ever shown or published.
 
 - **Upload** from the Media page (`/media`) or the composer. Uploads go in
   chunks, show real progress, and resume after an interruption or a page
-  reload. A new upload shows "Checking media" until it's validated.
+  reload. If the server completed an upload before the browser received its response, the browser replays completion without resending chunks. A new upload shows "Checking media" until it's validated.
 - **Add files directly** by copying them into the library folder or any
   subfolder. The scan (every 10 minutes) adds them to every workspace's
   index and validates them.
@@ -22,8 +22,7 @@ isolated FFmpeg service before it's ever shown or published.
   from the folder". Filter by kind, state (including Missing), platform and
   "Not used". Uploading while a folder is open stores the file in that folder.
 - **File management:** Create folders from the upload toolbar. Workspace owners can rename, move, download, or send available files and their versions to Trash. Open **Trash** to restore items to their original folders. Moving a shared file requires ownership in every workspace indexing it. Files in use or being processed cannot be trashed.
-- **Thumbnails:** a validated video gets a 480-pixel frame (from about a
-  second in) used as its poster, and an image wider than 480 pixels gets a
+- **Thumbnails:** a validated video normally gets a frame up to 480 pixels wide (from about a second in) used as its poster, and an image wider than 480 pixels gets a
   480-pixel-wide copy (JPEG stays JPEG, anything else becomes PNG to keep
   transparency). The Media page and queue cards show it instead of the
   original. It isn't listed as a version and lives as long as its original.
@@ -31,7 +30,7 @@ isolated FFmpeg service before it's ever shown or published.
   (images added before this) get one with the library scan, ten per scan;
   until then the original is shown. Images too big for the FFmpeg service
   to decode get none either: it runs FFmpeg with `-max_alloc` at 64 MiB, so
-  one decoded frame must fit in that (a 16-bit RGBA PNG over about 8.4
+  the decoded frame must fit below that ceiling (a 16-bit RGBA PNG over about 8.4
   megapixels doesn't). PNGs are measured from their header
   (`Media.decodable?`); these are skipped without using up a scan's ten.
 - **Actions:** Use in new post (opens the composer with the file), Try again (a file whose check failed), Declare protected /
@@ -42,6 +41,10 @@ isolated FFmpeg service before it's ever shown or published.
   against the workspace's quota, as a warning from 90%.
 - **Protection:** an image declared protected against AI training is
   published byte-for-byte; no adjusted copies are made of it.
+
+An approved destination crop remains available while the destination can use it. The encoded preview is an ordinary media variant, served with byte ranges so the player can seek.
+
+**Already posted** shows one service icon per platform with a confirmed matching file. **Possible repost** shows similarity matches to confirmed history. The badges are based on local publication records.
 
 ## File names
 
@@ -123,3 +126,5 @@ service does not use up the request's attempts", probe, FFmpeg client), `uploads
 ## Not built yet
 
 Nothing from sheet 11-4.
+
+Group-managed members browse their own uploads and can upload when they have Edit drafts on a visible account. Shared folder operations and platform derivative details stay restricted. If deduplication would reuse an original the member cannot see, upload completion returns a generic error and withholds the existing asset ID. See [User management and permissions](user-management.md).

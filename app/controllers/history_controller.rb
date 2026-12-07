@@ -12,8 +12,8 @@ class HistoryController < ApplicationController
     @workspace = selected_workspace(params[:workspace_id])
     return unless @workspace
 
-    @accounts = @workspace.social_accounts.order(:display_name)
-    scope = @workspace.post_targets.where(state: STATES.include?(params[:state]) ? params[:state] : STATES)
+    @accounts = access_policy(@workspace.id).accounts.order(:display_name)
+    scope = access_policy(@workspace.id).target_scope.where(post_id: access_policy(@workspace.id).posts.select(:id)).where(state: STATES.include?(params[:state]) ? params[:state] : STATES)
     scope = scope.where(social_account_id: params[:account_id]) if params[:account_id].present?
     # Cancelled publications of archived posts are clutter; published ones stay.
     scope = scope.joins(:post).where("post_targets.state <> 'cancelled' OR posts.archived_at IS NULL")

@@ -86,6 +86,7 @@ with a "Verify at implementation" list.
   uploads continue from YouTube's confirmed offset.
 - **Quota:** the shared daily quota is treated as a provider-app rate limit
   until midnight Pacific time.
+- **Shorts:** YouTube classifies square or vertical uploads up to three minutes as Shorts via the existing resumable upload path. Select the crop on the YouTube destination for that output. SignalCraft's mock tests cover upload bytes and original framing; YouTube's live classification is external. [YouTube Help](https://support.google.com/youtube/answer/15424877)
 - **Safety:** reconciliation from the channel's uploads playlist.
 
 ## Shared behavior

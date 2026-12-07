@@ -1,6 +1,7 @@
 # frozen_string_literal: true
 
 class Workspace < ApplicationRecord
+  has_many :access_groups, dependent: :delete_all
   has_many :memberships, dependent: :destroy
   has_many :users, through: :memberships
   has_many :invitations, dependent: :destroy

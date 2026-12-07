@@ -8,7 +8,7 @@ class QueueMovesController < ApplicationController
   include WorkspaceAccess
 
   before_action :set_queue
-  before_action -> { require_publisher!(@queue.workspace_id) }
+  before_action -> { raise Forbidden unless access_policy(@queue.workspace_id).allow_manage_queue?(@queue.social_account) }
 
   def new
     @order = @queue.order_after_move(params.require(:entry_id), params[:direction], before: params[:before])

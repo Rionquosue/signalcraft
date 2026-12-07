@@ -17,7 +17,7 @@
         <span class="indicator">Account paused</span>
       <% end %>
     </div>
-    <% if queue && @can_publish %>
+    <% if queue && access_policy(account.workspace_id).allow_manage_queue?(account) %>
       <div class="colactions">
         <% if queue.paused? %>
           <%= link_to "Resume", resume_channel_queue_path(queue), class: "pause" %>

@@ -39,8 +39,10 @@ views; `Post#archive!` and `#restore!`, with `PostsController#archive` and
 
 ## Tests
 
-`test/controllers/history_calendar_drafts_test.rb`.
+`test/controllers/history_calendar_drafts_test.rb` follows the actual rendered day link and month form. Browser-script simulations cover immediate month submission and attachment navigation, including swipe overscroll.
 
 ## Not built yet
 
 Nothing from sheet 11-3.
+
+Group-managed members see posts only when all destinations are visible to them. See [User management and permissions](user-management.md).

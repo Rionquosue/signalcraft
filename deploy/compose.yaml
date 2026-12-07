@@ -94,10 +94,26 @@ services:
   worker:
     <<: *signalcraft
     command: ["./bin/jobs"]
-    networks: [database, media_processing, outbound]
+    environment:
+      SIGNALCRAFT_FINGERPRINT_URL: http://fingerprint:8090
+    networks: [database, media_processing, outbound, fingerprinting]
     depends_on:
       migrate:
         condition: service_completed_successfully
+
+  fingerprint:
+    build: ../fingerprint
+    image: signalcraft-fingerprint:latest
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    pids_limit: 64
+    mem_limit: 768m
+    cpus: 1.0
+    volumes:
+      - ${SIGNALCRAFT_MEDIA_LIBRARY:-./medialibrary}:/library:ro
+    networks: [fingerprinting]
+    restart: unless-stopped
 
   # The FFmpeg service (Rionquosue/FFMPEG_container). Build it from a local
   # clone with FFMPEG_BUILD_CONTEXT=../../FFMPEG_container.
@@ -138,6 +154,8 @@ volumes:
   postgres_data:
 
 networks:
+  fingerprinting:
+    internal: true
   frontend: {}
   outbound: {}
   database:

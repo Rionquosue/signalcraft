@@ -14,25 +14,36 @@ class InsightsController < ApplicationController
     return unless @workspace
 
     @days = PERIODS.fetch(params[:days].to_s, 30)
-    @accounts = @workspace.social_accounts.includes(:plugin).order(:display_name)
-    scope = @workspace.post_targets.where(state: "published").where("published_at >= ?", @days.days.ago)
+    policy = access_policy(@workspace.id)
+    @finance = policy.workspace_allowed?("view_finance")
+    @accounts = policy.accounts
+    if policy.restricted?
+      conversions = policy.accounts("view_conversions")
+      @accounts = @accounts.or(conversions)
+      conversions = conversions.where(id: params[:account_id]) if params[:account_id].present?
+      @conversion_rates = Insights::Conversions.new(policy, conversions, from: @days.days.ago).rows
+    end
+    @accounts = @accounts.includes(:plugin).order(:display_name)
+    scope = policy.target_scope.where(post_id: policy.posts.select(:id), state: "published")
+                  .where("published_at >= ?", @days.days.ago)
     scope = scope.where(social_account_id: params[:account_id]) if params[:account_id].present?
     @targets = scope.includes(social_account: :plugin, post: []).order(published_at: :desc).limit(200).to_a
     ids = @targets.map(&:id)
     @metrics = latest_metrics(ids)
-    @clicks = TrackedLink.where(post_target_id: ids).joins("JOIN link_click_daily d ON d.tracked_link_id = tracked_links.id")
-                         .group(:post_target_id).sum("d.human_clicks")
-    @has_stores = @workspace.store_accounts.exists?
-    if @has_stores
+    if @finance
+      @clicks = TrackedLink.where(post_target_id: ids).joins("JOIN link_click_daily d ON d.tracked_link_id = tracked_links.id")
+                           .group(:post_target_id).sum("d.human_clicks")
+    end
+    if @finance && @workspace.store_accounts.exists?
       @revenue = Insights::Revenue.new(@workspace, from: @days.days.ago, min_posts: SignalCraft.settings.insights_min_posts,
-                                                   min_orders: SignalCraft.settings.insights_min_orders)
+                                                   min_orders: SignalCraft.settings.insights_min_orders, accounts: policy.accounts)
     end
     @owner = membership_for(@workspace.id).owner?
   end
 
   # A manual monthly cost (09, Costs per source); owners only.
   def create_cost
-    workspace = current_user.workspaces.active.find(params.require(:workspace_id))
+    workspace = selectable_workspaces.find(params.require(:workspace_id))
     raise WorkspaceAccess::Forbidden unless membership_for(workspace.id).owner?
 
     scope = params[:scope].to_s

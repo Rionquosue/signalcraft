@@ -13,6 +13,8 @@ Rails.application.routes.draw do
   end
   resources :post_targets, only: %i[update] do
     member do
+      get :crop_preview
+      post :approve_repost
       delete :body, action: :reset_body
       delete :media, action: :reset_media
       post :publish_now
@@ -107,7 +109,10 @@ Rails.application.routes.draw do
   post "invitations/:token" => "invitations#create", constraints: { token: /[A-Za-z0-9_-]{20,100}/ }
   resource :preferences, only: %i[edit update]
   namespace :settings do
-    resources :members, only: %i[index update destroy]
+    resources :members, only: %i[index update destroy] do
+      patch :groups, on: :member
+    end
+    resources :access_groups, only: %i[create update destroy]
     resources :invitations, only: %i[create destroy]
     resource :workspace, only: %i[edit update]
     resources :link_domains, only: %i[index create destroy], param: :name, constraints: { name: %r{[^/]+} }

@@ -59,14 +59,18 @@ module Media
       expected = seq == session.expected_chunks - 1 ? session.expected_size - (seq * session.chunk_size) : session.chunk_size
       raise Error.new("Chunk #{seq} must be #{expected} bytes.", status: :bad_request) unless data.bytesize == expected
 
-      inserted = MediaChunk.insert_all([{ media_asset_id: session.media_asset_id, seq: seq, data: data }],
-                                       unique_by: %i[media_asset_id seq])
-      return :stored if inserted.length == 1
+      session.with_lock do
+        raise Error.new("This upload is already complete.", status: :conflict) if session.completed_at?
 
-      stored = MediaChunk.where(media_asset_id: session.media_asset_id, seq: seq).pick(:data)
-      raise Error.new("Chunk #{seq} was already stored with different bytes.", status: :conflict) unless stored == data
+        inserted = MediaChunk.insert_all([{ media_asset_id: session.media_asset_id, seq: seq, data: data }],
+                                         unique_by: %i[media_asset_id seq])
+        next :stored if inserted.length == 1
 
-      :unchanged
+        stored = MediaChunk.where(media_asset_id: session.media_asset_id, seq: seq).pick(:data)
+        raise Error.new("Chunk #{seq} was already stored with different bytes.", status: :conflict) unless stored == data
+
+        :unchanged
+      end
     end
 
     def received(session)
@@ -75,53 +79,61 @@ module Media
 
     # Verifies the upload, writes it to the media library (or reuses a
     # library file with the same bytes), deletes its chunks and queues validation.
-    def complete!(session, folder: nil, now: Time.current)
-      asset = session.media_asset
-      return (duplicate_of(asset) || asset) if session.completed_at
-
-      count, bytes = MediaChunk.where(media_asset_id: asset.id).pick(Arel.sql("count(*), coalesce(sum(octet_length(data)), 0)"))
-      unless count == session.expected_chunks && bytes == session.expected_size &&
-             received(session) == (0...session.expected_chunks).to_a
-        raise Error.new("Some chunks are missing.", status: :conflict)
-      end
-
-      incoming = Library.incoming_path(asset.id)
-      sha = Digest::SHA256.new
-      File.open(incoming, "wb") do |file|
-        Chunks.reader(asset).each do |data|
-          file.write(data)
-          sha << data
+    def complete!(session, folder: nil, now: Time.current, visible_assets: nil)
+      # Serialize completion and chunk writes for this session so retries
+      # cannot reopen the shared incoming path or recreate a consumed chunk.
+      session.with_lock do
+        asset = session.media_asset
+        if session.completed_at
+          existing = duplicate_of(asset)
+          require_visible_duplicate!(existing, visible_assets)
+          next existing || asset
         end
-      end
-      sha256 = [sha.hexdigest].pack("H*")
-      if (existing = ready_original(asset.workspace_id, sha256))
-        # Already in this workspace's library: link to it instead (11-5).
-        Library.discard(incoming)
-        return expire_duplicate!(session, asset, existing, sha256, now)
-      end
 
-      path = Library.existing_file(sha256, bytes)
-      placed = path.nil?
-      if placed
-        name = Library.safe_name(asset.original_filename, fallback: "upload-#{asset.id.first(8)}")
-        path = Library.place!(incoming, Library.folder_path(folder, name))
-      else
-        Library.discard(incoming)
-      end
+        count, bytes = MediaChunk.where(media_asset_id: asset.id).pick(Arel.sql("count(*), coalesce(sum(octet_length(data)), 0)"))
+        unless count == session.expected_chunks && bytes == session.expected_size &&
+               received(session) == (0...session.expected_chunks).to_a
+          raise Error.new("Some chunks are missing.", status: :conflict)
+        end
 
-      finished = MediaAsset.transaction do
-        session.lock!
-        next false if session.completed_at
+        incoming = Library.incoming_path(asset.id)
+        sha = Digest::SHA256.new
+        File.open(incoming, "wb") do |file|
+          Chunks.reader(asset).each do |data|
+            file.write(data)
+            sha << data
+          end
+        end
+        sha256 = [sha.hexdigest].pack("H*")
+        if (existing = ready_original(asset.workspace_id, sha256))
+          # Already in this workspace's library: link to it instead (11-5).
+          Library.discard(incoming)
+          require_visible_duplicate!(existing, visible_assets)
+          next expire_duplicate!(session, asset, existing, sha256, now)
+        end
+
+        path = Library.existing_file(sha256, bytes)
+        placed = path.nil?
+        if placed
+          name = Library.safe_name(asset.original_filename, fallback: "upload-#{asset.id.first(8)}")
+          path = Library.place!(incoming, Library.folder_path(folder, name))
+        else
+          Library.discard(incoming)
+        end
 
         asset.update!(state: "uploaded", sha256: sha256, library_path: path)
         MediaChunk.where(media_asset_id: asset.id).delete_all
         session.update!(completed_at: now)
         Media.validate!(asset)
-        true
+        asset.reload
       end
-      # Another request completed the session first; its file is the one kept.
-      Library.discard(Library.absolute(path)) if placed && !finished
-      asset.reload
+    end
+
+    def require_visible_duplicate!(asset, visible_assets)
+      return unless asset && visible_assets
+      return if visible_assets.exists?(id: asset.id)
+
+      raise Error.new("This upload could not be added to your library.", status: :unprocessable_entity)
     end
 
     # The workspace's ready original with these bytes, if any.

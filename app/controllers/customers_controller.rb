@@ -11,6 +11,7 @@ class CustomersController < ApplicationController
   def index
     @workspace = selected_workspace(params[:workspace_id])
     return unless @workspace
+    require_workspace_permission!(@workspace.id, "view_finance")
 
     @query = params[:q].to_s.strip[0, 100]
     @page = [params[:page].to_i, 1].max
@@ -28,7 +29,7 @@ class CustomersController < ApplicationController
   end
 
   def export
-    workspace = current_user.workspaces.active.find(params.require(:workspace_id))
+    workspace = selectable_workspaces.find(params.require(:workspace_id))
     require_owner!(workspace.id)
     AuditEvent.record!(action: "customers.exported", workspace: workspace, actor: current_user)
     response.headers["Cache-Control"] = "no-store"
@@ -46,10 +47,11 @@ class CustomersController < ApplicationController
 
   def set_customer
     @customer = accessible(Customer).find(params[:id])
+    require_workspace_permission!(@customer.workspace_id, "view_finance")
   end
 
   def require_owner!(workspace_id)
-    raise WorkspaceAccess::Forbidden unless membership_for(workspace_id).owner?
+    raise WorkspaceAccess::Forbidden unless access_policy(workspace_id).owner?
   end
 end
 

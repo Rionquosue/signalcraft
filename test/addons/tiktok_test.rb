@@ -5,6 +5,7 @@ require "test_helper"
 # The TikTok addon (design specifications/02-2) end to end against a fake API.
 class TiktokAddonTest < ActionDispatch::IntegrationTest
   include ActiveJob::TestHelper
+  include RealEncoderTest
 
   setup do
     @api = FakeTiktok.new
@@ -155,6 +156,108 @@ class TiktokAddonTest < ActionDispatch::IntegrationTest
                                                          width: 4000, height: 3000)
     spec = addon.media_variant(context: nil, media: media)
     assert_equal ["resize", "jpg", 1080, 810], [spec[:operation], spec[:output_format], spec[:parameters]["width"], spec[:parameters]["height"]]
+  end
+
+  test "real_encoder uploads both an automatically converted video and the selected crop" do
+    directory = real_encoder_directory
+    account = connect!
+    [
+      ["wide.webm", "video/webm", nil, "tiktok-auto.mp4"],
+      ["wide.mp4", "video/mp4", { preset: "portrait", x: 100, y: 50 }, "tiktok-crop.mp4"]
+    ].each do |name, type, crop, output|
+      asset = original_asset(File.binread(directory.join(name)), type: type, name: name)
+      asset.update!(state: "ready", content_type: type, media_kind: "video", ready_at: Time.current,
+                    metadata: { "width" => 640, "height" => 360, "duration_seconds" => 1 })
+      target = new_target(account: account, body: "Resolution check #{name}")
+      target.post.update_shared_media!([{ media_asset: asset }], by: users(:bob))
+      if crop
+        patch post_target_path(target), params: { video_crop: { asset.id => crop } }
+        assert_response :redirect
+        assert_equal 100, target.reload.provider_options.dig(Publishing::VideoCrop::KEY, asset.id, "x")
+        assert_raises(PostTarget::ScheduleError) { target.publish_now!(by: users(:bob)) }
+        get crop_preview_post_target_path(target, asset_id: asset.id)
+        assert_equal "pending", response.parsed_body["state"]
+        assert_equal "no-store", response.headers["Cache-Control"]
+        request = asset.processing_requests.sole
+        variant = run_real_encoder!(request)
+        get crop_preview_post_target_path(target, asset_id: asset.id)
+        assert_equal({ "state" => "ready", "framing" => crop.stringify_keys,
+                       "preview_id" => variant.id, "url" => media_asset_path(variant) }, response.parsed_body)
+        get media_asset_path(variant)
+        assert_response :success
+        assert_equal stored_bytes(variant), response.body.b
+        patch post_target_path(target), params: { approve_video_crop: asset.id,
+                                                video_crop: { asset.id => crop.merge(preview_id: variant.id) } }
+        assert_response :redirect
+        assert_nil target.reload.scheduling_problem
+        File.binwrite(directory.join("tiktok-crop-right.mp4"), stored_bytes(variant))
+        redo_crop = crop.merge(x: 0)
+        patch post_target_path(target), params: { video_crop: { asset.id => redo_crop } }
+        assert_match(/approve/, target.reload.scheduling_problem)
+        patch post_target_path(target), params: { approve_video_crop: asset.id,
+                                                video_crop: { asset.id => redo_crop.merge(preview_id: variant.id) } }
+        assert_match(/current crop preview/, flash[:alert])
+        request = asset.processing_requests.where.not(id: request.id).sole
+        variant = run_real_encoder!(request)
+        File.binwrite(directory.join("tiktok-crop-left.mp4"), stored_bytes(variant))
+        patch post_target_path(target), params: { approve_video_crop: asset.id,
+                                                video_crop: { asset.id => redo_crop.merge(preview_id: variant.id) } }
+        assert_response :redirect
+        assert_nil target.reload.scheduling_problem
+        target.publish_now!(by: users(:bob))
+      else
+        target.reload.publish_now!(by: users(:bob))
+        with_tiktok { perform_enqueued_jobs { Publishing::Dispatcher.new(owner: "test").run } }
+        assert target.reload.retry_wait?, target.attributes.slice("state", "blocked_reason").inspect
+        request = asset.processing_requests.sole
+        assert_equal "transcode", request.operation
+        variant = run_real_encoder!(request)
+      end
+
+      8.times do
+        travel_to [target.retry_at, target.next_poll_at, Time.current].compact.max + 1.second
+        with_tiktok { perform_enqueued_jobs { Publishing::Dispatcher.new(owner: "test").run } }
+        break if target.reload.published? || target.blocked?
+      end
+      assert target.reload.published?, target.attributes.slice("state", "blocked_reason").inspect
+      uploaded = @api.uploaded
+      assert_equal stored_bytes(variant), uploaded
+      File.binwrite(directory.join(output), uploaded)
+      verify_youtube_original!(target.post, asset, directory) if crop
+    end
+  end
+
+  def verify_youtube_original!(post_record, asset, directory)
+    api = FakeYoutube.new
+    install_addon!("youtube")
+    use_provider_endpoints("youtube" => %w[api analytics token authorize].index_with { api.origin })
+    registration = PluginAppRegistration.create!(plugin_id: "youtube", instance_host: api.origin,
+                                                  credentials_source: "operator_config",
+                                                  redirect_uri: "https://localhost/integrations/youtube/callback")
+    settings = { "youtube" => { "client_id" => "google-client", "client_secret" => "google-secret" } }.to_json
+    with_settings(provider_app_credentials: settings) do
+      with_addon_http(@http) do
+        post integration_connect_path("youtube"), params: { workspace_id: workspaces(:studio).id }
+        oauth_state = URI.decode_www_form(URI(response.location).query).to_h.fetch("state")
+        get integration_callback_path("youtube"), params: { state: oauth_state, code: "good-code" }
+        account = registration.social_accounts.find_by!(provider_account_id: FakeYoutube::CHANNEL_ID)
+        target = post_record.post_targets.create!(workspace: account.workspace, social_account: account,
+                                                  mode: "queue", state: "draft", creator: users(:bob))
+        target.publish_now!(by: users(:bob))
+        6.times do
+          perform_enqueued_jobs { Publishing::Dispatcher.new(owner: "test").run }
+          break if target.reload.published? || target.blocked?
+
+          travel_to [target.retry_at, target.next_poll_at, Time.current].compact.max + 1.second
+        end
+        assert target.reload.published?, target.attributes.slice("state", "blocked_reason").inspect
+        bytes = api.videos.sole.fetch(:bytes)
+        assert_equal stored_bytes(asset), bytes
+        File.binwrite(directory.join("youtube-original.mp4"), bytes)
+      end
+    end
+  ensure
+    api&.stop
   end
 
   test "video counts are mapped" do

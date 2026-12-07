@@ -53,6 +53,23 @@ class Media::GarbageCollectorTest < ActiveSupport::TestCase
     assert MediaAsset.exists?(asset.id)
   end
 
+  test "an approved crop survives cleanup until the destination clears its approval" do
+    target = post_targets(:launch_bluesky)
+    original = ready(original_asset(name: "source.png"))
+    approved = variant_of(original, "crop-180x320-50-50")
+    stale = variant_of(original, "crop-180x320-0-50")
+    target.update!(provider_options: { Publishing::VideoCrop::KEY => { original.id => { "approved_asset_id" => approved.id } } })
+
+    travel 8.days
+    Media::GarbageCollector.new.run
+    assert_nil approved.reload.gc_marked_at
+    assert stale.reload.gc_marked_at
+
+    target.update!(provider_options: {})
+    Media::GarbageCollector.new.run
+    assert approved.reload.gc_marked_at
+  end
+
   test "recent uploads are never marked" do
     original_asset
     assert_equal 0, Media::GarbageCollector.new.run.marked

@@ -12,11 +12,13 @@ module Media
 
     attr_reader :workspace, :filters, :page
 
-    def initialize(workspace, filters = {}, page: 1, trash: false)
+    def initialize(workspace, filters = {}, page: 1, trash: false, policy: nil)
       @workspace = workspace
       @filters = filters.to_h.symbolize_keys.slice(:folder, :kind, :state, :platform, :unused).compact_blank
       @page = [page.to_i, 1].max
       @trash = trash
+      @policy = policy
+      @filters.except!(:unused, :platform) if @policy&.restricted?
     end
 
     # Library folders holding this workspace's originals ("" is the root).
@@ -26,6 +28,8 @@ module Media
 
     # Platforms the workspace's versions were made for, as [plugin_id, name].
     def platforms
+      return [] if @policy&.restricted?
+
       @platforms ||= MediaAssetTarget.joins(:plugin).where(workspace_id: workspace.id).distinct
                                      .pluck("plugins.plugin_id", Arel.sql("plugins.manifest->>'name'"))
                                      .map { |id, name| [id, name || id] }.sort_by(&:last)
@@ -40,8 +44,46 @@ module Media
 
     def shown = originals.first(PER_PAGE)
 
+    def versions(asset)
+      return [] if @policy&.restricted?
+
+      asset.variants.reject { |variant| %w[failed expired].include?(variant.state) || Media.thumbnail?(variant) }
+    end
+
+    def posted_platforms(asset)
+      @posted_platforms ||= begin
+        assets = shown.to_h do |original|
+          hashes = [original, *versions(original)].flat_map { |version| Publishing::RepostReview.hashes(version) }
+          [original.id, hashes.uniq]
+        end
+        hashes = assets.values.flatten.uniq
+        neighbors = MediaFingerprint.neighbors(workspace.id, hashes)
+        search = (hashes + neighbors.values.flatten).uniq
+        platforms = Hash.new { |map, hash| map[hash] = [] }
+        if search.any?
+          publications = PublishedFingerprint.confirmed.where(workspace_id: workspace.id)
+          if @policy&.restricted?
+            publications = publications.where(social_account_id: @policy.accounts.select(:id),
+                                              post_targets: { post_id: @policy.posts.select(:id) })
+          end
+          publications.where("media_hashes && ARRAY[?]::text[]", search)
+                              .pluck(:plugin_id, :media_hashes).each do |plugin, media|
+            (media & search).each { |hash| platforms[hash] |= [plugin] }
+          end
+        end
+        assets.transform_values do |digests|
+          exact = digests.flat_map { |hash| platforms[hash] }.uniq.sort
+          similar = digests.flat_map { |hash| neighbors[hash].flat_map { |neighbor| platforms[neighbor] } }.uniq.sort
+          { exact: exact, similar: similar - exact }
+        end
+      end
+      @posted_platforms.fetch(asset.id, { exact: [], similar: [] })
+    end
+
     # Number of posts using each asset (shared or one platform's media).
     def usage
+      return {} if @policy&.restricted?
+
       @usage ||= begin
         ids = shown.flat_map { |asset| [asset.id, *asset.variants.map(&:id)] }
         shared = PostMedia.where(media_asset_id: ids).group(:media_asset_id).distinct.count(:post_id)
@@ -54,7 +96,7 @@ module Media
     private
 
     def live
-      workspace.media_assets.where(kind: "original").where.not(state: "expired")
+      (@policy&.media || workspace.media_assets).where(kind: "original").where.not(state: "expired")
     end
 
     def base

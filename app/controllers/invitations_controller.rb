@@ -45,7 +45,10 @@ class InvitationsController < ApplicationController
       @invitation.lock!
       raise ActiveRecord::RecordNotFound if @invitation.accepted_at || @invitation.revoked_at
 
-      Membership.find_or_create_by!(workspace_id: @invitation.workspace_id, user: user) { |m| m.role = @invitation.role }
+      Membership.find_or_create_by!(workspace_id: @invitation.workspace_id, user: user) do |membership|
+        membership.role = @invitation.role
+        membership.group_managed = !membership.owner?
+      end
       @invitation.update!(accepted_at: Time.current, accepter: user)
     end
     AuditEvent.record!(action: "invitation.accepted", actor: user, workspace: @invitation.workspace, subject: @invitation)

@@ -72,11 +72,14 @@ YAML or `<KEY>_FILE` in the environment.
 | `PORT` | Puma listen port. | `config/puma.rb`, `config/puma_media.rb` |
 | `RAILS_ENV` | Rails environment. | `Dockerfile`, `bin/dev-config`, `test/test_helper.rb` |
 | `RAILS_LOG_LEVEL` | Production log level. | `config/environments/production.rb` |
+| `SIGNALCRAFT_FINGERPRINT_URL` | Worker-only private fingerprint service URL. | `app/jobs/fingerprint_job.rb`, `deploy/compose.yaml` |
 | `SIGNALCRAFT_MEDIA_LIBRARY` | Compose only: host folder mounted as the media library (default `deploy/medialibrary`). | `deploy/compose.yaml`, `bin/setup-deploy` |
 | `SIGNALCRAFT_RELEASE` | Release label recorded with process heartbeats. | `app/models/process_heartbeat.rb` |
 | `SIGNALCRAFT_ROOT` | Application root outside Rails. | `lib/signal_craft.rb`, `Dockerfile` |
 | `SIGNALCRAFT_VERSION` | Compose only: SignalCraft image tag. | `deploy/compose.yaml` |
 | `USER` | Current user, for development database defaults and the image user. | `bin/dev-config`, `Dockerfile` |
+
+Test-only variables: `SC_TEST_COMPOSE` selects the Rails test Compose file. `SC_REAL_CROP_DIR` and `SC_CROP_FIXTURES` belong to the automatic publishing test. `SC_FIXTURE_PIXEL_LIMIT`, `SC_FIXTURE_ENCODERS` and `SC_FIXTURE_QUEUE` are used by its disposable media test stacks.
 
 ## Secret files
 
@@ -102,6 +105,7 @@ Defined in `config/recurring.yml` (Solid Queue). Overlapping runs are harmless.
 |---|---|---|
 | `clear_solid_queue_finished_jobs` | Every hour at minute 12 (production only) | Solid Queue cleanup |
 | `dispatch` | Every `dispatch_interval_seconds` | `DispatchJob` |
+| `fingerprint_index` | Every minute | `FingerprintJob` |
 | `insights_nightly` | Every day at 2:41am | `InsightsJob` |
 | `media_cleanup` | Every day at 3:17am | `MediaCleanupJob` |
 | `media_library_scan` | Every 10 minutes | `MediaLibraryScanJob` |

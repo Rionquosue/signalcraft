@@ -7,10 +7,11 @@
 </p>
 <% addon = Publishing::Addons.publisher_for(target.social_account.plugin) %>
 <% if addon && Publishing::Budget.paid?(addon) %>
-  <p class="sub">Uses paid API credits<%= cost_note(addon, target) %></p>
+  <p class="sub">Uses paid API credits<%= cost_note(addon, target) if access_policy(target.workspace_id).workspace_allowed?("view_finance") %></p>
 <% end %>
 
   <% if target.editable? %>
+    <%= render "repost_review", target: target %>
     <%= form_with url: post_target_path(target), method: :patch do |form| %>
       <div class="field" data-controller="autosave" data-autosave-url-value="<%= post_target_path(target) %>"
            data-autosave-version-value="<%= target.lock_version %>" data-autosave-param-value="post_target.body"
@@ -31,6 +32,11 @@
       </div>
       <%= render "target_options", target: target, platform: platform %>
       <%= render "target_media", target: target, platform: platform, library: @library || [] %>
+      <% target.effective_media.includes(:media_asset).each do |item| %>
+        <% if item.media_asset.media_video? && item.media_asset.ready? %>
+          <%= render "video_crop", target: target, asset: item.media_asset %>
+        <% end %>
+      <% end %>
       <div class="actions">
         <%= form.submit "Save for #{platform}", class: "button" %>
       </div>

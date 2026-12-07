@@ -1,6 +1,6 @@
 # FFmpeg API — specification sheet
 
-Contract 1.1 • 22 October 2026 • Proposed REST interface
+Contract 1.1 • Implemented REST interface
 
 ## Transport, identity and versioning
 
@@ -76,23 +76,31 @@ Validation happens in two phases. Errors from the first phase are HTTP errors on
 
 The server does not inspect media content before 202, so it never returns 415 for media format; unsupported or malformed media is reported asynchronously.
 
+## Input format and resource boundaries
+
+The installed demuxer allowlist includes still PNG, JPEG and WebP, MOV/MP4/M4A, Matroska/WebM, Ogg, MP3, WAV, FLAC and raw AAC. Image extensions and filenames are descriptive. The service checks the detected container against a supplied MIME type, except for the generic binary type. Animated WebP is explicitly refused with `unsupported_media`; other unsupported animated inputs can fail during probing as `invalid_media`.
+
+The default input ceiling is 16,777,216 pixels per video or image stream. It rejects 7680×4320 input as `dimensions_exceeded`. The isolated 8K test sets `MAX_PIXELS=40000000`; production limits follow the running encoder's configuration. FFmpeg also caps individual allocations at 64 MiB. Rails can validate a large original and leave it readable while skipping its automatic preview at the decoded-frame boundary.
+
 ## Operation schemas
 
-All operations reject unknown fields. Integers must be integers, finite decimals must be finite, and zero/negative dimensions or durations are invalid. A format/codec matrix is returned by capabilities and validated before processing.
+All operations reject unknown fields. Integers must be integers, finite decimals must be finite, and zero/negative dimensions or durations are invalid. Supported operation parameters, output formats and limits are advertised by capabilities. The input container and streams are checked asynchronously.
 
 | Operation | Parameters | Allowed output and meaning |
 |---|---|---|
-| transcode | width/height optional pair; fit contain or cover; quality 18–35 default 23; audio_bitrate_kbps 64–320 default 128 | mp4: H.264/AAC; webm: VP9/Opus |
+| transcode | width/height optional pair; fit contain or cover; crop_x/crop_y optional for cover; quality 18–35 default 23; audio_bitrate_kbps 64–320 default 128; optional audio_mode, max_dimension, max_fps and max_bitrate_kbps | mp4: H.264/AAC; webm: VP9/Opus |
 | resize | width/height required; fit contain or cover; jpeg_quality 50–95 default 85 (jpg only) | jpg or png; still images only |
 | thumbnail | timestamp_seconds ≥ 0, width/height required, fit contain or cover; jpeg_quality 50–95 default 85 (jpg only) | jpg or png; one video frame |
 | extract_audio | audio_bitrate_kbps 64–320; channels 1 or 2 default 2 | m4a/AAC, mp3 or opus/Ogg |
 | trim | start_seconds ≥ 0; duration_seconds > 0; optional quality 18–35 | mp4 or webm; re-encode for requested boundaries |
-| remux | No parameters | mp4 or webm; stream-copy only when codecs are compatible |
+| remux | optional audio_mode | mp4 or webm; stream-copy only when codecs are compatible |
 | metadata | No parameters; output_format must be json | Sanitized metadata JSON as result file |
 
-Width and height range 16–4096, product within MAX_PIXELS; video dimensions must be even. Requested size cannot exceed service limits. contain preserves aspect ratio and pads to the box; cover scales and center-crops. No upscale by default; a request that would upscale fails asynchronously with `upscale_not_allowed`. Apply orientation before geometry for re-encoding operations. Remux cannot change geometry, so it preserves the source's rotation as display metadata. Strip location and other source metadata by default; retain only essential encoding/color/rotation information. For transcode, select first video and optional first audio track; exclude subtitle/data tracks. Audio extraction requires an audio track. Remux rejects incompatible streams rather than silently transcoding. MP4 and M4A results are written with the index before the media data (faststart).
+Width and height range 16–4096, product within MAX_PIXELS; video dimensions must be even. Requested size cannot exceed service limits. contain preserves aspect ratio and pads to the box; cover scales and crops to the box, centered by default. No upscale by default; a request that would upscale fails asynchronously with `upscale_not_allowed`. Apply orientation before geometry for re-encoding operations. Remux cannot change geometry, so it preserves the source's rotation as display metadata. Strip location and other source metadata by default; retain only essential encoding/color/rotation information. For transcode, select first video and optional first audio track; exclude subtitle/data tracks. Audio extraction requires an audio track. Remux rejects incompatible streams rather than silently transcoding. MP4 and M4A results are written with the index before the media data (faststart).
 
-Trim must remain within probed duration and service duration limit. Thumbnail timestamp must identify an available frame. Animated images (including animated GIF, APNG and animated WebP) are rejected with `unsupported_media`; animated image processing and multi-output jobs are out of v1 scope. Unsupported input formats, playlists, archives, SVG/HTML and files referencing external resources are rejected.
+For transcode with explicit dimensions and cover fit, `crop_x` and `crop_y` are optional integers from 0 to 100. Each positions the crop across its axis's overflow from start to end and defaults to 50. The same crop applies to every frame.
+
+Trim must remain within probed duration and service duration limit. Thumbnail timestamp must identify an available frame. Animated GIF, APNG and animated WebP are rejected during input validation. Animated image processing and multi-output jobs are out of v1 scope. Unsupported input formats, playlists, archives, SVG/HTML and files referencing external resources are rejected.
 
 ## Job representation
 

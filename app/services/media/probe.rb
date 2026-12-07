@@ -18,7 +18,7 @@ module Media
       "flac" => [[], %w[audio/flac]],
       "aac" => [[], %w[audio/aac]]
     }.freeze
-    IMAGES = { "png_pipe" => "image/png", "jpeg_pipe" => "image/jpeg" }.freeze
+    IMAGES = { "png_pipe" => "image/png", "jpeg_pipe" => "image/jpeg", "webp_pipe" => "image/webp" }.freeze
 
     Description = Struct.new(:content_type, :media_kind, :metadata, keyword_init: true)
 

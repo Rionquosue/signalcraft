@@ -115,3 +115,35 @@ tr.changed { background: var(--selected); }
 .track-clicks { margin-top: 8px; }
 .track-clicks .sub, .link-hint { margin: 0; }
 .link-hint code, .link-list code { overflow-wrap: anywhere; }
+
+.video-crop {
+  margin-block-start: 1rem;
+}
+
+.video-crop summary {
+  cursor: pointer;
+  margin-block-end: .5rem;
+}
+
+.video-crop video {
+  display: block;
+  width: min(100%, 28rem);
+  height: auto;
+  background: #000;
+  margin-block: .5rem;
+}
+
+.video-crop-position:not([hidden]) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: .5rem 1rem;
+}
+
+.video-crop-position input {
+  display: block;
+  width: 100%;
+}
+
+.video-crop video[hidden] {
+  display: none;
+}

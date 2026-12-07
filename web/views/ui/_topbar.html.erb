@@ -5,7 +5,7 @@
     <summary><%= shell_icon("menu-2") %><span>Menu</span></summary>
     <nav class="menu-panel" aria-label="Main"><%= render "ui/nav", menu: true %></nav>
   </details>
-  <%= link_to root_path, class: "brand" do %><span class="wordmark" aria-hidden="true">S</span>SignalCraft<% end %>
+  <%= link_to root_path(workspace_id: workspace&.id), class: "brand" do %><span class="wordmark" aria-hidden="true">S</span>SignalCraft<% end %>
   <span class="sub topbar-workspace"><%= workspace&.name %></span>
   <%= form_with url: search_path, method: :get, class: "topbar-search", html: { role: "search" }, data: { controller: "search-shortcut" } do %>
     <%= hidden_field_tag :workspace_id, workspace&.id, id: nil %>
@@ -28,6 +28,15 @@
     </summary>
     <div class="menu-panel">
       <p class="sub"><%= current_user.email %></p>
+      <% workspaces = selectable_workspaces.order(:name).to_a %>
+      <% if workspaces.many? %>
+        <%= form_with url: root_path, method: :get, class: "field" do %>
+          <label>Workspace
+            <%= select_tag :workspace_id, options_from_collection_for_select(workspaces, :id, :name, workspace&.id), id: nil, class: "select" %>
+          </label>
+          <%= submit_tag "Switch workspace", name: nil, class: "button" %>
+        <% end %>
+      <% end %>
       <%= link_to edit_preferences_path, class: "button with-icon" do %>
         <%= shell_icon("adjustments-horizontal") %><span>Preferences</span>
       <% end %>

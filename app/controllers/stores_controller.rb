@@ -11,15 +11,17 @@ class StoresController < ApplicationController
   end
 
   def new
-    @workspace = current_user.workspaces.active.find(params.require(:workspace_id))
-    require_publisher!(@workspace.id)
+    @workspace = selectable_workspaces.find(params.require(:workspace_id))
+    require_workspace_permission!(@workspace.id, "view_finance")
+    require_workspace_permission!(@workspace.id, "manage_connections")
     @plugin = enabled_plugin!
     @fields = Stores::Connection.credential_fields(@plugin)
   end
 
   def create
-    @workspace = current_user.workspaces.active.find(params.require(:workspace_id))
-    require_publisher!(@workspace.id)
+    @workspace = selectable_workspaces.find(params.require(:workspace_id))
+    require_workspace_permission!(@workspace.id, "view_finance")
+    require_workspace_permission!(@workspace.id, "manage_connections")
     @plugin = enabled_plugin!
     keys = Stores::Connection.credential_fields(@plugin).map(&:key)
     store, warning = Stores::Connection.connect!(workspace: @workspace, plugin: @plugin, by: current_user,
@@ -58,8 +60,9 @@ class StoresController < ApplicationController
 
 # Attribution codes (02-8, Exact attribution): each tied to one social account.
 def codes
-  @codes = @store.attribution_codes.active.includes(:social_account).order(:created_at)
-  @accounts = @workspace.social_accounts.order(:display_name)
+  accounts = access_policy(@workspace.id).accounts
+  @codes = @store.attribution_codes.active.where(social_account_id: accounts.select(:id)).includes(:social_account).order(:created_at)
+  @accounts = accounts.order(:display_name)
   @products = @store.store_products.where(active: true).order(:name)
 end
 
@@ -67,7 +70,7 @@ def create_code
   addon = Publishing::Addons.commerce_for(@store.plugin)
   raise Stores::Connection::Error, "#{@store.display_platform} can't create codes." unless addon.respond_to?(:create_attribution_code)
 
-  account = @workspace.social_accounts.find(params.require(:social_account_id))
+  account = access_policy(@workspace.id).accounts.find(params.require(:social_account_id))
   label = params.require(:code).to_s.strip.upcase
   raise Stores::Connection::Error, "Codes use 3 to 32 letters and digits." unless label.match?(/\A[A-Z0-9]{3,32}\z/)
 
@@ -84,7 +87,8 @@ end
   def set_store
     @store = accessible(StoreAccount).find(params[:id])
     @workspace = @store.workspace
-    require_publisher!(@store.workspace_id)
+    require_workspace_permission!(@store.workspace_id, "view_finance")
+    require_workspace_permission!(@store.workspace_id, "manage_connections")
   end
 
   def enabled_plugin!

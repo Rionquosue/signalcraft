@@ -17,16 +17,18 @@ class AccountsController < ApplicationController
     @workspace = selected_workspace(params[:workspace_id])
     return unless @workspace
 
-    @can_publish = publisher?(@workspace.id)
-    @accounts = @workspace.social_accounts.includes(:plugin).order(:display_name)
-    @providers = Plugin.where(kind: "social", load_status: "loaded")
-                       .where(plugin_id: @workspace.workspace_plugins.enabled.select(:plugin_id)).order(:plugin_id)
-    @store_products = store_products(@workspace)
+    policy = access_policy(@workspace.id)
+    @can_publish = policy.workspace_allowed?("manage_connections")
+    @finance = policy.workspace_allowed?("view_finance")
+    @accounts = policy.accounts.includes(:plugin).order(:display_name)
+    @providers = @can_publish ? Plugin.where(kind: "social", load_status: "loaded")
+                                     .where(plugin_id: @workspace.workspace_plugins.enabled.select(:plugin_id)).order(:plugin_id) : Plugin.none
+    @store_products = @can_publish && @finance ? store_products(@workspace) : []
   end
 
   def disconnect
     account = accessible(SocialAccount).find(params[:id])
-    require_publisher!(account.workspace_id)
+    require_workspace_permission!(account.workspace_id, "manage_connections")
     Accounts::Connection.disconnect!(account, by: current_user)
     redirect_to accounts_path(workspace_id: account.workspace_id),
                 notice: "#{account.display_name} was disconnected. Its saved sign-in was deleted."

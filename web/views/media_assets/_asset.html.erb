@@ -5,10 +5,19 @@
   <p class="name" title="<%= asset.library_path %>"><%= asset.file_name || asset.original_filename || "Untitled" %></p>
   <p class="sub"><%= media_facts(asset) %></p>
   <p class="sub"><%= media_status_badge(asset) %></p>
+  <% posted = @browser.posted_platforms(asset) %>
+  <% { exact: "Already posted", similar: "Possible repost" }.each do |key, label| %>
+    <% if posted.fetch(key).any? %>
+      <div class="chips" aria-label="<%= key == :exact ? "Already posted on" : "Possible repost on" %>">
+        <span class="badge neutral"><%= label %></span>
+        <% posted.fetch(key).each do |plugin| %><%= publication_platform_icon(plugin) %><% end %>
+      </div>
+    <% end %>
+  <% end %>
   <% if asset.protection_declared? %><p><span class="badge">Protected (declared)</span></p><% end %>
   <p class="sub"><%= used.positive? ? "Used in #{pluralize(used, 'post')}" : "Not used" %></p>
 
-  <% versions = asset.variants.reject { |v| %w[failed expired].include?(v.state) || Media.thumbnail?(v) } %>
+  <% versions = @browser.versions(asset) %>
   <% if versions.any? %>
     <details class="versions">
       <summary><%= pluralize(versions.size, "version") %></summary>

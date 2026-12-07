@@ -8,7 +8,16 @@ class PostTargetsController < ApplicationController
   include MediaSelection
 
   before_action :set_target
-  before_action -> { require_publisher!(@target.workspace_id) }
+  SCHEDULE_ACTIONS = %w[publish_now unschedule cancel reschedule reschedule_preview check_status resolve resolve_preview].freeze
+  before_action :authorize_target_action
+
+  private def authorize_target_action
+    permission = SCHEDULE_ACTIONS.include?(action_name) ? "publish" : "edit_drafts"
+    require_account_permission!(@target.social_account, permission)
+    if action_name.in?(%w[update reset_body reset_media approve_repost]) && @target.editable? && !@target.draft?
+      require_account_permission!(@target.social_account, "publish")
+    end
+  end
 
   rescue_from PostTarget::NotEditable, PostTarget::ScheduleError, Publishing::TargetOptions::Invalid do |error|
     next render(json: { error: error.message }, status: :unprocessable_content) if request.format.json?
@@ -36,26 +45,113 @@ class PostTargetsController < ApplicationController
       track = params[:post_target][:track_links] == "1"
       changes[:track_links] = track unless track == @target.track_links
     end
-    if params.dig(:post_target, :options)
+    return autosaved(changes) if request.format.json?
+
+    @target.with_lock do
+      raise PostTarget::NotEditable, @target unless @target.editable?
+
+      if params.key?(:target_media)
+        media = selected_media(@target.workspace, :target_media)
+        changes[:media] = media unless media == media_list(@target.effective_media)
+      end
+      key = Publishing::VideoCrop::KEY
+      previous = @target.provider_options.to_h
+      options = platform_options(media)
+      changes[:provider_options] = options unless options == previous
+      @target.edit_for_platform!(by: current_user, **changes) if changes.any?
+
+      options.fetch(key, {}).each do |id, crop|
+        next if crop["approved_asset_id"]
+        next if crop == previous.dig(key, id) && params[:render_video_crop] != id
+
+        Publishing::VideoCrop.request_preview!(access_policy(@target.workspace_id).media.find(id), crop)
+      end
+    end
+    redirect_to target_tab_path, notice: "Saved for #{@target.social_account.display_name}."
+  end
+
+  def approve_repost
+    @target.with_lock do
+      matches = Publishing::RepostReview.find_matches(@target)
+      key = Publishing::RepostReview.approval_key(@target, matches, revision: @target.revision + 1)
+      unless matches.any? && params[:review] == Publishing::RepostReview.approval_key(@target, matches)
+        raise Publishing::TargetOptions::Invalid, "The earlier publications changed. Review them again."
+      end
+
+      options = @target.provider_options.to_h.merge(Publishing::RepostReview::APPROVAL => key)
+      @target.edit_for_platform!(by: current_user, provider_options: options)
+    end
+    redirect_to target_tab_path, notice: "Repost approved for this destination."
+  end
+
+  def crop_preview
+    item = @target.effective_media.find_by(media_asset_id: params[:asset_id])
+    crop = @target.provider_options.to_h.dig(Publishing::VideoCrop::KEY, params[:asset_id])
+    return head :not_found unless item && crop
+
+    request = Publishing::VideoCrop.preview(item.media_asset, crop)
+    result = Publishing::VideoCrop.ready_preview(request)
+    state = result ? "ready" : (request&.active? ? "pending" : "unavailable")
+    response.headers["Cache-Control"] = "no-store"
+    render json: { state: state, framing: crop.slice("preset", "x", "y"), preview_id: result&.id,
+                   url: result && media_asset_path(result) }
+  end
+
+  private def platform_options(media)
+    key = Publishing::VideoCrop::KEY
+    saved = @target.provider_options.to_h
+    submitted = params.dig(:post_target, :options)
+    options = saved.except(key)
+    if submitted
+      raise Publishing::TargetOptions::Invalid, "Invalid platform options." unless submitted.respond_to?(:permit)
+
       plugin = @target.social_account.plugin
-      submitted = params[:post_target][:options]
       declared = Publishing::TargetOptions.declared(plugin).map { |option| option["key"] }
       unknown = submitted.keys - declared
       raise Publishing::TargetOptions::Invalid, "Unknown option: #{unknown.join(', ')}." if unknown.any?
 
       options = Publishing::TargetOptions.clean(plugin, submitted.permit(*declared).to_h)
-      changes[:provider_options] = options unless options == (@target.provider_options || {})
     end
-    if params.key?(:target_media)
-      media = selected_media(@target.workspace, :target_media)
-      changes[:media] = media unless media == media_list(@target.effective_media)
-    end
-    return autosaved(changes) if request.format.json?
-    return redirect_to(target_tab_path, notice: "No changes.") if changes.empty?
+    crops = saved.fetch(key, {}).dup
+    if params.key?(:video_crop) || media
+      video_ids = if media
+                    media.filter_map { |item| item.fetch(:media_asset).id if item.fetch(:media_asset).media_video? }
+                  else
+                    @target.effective_media.includes(:media_asset).filter_map { |item| item.media_asset_id if item.media_asset.media_video? }
+                  end
+      crops.slice!(*video_ids)
+      submitted_crops = params.fetch(:video_crop, {})
+      raise Publishing::TargetOptions::Invalid, "Invalid video crop." unless submitted_crops.respond_to?(:each_pair)
 
-    @target.edit_for_platform!(by: current_user, **changes)
-    redirect_to target_tab_path,
-                notice: "Saved for #{@target.social_account.display_name}. Other platforms are unchanged."
+      submitted_crops.each_pair do |id, input|
+        next unless video_ids.include?(id)
+        raise Publishing::TargetOptions::Invalid, "Invalid video crop." unless input.respond_to?(:values_at)
+
+        crop = Publishing::VideoCrop.clean(input)
+        if crop
+          asset = access_policy(@target.workspace_id).media.find(id)
+          Publishing::VideoCrop.variant(asset, crop)
+          existing = crops[id]
+          unchanged = existing&.except("approved_asset_id") == crop
+          if params[:approve_video_crop] == id
+            result = unchanged && Publishing::VideoCrop.ready_preview(Publishing::VideoCrop.preview(asset, crop))
+            unless result && result.id == input["preview_id"]
+              raise Publishing::TargetOptions::Invalid, "Generate and review the current crop preview before using it."
+            end
+
+            crop["approved_asset_id"] = result.id
+          elsif unchanged && existing["approved_asset_id"]
+            regenerate = params[:render_video_crop] == id && !Publishing::VideoCrop.approved_result(asset, existing)
+            crop["approved_asset_id"] = existing["approved_asset_id"] unless regenerate
+          end
+          crops[id] = crop
+        else
+          crops.delete(id)
+        end
+      end
+    end
+    options[key] = crops if crops.any?
+    options
   end
 
   # Autosave of this platform's text (11-2), with the same version check as
@@ -151,13 +247,13 @@ class PostTargetsController < ApplicationController
   # preview names the account and that platform's problems; confirming adds
   # a copy for that account to the same post, in its queue.
   def copy_to_preview
-    @account = @target.workspace.social_accounts.find(params.require(:account_id))
+    @account = copy_destination
     @copy = build_copy(@account)
     @problem = @copy.scheduling_problem
   end
 
   def copy_to
-    account = @target.workspace.social_accounts.find(params.require(:account_id))
+    account = copy_destination
     copy = PostTarget.transaction do
       target = build_copy(account)
       target.save!
@@ -206,6 +302,11 @@ class PostTargetsController < ApplicationController
   end
 
   # A new draft target on the same post for `account`, with this copy's own text.
+  def copy_destination
+    policy = access_policy(@target.workspace_id)
+    policy.accounts("publish").where(id: policy.accounts("edit_drafts").select(:id)).find(params.require(:account_id))
+  end
+
   def build_copy(account)
     occurrence = (@target.post.post_targets.where(social_account: account).maximum(:occurrence) || 0) + 1
     target = @target.post.post_targets.new(workspace_id: @target.workspace_id, social_account: account,
@@ -217,6 +318,7 @@ class PostTargetsController < ApplicationController
 
   def set_target
     @target = accessible(PostTarget).find(params[:id])
+    access_policy(@target.workspace_id).posts.find(@target.post_id)
   end
 
   # The composer, opened on this target's tab.

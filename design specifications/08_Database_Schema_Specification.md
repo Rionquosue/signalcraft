@@ -1,6 +1,6 @@
 # Database schema — specification sheet
 
-Schema 1.7 • 1 December 2026 • Proposed implementation contract
+Schema 1.9 • 7 December 2026 • Implementation contract
 
 ## Purpose and companions
 
@@ -8,8 +8,8 @@ This sheet defines every application table in the existing PostgreSQL database: 
 
 | File | Role |
 |---|---|
-| 08_schema.sql | Reference DDL for all 54 application tables. Loaded cleanly into PostgreSQL 16. |
-| 08_schema_tests.sql | 44 constraint tests (credentials, tenancy, scheduling, delivery, media, integrations, stores and attribution, metrics, relays). All pass against 08_schema.sql. |
+| 08_schema.sql | Reference DDL for all 63 application tables. Loaded cleanly into PostgreSQL 16. |
+| 08_schema_tests.sql | SQL constraint checks for tenancy, delivery, media, integrations, attribution, metrics and relays. Rails integration tests cover workspace group assignments. |
 
 Production migrations are written as Rails migrations that produce the same structure; `08_schema.sql` is the reference they are checked against. Solid Queue creates and owns its own `solid_queue_*` tables.
 
@@ -72,7 +72,13 @@ Deployment-wide: plugins, plugin_app_registrations, provider_throttles, provider
 
 **workspaces** — `name`, `default_timezone`, `media_quota_bytes`, `media_reserved_bytes`, `reporting_currency` (default USD), `attribution_window_days` (1–30, default 7), `attribution_half_life_hours` (default 48), `archived_at`. `media_reserved_bytes` is increased when an upload session is created and decreased when an asset is deleted, both under a `SELECT … FOR UPDATE` on the workspace row; a nightly job reconciles it against the sum of asset sizes.
 
-**memberships** — unique `(workspace_id, user_id)`, `role` in owner / editor / viewer. "At least one owner per workspace" is enforced by the application inside the transaction that changes roles.
+**memberships** — unique `(workspace_id, user_id)` and `(id, workspace_id)`. The `role` is owner, editor or viewer. `group_managed` makes an ordinary membership use the explicit group policy. The workspace retains at least one owner.
+
+**Server administration** — `users.server_admin` is a global boolean, disabled by default. A Rails operator task changes it and writes an audit event.
+
+**access_groups** — workspace-scoped ID and unique name, JSONB `rules` array, creation and update timestamps. Application validation checks registered permission keys, effects, and the account’s workspace.
+
+**access_group_assignments** — links a membership to a group once. Two composite foreign keys require both records to belong to the assignment’s workspace. Removing either parent cascades to its assignments.
 
 **invitations** — `email`, `role`, `token_digest`, `invited_by`, `expires_at`, `accepted_at`, `revoked_at`. At most one open invitation per workspace and email.
 
@@ -292,7 +298,7 @@ Defined by 10_Relay_Bot_Protocol_Specification.md.
 | `social_maintenance` | `social_app` plus `DELETE` on `audit_events`. Used only by the retention job. |
 | `social_readonly` (optional) | `SELECT` on non-secret tables for reporting; no access to columns holding ciphertext or digests. |
 
-Solid Queue tables are owned by `social_migrator` and used by `social_app`. The connection budget (02, Configuration and capacity) applies across all roles.
+The table above describes the fully separated grant model. The shipped Compose bootstrap creates `signalcraft_migrator` and `signalcraft_app`. Its default privileges grant the application role table CRUD and sequence access. The Rails `AuditEvent` model treats persisted events as read-only. To enforce a separate retention or read-only role in PostgreSQL, configure those database grants explicitly. The connection budget in sheet 02 applies across roles.
 
 ## Migration rules
 
@@ -305,6 +311,16 @@ Solid Queue tables are owned by `social_migrator` and used by `social_app`. The 
 ## Capacity notes
 
 Media files live in the media library, outside the database; back up both together (02, Storage characteristics). `media_chunks` only holds uploads in progress. Everything else is small; at 10,000 targets per month, delivery tables grow by tens of megabytes per year.
+
+## Changes in 1.9
+
+- Added workspace permission groups, same-workspace assignments, and the membership opt-in flag.
+- Added the server administrator flag and documented the shipped Compose database roles.
+
+## Changes in 1.8
+
+- `published_fingerprints` indexes confirmed attempt history by workspace, platform and account, with an exact text digest and indexed media SHA-256 array.
+- `media_fingerprints` stores versioned local visual descriptors and bounded similarity links by workspace and file digest.
 
 ## Changes in 1.7
 

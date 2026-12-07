@@ -10,7 +10,7 @@ class SearchController < ApplicationController
     return unless @workspace
 
     @query = params[:q].to_s.strip
-    @search = Search.new(@workspace, @query)
+    @search = Search.new(@workspace, @query, policy: access_policy(@workspace.id))
     @results = @search.results
   end
 end

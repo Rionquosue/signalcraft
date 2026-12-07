@@ -1,0 +1,43 @@
+<% crop = target.provider_options.to_h.dig(Publishing::VideoCrop::KEY, asset.id) || {} %>
+<% field = "video_crop[#{asset.id}]" %>
+<% request = Publishing::VideoCrop.preview(asset, crop.presence) %>
+<% result = Publishing::VideoCrop.ready_preview(request) %>
+<% status = result ? "ready" : (request&.active? ? "pending" : "unavailable") %>
+<details class="video-crop" <%= "open" if crop.present? %> data-controller="video-crop"
+         data-video-crop-url-value="<%= crop_preview_post_target_path(target, asset_id: asset.id) %>"
+         data-video-crop-state-value="<%= status %>"
+         data-video-crop-approved-value="<%= crop["approved_asset_id"] %>"
+         data-video-crop-saved-value="<%= crop.slice('preset', 'x', 'y').to_json %>"
+         data-action="toggle->video-crop#opened">
+  <summary>Crop video to · <%= asset.file_name %></summary>
+  <%= label_tag "#{asset.id}_crop", "Crop video to", class: "label" %>
+  <%= select_tag "#{field}[preset]",
+        options_for_select([["Original framing", ""]] + Publishing::VideoCrop::PRESETS.map { |key, preset| [preset.first, key] }, crop["preset"]),
+        id: "#{asset.id}_crop", class: "textinput",
+        data: { video_crop_target: "preset", action: "change->video-crop#change" } %>
+  <video controls playsinline muted preload="metadata" aria-label="Scrub through video to preview the crop"
+         data-video-crop-target="video" data-source="<%= media_asset_path(asset) %>"></video>
+  <div class="video-crop-position" data-video-crop-target="position" <%= "hidden" if crop.empty? %>>
+    <div>
+      <%= label_tag "#{asset.id}_crop_x", "Left to right" %>
+      <%= range_field_tag "#{field}[x]", crop.fetch("x", 50), min: 0, max: 100, id: "#{asset.id}_crop_x",
+                          data: { video_crop_target: "x", action: "input->video-crop#change" } %>
+    </div>
+    <div>
+      <%= label_tag "#{asset.id}_crop_y", "Top to bottom" %>
+      <%= range_field_tag "#{field}[y]", crop.fetch("y", 50), min: 0, max: 100, id: "#{asset.id}_crop_y",
+                          data: { video_crop_target: "y", action: "input->video-crop#change" } %>
+    </div>
+  </div>
+  <div class="actions">
+    <%= button_tag "Generate cropped preview", name: "render_video_crop", value: asset.id, class: "button",
+                   data: { video_crop_target: "generate" }, disabled: crop.empty? %>
+    <%= button_tag "Use this crop", name: "approve_video_crop", value: asset.id, class: "button",
+                   data: { video_crop_target: "approve" }, disabled: !result || crop["approved_asset_id"] == result.id %>
+  </div>
+  <%= hidden_field_tag "#{field}[preview_id]", result&.id, data: { video_crop_target: "previewId" } %>
+  <p class="sub" data-video-crop-target="status" role="status"><% if crop["approved_asset_id"].present? && result&.id == crop["approved_asset_id"] %>Crop approved for this destination.<% elsif status == "pending" %>Generating the cropped preview…<% elsif status == "ready" %>Review the encoded crop, then choose Use this crop.<% elsif crop.present? %>The preview is unavailable. Generate it again or adjust the framing.<% end %></p>
+  <video controls playsinline preload="metadata" aria-label="Encoded crop preview"
+         data-video-crop-target="result" <%= "hidden" unless result %>
+         <% if result %>src="<%= media_asset_path(result) %>"<% end %>></video>
+</details>

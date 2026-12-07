@@ -43,6 +43,7 @@ module Publishing
 
       handles = []
       waits = []
+      prepared_hashes = []
       items.each do |item|
         asset = MediaAsset.find_by(id: item["media_asset_id"], workspace_id: @account.workspace_id)
         unless asset&.ready? && asset.sha256&.unpack1("H*") == item["sha256"]
@@ -53,12 +54,14 @@ module Publishing
         return sendable if sendable.is_a?(Result) && !sendable.waiting?
         next waits << sendable.wait_until if sendable.is_a?(Result)
 
+        prepared_hashes.concat(RepostReview.hashes(sendable))
         handle = remote_handle(sendable, item)
         handle.is_a?(Time) ? waits << handle : handles << { "position" => item["position"], "handle" => handle,
                                                              "alt_text" => item["alt_text"] }
       end
       return Result.new(status: :waiting, wait_until: waits.min) if waits.any?
 
+      PublishedFingerprint.record!(@attempt, additional_hashes: prepared_hashes)
       Result.new(status: :ready, handles: handles)
     rescue SP::Error => e
       raise e.not_submitted!
@@ -93,9 +96,16 @@ module Publishing
     # further copy, up to VARIANT_ROUNDS times (02-5, size-capped variants).
     def sendable_asset(asset, item)
       return missing(asset) unless Media::Library.exist?(asset)
-      return asset unless @addon.respond_to?(:media_variant)
-
       current = asset
+      crop = @attempt.snapshot.dig("provider_options", VideoCrop::KEY, asset.id)
+      if crop && asset.media_video?
+        current = VideoCrop.approved_result(asset, crop)
+        return blocked("media_unavailable", "Review and approve the cropped video before publishing.") unless current
+
+        MediaAssetTarget.record!(current, @account.plugin_id)
+      end
+      return current unless @addon.respond_to?(:media_variant)
+
       VARIANT_ROUNDS.times do
         spec = @addon.media_variant(context: @context, media: self.class.input(current, alt_text: item["alt_text"]))
         return current unless spec
@@ -111,6 +121,8 @@ module Publishing
         current = variant
       end
       blocked("media_unavailable", "#{platform} needs a smaller copy of this file than could be made.")
+    rescue TargetOptions::Invalid => error
+      blocked("media_unavailable", error.message)
     end
 
     # The finished copy `spec` describes, or a Result to wait or block with.

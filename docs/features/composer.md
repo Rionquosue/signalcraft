@@ -32,6 +32,7 @@ the others.
   version" or "Keep my text"; nothing is overwritten silently.
 - **Use this time for all:** sets every editable row of the schedule table
   to Fixed time at one date and time, and says which rows changed.
+- **Crop video to:** open an attached video's controls on the destination tab. Pick 16:9, 9:16, 1:1 or 4:5, move the framing sliders, and scrub the source. Choose **Generate cropped preview**, play the encoded result, and select **Use this crop** before scheduling. Moving a slider after approval requires a fresh preview. **Original framing** restores the source framing on that destination.
 - **Per-post platform options:** addons may declare `target_options` (today
   Mastodon visibility and content warning, YouTube visibility and title).
   The platform tab shows them; empty means the workspace setting.
@@ -54,8 +55,8 @@ the others.
 | Part | Where |
 |---|---|
 | Pages | `PostsController`, `PostTargetsController`, `web/views/posts/` |
-| Form logic | `Composer`, `MediaSelection` concern, `Publishing::TargetOptions` |
-| Browser scripts | `web/javascript/controllers/autosave_controller.js`, `schedule_all_controller.js` |
+| Form logic | `Composer`, `MediaSelection` concern, `Publishing::TargetOptions`, `Publishing::VideoCrop` |
+| Browser scripts | `web/javascript/controllers/autosave_controller.js`, `schedule_all_controller.js`, `video_crop_controller.js` |
 | Models | `Post`, `PostTarget`, `PostMedia`, `PostTargetMedia` |
 
 ## Tests
@@ -64,6 +65,10 @@ the others.
 Autosave's browser behaviour is in
 `test/javascript/controllers/autosave_controller_test.mjs` (`bin/test-javascript`).
 
+The crop tests cover the saved framing, cross-tab responses, approval and replacement of the actual encoded result. See [the browser contract](../../design%20specifications/04_Rails_Plugin_API_Specification.md#host-owned-video-crop) and `tests/automatic_publish.sh`.
+
 ## Not built yet
 
 Nothing from sheet 11-2.
+
+Group-managed members are subject to the account’s Edit drafts and Schedule and publish permissions. A shared post is visible only when the member can see all its destinations. See [User management and permissions](user-management.md).

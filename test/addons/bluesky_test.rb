@@ -7,6 +7,7 @@ require "test_helper"
 # a fake PDS.
 class BlueskyAddonTest < ActionDispatch::IntegrationTest
   include ActiveJob::TestHelper
+  include RealEncoderTest
 
   setup do
     @pds = FakePds.new
@@ -189,6 +190,30 @@ class BlueskyAddonTest < ActionDispatch::IntegrationTest
     assert_equal ["bluesky"], variant.targets.pluck(:plugin_id), "the version is indexed as made for Bluesky"
     assert_equal [variant_bytes, "image/jpeg"], @pds.blobs.sole.values_at(:bytes, :content_type)
     assert_equal 0, target.publish_attempts.where(state: "failed").count, "waiting is not a failed attempt"
+  end
+
+  test "real_encoder uploads the actual JPEG made from an oversized PNG" do
+    directory = real_encoder_directory
+    account = connect!
+    bytes = File.binread(directory.join("large.png"))
+    original = original_asset(bytes, type: "image/png", name: "large.png")
+    original.update!(state: "ready", content_type: "image/png", media_kind: "image", ready_at: Time.current,
+                     metadata: { "width" => 2400, "height" => 1600 })
+    target = post_with_media!(account, [original])
+    dispatch!
+
+    assert target.reload.retry_wait?, target.state
+    assert_empty @pds.blobs
+    request = original.processing_requests.sole
+    assert_equal ["resize", "jpg"], [request.operation, request.output_format]
+    variant = run_real_encoder!(request)
+    travel_to [target.retry_at, Time.current].max + 1.second
+    dispatch!
+
+    assert target.reload.published?, target.attributes.slice("state", "blocked_reason").inspect
+    uploaded, type = @pds.blobs.sole.values_at(:bytes, :content_type)
+    assert_equal [stored_bytes(variant), "image/jpeg"], [uploaded, type]
+    File.binwrite(directory.join("bluesky-auto.jpg"), uploaded)
   end
 
   test "a copy still over the byte limit gets a smaller copy, which is what gets sent" do

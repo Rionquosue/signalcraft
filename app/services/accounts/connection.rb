@@ -99,6 +99,7 @@ module Accounts
       state = OauthState.consume!(params["state"], session: session)
       raise Error, "This sign-in link has expired. Start again." unless state
 
+      yield state if block_given?
       registration = state.plugin_app_registration
       addon_state = state.addon_state.present? ? JSON.parse(state.addon_state) : nil
       context = AuthContext.new(app_registration: registration, workspace: state.workspace, oauth_state: addon_state)
@@ -142,7 +143,10 @@ module Accounts
       SocialAccount.transaction do
         account = SocialAccount.lock.find_or_initialize_by(workspace: workspace, plugin_app_registration: registration,
                                                            provider_account_id: identity.provider_account_id.to_s)
-        account.assign_attributes(
+        if account.persisted? && by && !Access::WorkspacePolicy.new(by, workspace.id).accounts.exists?(id: account.id)
+        raise Error, "This connection cannot be updated with your workspace permissions."
+      end
+      account.assign_attributes(
           plugin_id: registration.plugin_id, display_name: identity.display_name.to_s[0, 255].presence || identity.provider_account_id.to_s,
           handle: identity.handle, profile_url: identity.profile_url, account_type: identity.account_type,
           credentials: JSON.generate(credential_set.credentials), credentials_expires_at: credential_set.expires_at,

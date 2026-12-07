@@ -37,11 +37,12 @@ signalcraft/
 ├── app/
 │   ├── controllers/           Thin controllers, one per page area
 │   │   ├── concerns/          Shared controller code (authentication, workspace access, media)
-│   │   └── settings/          Settings pages (plugins, link domains)
+│   │   └── settings/          Settings pages (user management, workspace, plugins, link domains)
 │   ├── jobs/                  Solid Queue jobs; each calls a service
 │   ├── models/                Active Record models (design specifications/08)
 │   │   └── concerns/          Shared model code (digested tokens)
 │   └── services/
+│       ├── access/            Workspace and account authorization
 │       ├── accounts/          Connecting accounts and refreshing credentials
 │       ├── insights/          Insights and revenue reports
 │       ├── links/             Tracked links and click counting
@@ -81,6 +82,7 @@ signalcraft/
 │   ├── compose.yaml           Production compose file
 │   ├── medialibrary/          Default host folder for the pooled media library (created by bin/setup-deploy, not committed)
 │   └── postgres-init/         Database role setup on first start
+├── fingerprint/               Private perceptual fingerprint service
 ├── lib/
 │   ├── signal_craft/          Addon contract, HTTP and FFmpeg clients, settings, relay base
 │   │   └── plugins/           Plugin manifest, registry and lock
@@ -90,6 +92,7 @@ signalcraft/
 │   ├── bluesky/, mastodon/, x/, instagram/, tiktok/, youtube/   Social addons
 │   ├── discord_yagpdb/, telegram_bot/                           Relay addons
 │   └── itch_io/, jinxxy/                                        Commerce addons
+├── tests/                     Disposable container suites, licensed media fixtures and Testresults.md
 └── test/
     ├── addons/                Addon tests against fake providers
     ├── controllers/, jobs/, models/, services/   App tests, mirroring app/

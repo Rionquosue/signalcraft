@@ -9,7 +9,7 @@ after costs. Shown on Insights → Revenue by source.
 
 Insights (`/insights`): per platform and per account, posts, human clicks,
 orders, net revenue in the workspace's reporting currency, costs, profit and
-profit per post. Add manual monthly costs on the same page. Sources with too
+profit per post. The report requires financial reporting access. Workspace owners and server administrators can enter monthly costs on this page. Sources with too
 little data say "Not enough data" and are left out of "Where to focus".
 
 ## How it works
@@ -41,3 +41,5 @@ little data say "Not enough data" and are left out of "Where to focus".
 ## Tests
 
 `test/services/insights/attribution_test.rb`, `insights_controller_test`.
+
+Account-scoped conversion rates are available through a separate permission. See [conversion privacy](user-management.md#conversion-privacy).

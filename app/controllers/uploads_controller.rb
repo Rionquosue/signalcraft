@@ -12,8 +12,8 @@ class UploadsController < ApplicationController
   end
 
   def create
-    workspace = current_user.workspaces.active.find(params.require(:workspace_id))
-    require_publisher!(workspace.id)
+    workspace = selectable_workspaces.find(params.require(:workspace_id))
+    authorize_upload!(workspace.id)
     session = Media::Uploads.start!(workspace: workspace, user: current_user, byte_size: params[:byte_size],
                                     content_type: params[:content_type], filename: params[:filename])
     render json: session_json(session), status: :created
@@ -22,7 +22,7 @@ class UploadsController < ApplicationController
   end
 
   def show
-    render json: session_json(@upload).merge(received: Media::Uploads.received(@upload))
+    render json: session_json(@upload).merge(received: Media::Uploads.received(@upload), completed: @upload.completed_at.present?)
   end
 
   def chunk
@@ -32,7 +32,10 @@ class UploadsController < ApplicationController
   end
 
   def complete
-    asset = Media::Uploads.complete!(@upload, folder: params[:folder].presence)
+    policy = access_policy(@upload.workspace_id)
+    folder = params[:folder].presence unless policy.restricted?
+    visible_assets = policy.media if policy.restricted?
+    asset = Media::Uploads.complete!(@upload, folder: folder, visible_assets: visible_assets)
     render json: { asset_id: asset.id, state: asset.state, duplicate: asset.id != @upload.media_asset_id,
                    file_name: asset.file_name }
   end
@@ -42,7 +45,22 @@ class UploadsController < ApplicationController
   def set_session
     @upload = UploadSession.in_progress.or(UploadSession.where.not(completed_at: nil))
                            .find_by(id: params[:id], user: current_user)
-    render json: { error: "This upload has expired or does not exist." }, status: :not_found unless @upload
+    if @upload && selectable_workspaces.exists?(id: @upload.workspace_id)
+      authorize_upload!(@upload.workspace_id)
+    else
+      render json: { error: "This upload has expired or does not exist." }, status: :not_found
+    end
+  rescue WorkspaceAccess::Forbidden
+    head :forbidden
+  end
+
+  def authorize_upload!(workspace_id)
+    policy = access_policy(workspace_id)
+    if policy.restricted?
+      raise WorkspaceAccess::Forbidden unless policy.accounts("edit_drafts").exists?
+    else
+      require_publisher!(workspace_id)
+    end
   end
 
   def session_json(session)

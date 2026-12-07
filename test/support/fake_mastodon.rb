@@ -55,7 +55,8 @@ class FakeMastodon
       json("configuration" => { "statuses" => { "max_characters" => max_characters, "max_media_attachments" => 4 },
                                "media_attachments" => { "image_size_limit" => image_size_limit,
                                                          "video_size_limit" => 99 * 1024 * 1024,
-                                                         "supported_mime_types" => %w[image/png image/jpeg video/mp4] } })
+                                                         "supported_mime_types" => %w[image/png image/jpeg video/mp4 audio/mpeg audio/mp4
+                                                                                   audio/aac audio/flac audio/ogg audio/wav] } })
     in ["POST", "/api/v2/media"]
       return json({ "error" => "The access token is invalid" }, 401) unless authed
 
@@ -110,7 +111,9 @@ class FakeMastodon
   end
 
   def attachment(id, ready: @media[id][:polls].zero?)
-    { "id" => id, "type" => "image", "description" => @media[id][:description], "url" => (ready ? "#{origin}/media/#{id}" : nil) }
+    item = @media.fetch(id)
+    { "id" => id, "type" => item[:type].split("/").first, "description" => item[:description],
+      "url" => (ready ? "#{origin}/media/#{id}" : nil) }
   end
 
   def json(data, code = 200) = [code, { "content-type" => "application/json" }, [JSON.generate(data)]]

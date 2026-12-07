@@ -225,3 +225,25 @@ end
 #
 # MetricsHelper
 #   poll_metrics!(target, http)
+
+# Real service tests use the dedicated local Compose service and synthetic fixtures.
+module RealEncoderTest
+  def real_encoder_directory
+    path = ENV["SC_REAL_CROP_DIR"]
+    skip "Run tests/automatic_publish.sh for real provider conversion coverage" if path.blank?
+    Pathname.new(path)
+  end
+
+  def run_real_encoder!(request)
+    client = SignalCraft::FfmpegClient.new(base_url: "http://cropffmpeg:8080", api_key: "local-backend-test-key-only-0123456789abcdef")
+    35.times do
+      Media::Processor.new(client: client).run
+      break if request.reload.completed? || request.failed?
+
+      travel_to [request.next_attempt_at, Time.current].compact.max + 1.second
+      sleep 0.2
+    end
+    assert request.reload.completed?, request.attributes.slice("state", "error_code").inspect
+    request.result_asset
+  end
+end

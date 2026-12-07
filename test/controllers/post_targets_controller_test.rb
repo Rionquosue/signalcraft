@@ -21,6 +21,31 @@ class PostTargetsControllerTest < ActionDispatch::IntegrationTest
     assert_nil @sibling.reload.body_override
   end
 
+  test "crop framing is editable per destination and can be reset to the original" do
+    asset = original_asset(type: "video/mp4", name: "clip.mp4")
+    asset.update!(state: "ready", content_type: "video/mp4", media_kind: "video", ready_at: Time.current,
+                  metadata: { "width" => 1920, "height" => 1080 })
+    @target.post.update_shared_media!([{ media_asset: asset }], by: users(:bob))
+    key = Publishing::VideoCrop::KEY
+    patch post_target_path(@target), params: { video_crop: { asset.id => { preset: "portrait", x: 90, y: 50 } } }
+    assert_redirected_to edit_post_path(@target.post, target: @target.id)
+    assert_equal({ "preset" => "portrait", "x" => 90, "y" => 50 }, @target.reload.provider_options.dig(key, asset.id))
+    assert_nil @sibling.reload.provider_options[key]
+    assert_match(/approve/, @target.scheduling_problem)
+    assert_equal "pending", asset.processing_requests.sole.state
+
+    get edit_post_path(@target.post, target: @target.id)
+    assert_select 'details[data-controller="video-crop"] video[controls]'
+    assert_select 'option[selected][value="portrait"]'
+
+    patch post_target_path(@target), params: { video_crop: { asset.id => { preset: "portrait", x: 101, y: 50 } } }
+    assert_match(/between 0 and 100/, flash[:alert])
+    assert_equal 90, @target.reload.provider_options.dig(key, asset.id, "x")
+
+    patch post_target_path(@target), params: { video_crop: { asset.id => { preset: "", x: 90, y: 50 } } }
+    assert_nil @target.reload.provider_options[key]
+  end
+
   test "submitting the shared text unchanged keeps inheriting" do
     patch post_target_path(@target), params: { post_target: { body: @target.post.body } }
     assert_not @target.reload.body_overridden?
@@ -106,6 +131,8 @@ class PostTargetsControllerTest < ActionDispatch::IntegrationTest
     target = PostTarget.create!(workspace: workspaces(:other), post: other_post, social_account: account, mode: "queue",
                                 state: "draft")
     patch post_target_path(target), params: { post_target: { body: "nope" } }
+    assert_response :not_found
+    get crop_preview_post_target_path(target, asset_id: SecureRandom.uuid), as: :json
     assert_response :not_found
   end
   test "one platform's media can differ while the others keep the shared media and every target its slot" do

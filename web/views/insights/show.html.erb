@@ -20,9 +20,20 @@
 <% if @workspace.nil? %>
   <div class="empty"><p>You're not a member of any workspace yet.</p></div>
 <% else %>
+  <% if @conversion_rates.present? %>
+    <section class="card insights-note">
+      <h2>Referral conversion rates</h2>
+      <p class="sub">Estimated share of tracked clicks that led to an attributed order. Small samples are hidden.</p>
+      <dl class="metrics">
+        <% @conversion_rates.each do |row| %>
+          <div><dt><%= row.name %></dt><dd><%= row.rate ? "#{row.rate}%" : "Not enough data" %></dd></div>
+        <% end %>
+      </dl>
+    </section>
+  <% end %>
   <% if @revenue %>
     <%= render "revenue", revenue: @revenue %>
-  <% else %>
+  <% elsif @finance %>
     <section class="card insights-note">
       <h2>Revenue by source</h2>
       <p class="sub">Connect an itch.io or Jinxxy store in Accounts to see estimated revenue and profit by platform. Until then, this page shows platform metrics and clicks on your tracked links.</p>
@@ -43,7 +54,7 @@
           <p class="name"><%= target.social_account.display_name %> <span class="sub"><%= platform_name(target.social_account) %> · <%= display_time(target.published_at, display_zone) %></span></p>
           <p class="preview-text"><%= truncate(target.effective_body.to_s, length: 140).presence || "(No text)" %></p>
           <dl class="metrics">
-            <div><dt>Link clicks (tracked)</dt><dd><%= number_with_delimiter(@clicks.fetch(target.id, 0)) %></dd></div>
+            <% if @clicks %><div><dt>Link clicks (tracked)</dt><dd><%= number_with_delimiter(@clicks.fetch(target.id, 0)) %></dd></div><% end %>
             <% if catalog.empty? %>
               <div><dt>Platform metrics</dt><dd class="sub">This platform reports none</dd></div>
             <% else %>

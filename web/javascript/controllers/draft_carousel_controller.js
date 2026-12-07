@@ -30,12 +30,16 @@ export default class extends Controller {
 
   move(step) {
     const viewport = this.viewportTarget
-    viewport.scrollTo({ left: (this.index + step) * viewport.clientWidth })
+    viewport.scrollTo({ left: this.clamp(this.index + step) * viewport.clientWidth })
   }
 
   get index() {
     const viewport = this.viewportTarget
-    return viewport.clientWidth ? Math.round(viewport.scrollLeft / viewport.clientWidth) : 0
+    return viewport.clientWidth ? this.clamp(Math.round(viewport.scrollLeft / viewport.clientWidth)) : 0
+  }
+
+  clamp(index) {
+    return Math.max(0, Math.min(index, this.viewportTarget.children.length - 1))
   }
 }
 

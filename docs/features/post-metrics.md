@@ -8,7 +8,7 @@ replies, watch time and so on) and shows it on Insights → Post performance.
 ## How to use it
 
 Insights (`/insights`), Post performance: each post's latest value per
-metric, under the platform's own names, plus tracked-link clicks. A metric
+metric, under the platform's own names, plus tracked-link clicks for users with financial reporting access. A metric
 the platform doesn't report shows "not reported", never zero.
 
 ## How it works

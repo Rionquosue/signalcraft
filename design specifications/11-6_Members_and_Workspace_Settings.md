@@ -1,24 +1,18 @@
 # Members and workspace settings — specification sheet
 
-Specification 1.0 • 1 December 2026 • Proposed implementation contract
+Specification 1.1 • 7 December 2026 • Implementation contract
 
 ## Purpose
 
-Adds the Settings screens of sheet 05 that don't exist: workspace members and
-invitations, workspace settings, and each person's display preferences. The
-data model (users, workspaces, memberships, invitations) exists already.
+Defines User management, invitations, workspace settings, and each person’s display preferences. See the [permission reference and backend extension guide](../docs/features/user-management.md).
 
-## Roles
+## Roles and groups
 
-| Role | Can |
-|---|---|
-| Owner | Everything, including members, plugins, stores, tracked-link sites and workspace settings |
-| Editor | Write, schedule and publish posts; manage media; connect and reconnect social accounts |
-| Viewer | See everything except secrets; change nothing |
+Server administrators can administer any active workspace. Workspace owners administer their own workspace. Every workspace retains an owner. Existing ordinary editor and viewer memberships retain their previous access until an administrator saves their group assignments. A new ordinary member starts with no grants.
 
-A workspace always keeps at least one owner (enforced today in `Membership`).
+Groups belong to a workspace. An ordinary member can hold multiple groups. Allow and Deny rules apply to a specific account or to the workspace, depending on the permission. Unset grants are denied. Explicit deny takes precedence across groups. Edit and publish require account visibility. Conversion rates can be granted independently.
 
-## Settings → Members (owners)
+## Settings → User management
 
 - Lists members (name, e-mail, role, joined) and pending invitations
   (e-mail, role, expires, invited by).
@@ -30,6 +24,10 @@ A workspace always keeps at least one owner (enforced today in `Membership`).
   invitation link is shown once with **Copy** and "Send this link to {email}.
   It works once and expires in 7 days."
 - **Revoke** a pending invitation; the link stops working at once.
+
+- **Permission groups** shows the account and workspace grant matrix. Create or edit a group, then assign it through the member row. Saving an empty assignment removes group grants.
+- **Delegated access managers** can invite ordinary members and manage rules and assignments within their own effective grants. Workspace owners and server administrators manage owner roles and membership removal.
+- **Private accounts** are omitted from account selectors, search, drafts, calendar, queue, history, and account-level reporting without the corresponding grant. Shared posts require visibility for all destinations.
 
 ## Accepting an invitation
 
@@ -57,25 +55,28 @@ format (`24-hour` or `12-hour`, new column `users.time_format`, default
 
 | Change | Detail |
 |---|---|
+| `users.server_admin` | Global administrator flag, changed by the server operator. |
+| `memberships.group_managed` | Enables explicit permission groups for ordinary members. |
+| `access_groups` and `access_group_assignments` | Workspace-local definitions and assignments protected by composite foreign keys. |
 | `users.time_format` | `text NOT NULL DEFAULT '24h' CHECK (time_format IN ('24h', '12h'))` |
 
 ## Code outline
 
+`Access::WorkspacePolicy`, `WorkspaceAccess`, `Settings::AccessGroupsController`,
 `Settings::MembersController`, `Settings::InvitationsController`,
 `InvitationsController` (accept), `Settings::WorkspacesController`,
 `PreferencesController`; a `time_format` helper used by every time display.
 
 ## Acceptance criteria
 
-- An owner invites an editor; the link creates the account and joins as
-  editor; reusing the link fails; a revoked link fails.
-- A viewer can open every page but every form and action is hidden or
-  refused (a direct request is refused with "Your role in this workspace
-  can't make that change.").
+- An owner invites a member. Accepting creates a membership with no group grants. A reused or revoked link fails.
+- An administrator can assign publishing and conversion access to an approved account without granting access to another account or to sales data.
+- Explicit denies win over grants. Direct requests enforce the same restrictions as Settings and the workspace pages.
+- Delegated managers cannot assign permissions beyond their own effective grants.
 - The last owner can't be demoted or removed.
 - Switching to 12-hour shows "9:30 am" on the queue, calendar and history.
 
 ## Changes to other sheets
 
-- 08: `users.time_format` (schema 1.5).
+- 08 describes time preferences and the permission tables and flags.
 - 05: Settings area wording above.

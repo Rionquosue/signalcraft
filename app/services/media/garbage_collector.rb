@@ -18,7 +18,16 @@ module Media
       "NOT EXISTS (SELECT 1 FROM publish_attempt_media r WHERE r.media_asset_id = media_assets.id)",
       "NOT EXISTS (SELECT 1 FROM remote_media_handles r WHERE r.media_asset_id = media_assets.id)",
       "NOT EXISTS (SELECT 1 FROM signed_media_urls r WHERE r.media_asset_id = media_assets.id)",
-      "NOT EXISTS (SELECT 1 FROM relay_media_grants r WHERE r.media_asset_id = media_assets.id)"
+      "NOT EXISTS (SELECT 1 FROM relay_media_grants r WHERE r.media_asset_id = media_assets.id)",
+      <<~SQL.squish
+        (media_assets.variant_key IS NULL OR media_assets.variant_key NOT LIKE 'crop-%' OR NOT EXISTS (
+          SELECT 1 FROM post_targets t WHERE t.workspace_id = media_assets.workspace_id
+          AND t.state IN ('draft', 'scheduled', 'retry_wait', 'blocked', 'needs_attention', 'publishing')
+          AND t.provider_options @> jsonb_build_object('_video_crop',
+            jsonb_build_object(COALESCE(media_assets.source_asset_id::text, ''),
+              jsonb_build_object('approved_asset_id', media_assets.id::text)))
+        ))
+      SQL
     ].freeze
 
     Result = Struct.new(:marked, :unmarked, :deleted, :files_removed, keyword_init: true)

@@ -1,10 +1,11 @@
 <%# Settings sections (sheet 05, Navigation: Settings). %>
 <% tabs = [["Workspace", "building", edit_settings_workspace_path(workspace_id: @workspace.id), "settings/workspaces"],
-           ["Members", "users", settings_members_path(workspace_id: @workspace.id), "settings/members"],
+           ["User management", "users", settings_members_path(workspace_id: @workspace.id), "settings/members"],
            ["Plugins", "puzzle", settings_plugins_path(workspace_id: @workspace.id), "settings/plugins"],
            ["Tracked links", "link", settings_link_domains_path(workspace_id: @workspace.id), "settings/link_domains"]] %>
 <nav class="tabs settings-tabs" aria-label="Settings">
   <% tabs.each do |label, icon, path, section| %>
+    <% next unless section == "settings/members" || access_policy(@workspace.id).owner? %>
     <%= link_to path, class: class_names("tab with-icon", selected: controller_path == section),
                       aria: { current: (controller_path == section ? "page" : nil) } do %>
       <%= shell_icon(icon) %><span><%= label %></span>

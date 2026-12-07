@@ -20,7 +20,7 @@ Media, Accounts, Products), newest first, up to 20 per group; type at least
 - Matching is case-insensitive anywhere in the field, and also
   accent-insensitive ("cafe" finds "Café") when PostgreSQL's `unaccent`
   extension is installed. SignalCraft never installs extensions itself.
-- Only the current workspace is searched.
+- Search covers records the user can access in the selected workspace. Store products require financial reporting access.
 
 ## Code
 

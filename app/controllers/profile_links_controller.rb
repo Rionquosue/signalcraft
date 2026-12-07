@@ -25,7 +25,7 @@ class ProfileLinksController < ApplicationController
 
   def set_account
     @account = accessible(SocialAccount).find(params[:account_id])
-    require_publisher!(@account.workspace_id)
+    require_workspace_permission!(@account.workspace_id, "manage_connections")
   end
 end
 

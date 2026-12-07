@@ -64,3 +64,5 @@ each addon test.
 ## Not built yet
 
 Nothing; profile links are described in [tracked-links.md](tracked-links.md).
+
+Group-managed members need View social activity for an existing connection and Manage social connections to manage it. A new connection receives no automatic account grant. See [User management and permissions](user-management.md).

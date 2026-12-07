@@ -10,6 +10,9 @@ default: &default
   media_processing:
     class: MediaProcessingJob
     schedule: every 2 seconds
+  fingerprint_index:
+    class: FingerprintJob
+    schedule: every minute
   metrics_polling:
     class: MetricsPollingJob
     schedule: every 5 minutes

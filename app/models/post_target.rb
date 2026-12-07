@@ -128,7 +128,20 @@ class PostTarget < ApplicationRecord
 
   # Why this target cannot be scheduled yet, or nil.
   def scheduling_problem
-    "Needs a photo or video" if requires_media? && effective_media.empty?
+    return "Needs a photo or video" if requires_media? && effective_media.empty?
+
+    return "Post again? Review the earlier publication before scheduling." if Publishing::RepostReview.pending?(self)
+
+    crops = provider_options.to_h[Publishing::VideoCrop::KEY]
+    return if crops.blank?
+
+    pending = effective_media.includes(:media_asset).any? do |item|
+      crop = crops[item.media_asset_id]
+      crop && !Publishing::VideoCrop.approved_result(item.media_asset, crop)
+    end
+    "Review and approve the cropped video before publishing." if pending
+  rescue Publishing::TargetOptions::Invalid => error
+    error.message
   end
 
   # mode "queue": next free slot in the account's queue.

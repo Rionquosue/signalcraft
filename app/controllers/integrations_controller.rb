@@ -35,7 +35,11 @@ class IntegrationsController < ApplicationController
     return redirect_to(accounts_path, alert: "Sign-in was cancelled.") if params[:error].present?
 
     account = Accounts::Connection.finish_oauth!(params: callback_params, session: Current.session,
-                                                 callback_url: plugin.plugin_app_registrations.first&.redirect_uri)
+                                                 callback_url: plugin.plugin_app_registrations.first&.redirect_uri) do |state|
+      @workspace = selectable_workspaces.find(state.workspace_id)
+      require_workspace_permission!(@workspace.id, "manage_connections")
+      require_account_permission!(state.reauthorize_social_account, "view_social") if state.reauthorize_social_account
+    end
     redirect_to accounts_path(workspace_id: account.workspace_id), notice: "#{account.display_name} is connected."
   end
 
@@ -55,8 +59,8 @@ class IntegrationsController < ApplicationController
 # Rails, shown once. Its destinations appear as accounts when the relay
 # reports them.
 def create_relay_link
-  @workspace = current_user.workspaces.active.find(params.require(:workspace_id))
-  require_publisher!(@workspace.id)
+  @workspace = selectable_workspaces.find(params.require(:workspace_id))
+  require_workspace_permission!(@workspace.id, "manage_connections")
   @plugin = Plugin.find(params[:plugin_id])
   addon = Publishing::Addons.publisher_for(@plugin)
   unless addon.respond_to?(:pull_mode?) && addon.pull_mode? && @workspace.workspace_plugins.enabled.exists?(plugin_id: @plugin.plugin_id)
@@ -92,8 +96,8 @@ end
   end
 
   def set_registration
-    @workspace = current_user.workspaces.active.find(params.require(:workspace_id))
-    require_publisher!(@workspace.id)
+    @workspace = selectable_workspaces.find(params.require(:workspace_id))
+    require_workspace_permission!(@workspace.id, "manage_connections")
     unless @workspace.workspace_plugins.enabled.exists?(plugin_id: params[:plugin_id])
       raise Accounts::Connection::Error, "This provider is not enabled in this workspace."
     end
@@ -109,7 +113,7 @@ end
     @registration ||= Accounts::Connection.default_registration(Plugin.find(params[:plugin_id]), params[:instance_host])
     raise Accounts::Connection::Error, "This server isn't set up for that provider yet." unless @registration
 
-    @reauthorize = accessible(SocialAccount).find_by(id: params[:reauthorize]) if params[:reauthorize].present?
+    @reauthorize = access_policy(@workspace.id).accounts.find(params[:reauthorize]) if params[:reauthorize].present?
   end
 
   # Provider callback parameters, passed to the addon as data.

@@ -15,7 +15,7 @@ See **06_UI_Visual_Reference.html** for the visual companion: desktop queue, ind
 | Area | Contents |
 |---|---|
 | Queue | Default account columns; list toggle, account filters and queue controls |
-| Calendar | Week/month schedule across accounts; account-specific chips |
+| Calendar | Month grid with short post titles and a selected-day publication list |
 | Drafts | Shared posts, last edited time, target readiness |
 | Media | Uploaded originals and processed variants, usage and validation status |
 | History | Published, failed, cancelled and uncertain targets; attempt details |
@@ -141,6 +141,10 @@ Pause dialog: “Pause all new publications for this account? Publications alrea
 
 Lateness follows the host's grace window (default 15 minutes). A target that is late but within the window shows "Publishing shortly" rather than an error. Beyond the window, queue items move to their next slot (shown in the Resume preview or as a notice after an outage), and fixed-time items show "Schedule missed" with Publish now and Reschedule actions.
 
+Changing the month submits the calendar form immediately. Day cards show up to three truncated titles and a count for the rest. Selecting a day opens its publication list. Draft cards show a swipeable attachment strip above their text.
+
+The destination editor offers a source scrub player, aspect-ratio presets and fixed framing sliders. An independently encoded preview is reviewable before approval; changing the framing requires a new preview.
+
 Calendar drag opens a confirmation that switches the selected target to Fixed time and shows old/new time. A shared post's other targets remain unchanged. List agenda is the accessible and narrow-screen calendar fallback.
 
 ## Insights
@@ -219,7 +223,7 @@ Accounts presents installed providers with Connect and a capability summary. A p
 
 Settings → Plugins is owner-only. Show version, compatibility, enabled state, affected accounts and pending publications. Disable/uninstall dialogs show impact. No upload-code button in v1.
 
-Viewer permissions remove publishing/edit actions; editor can compose and schedule; owner manages membership and plugins. Server authorization remains authoritative.
+Settings → User management lists members and invitations and lets administrators assign workspace permission groups. The group form shows account permissions in a matrix, with workspace permissions below it. Owners and delegated access managers can open the tab. Server authorization applies the same grants to rendered data and submitted actions. See the user management feature guide in `docs/features/`.
 
 ## Responsive and accessibility rules
 

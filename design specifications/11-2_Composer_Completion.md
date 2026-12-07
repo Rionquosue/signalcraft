@@ -10,6 +10,7 @@ Adds the composer behavior sheet 05 asks for that isn't built: autosave,
 
 ## Autosave
 
+- Per-destination video framing supports landscape (16:9), vertical (9:16), square (1:1), and portrait (4:5). Scrubbing selects a frame for review. After rendering, the user approves the encoded result before the destination can be scheduled, or selects Original framing. See [the crop API](04_Rails_Plugin_API_Specification.md#host-owned-video-crop).
 - Shared text, media choices and each platform's overrides save
   automatically 2 seconds after typing stops, and when focus leaves a field.
 - An indicator by the footer shows **Saving…**, **Saved** (with the time) or

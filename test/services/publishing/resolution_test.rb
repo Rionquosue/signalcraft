@@ -17,8 +17,8 @@ class ResolutionTest < ActiveSupport::TestCase
   end
 
   # A post whose send timed out and that the platform could not confirm.
-  def unconfirmed_target
-    target = new_target(body: "Did this post?")
+  def unconfirmed_target(body: "Did this post?")
+    target = new_target(body: body)
     target.update!(mode: "manual", state: "scheduled", due_at: NOW - 1.minute)
     FakeSocialAddon.publish_behaviour = ->(**) { raise SP::TransientFailure.new("Timed out", delivery_state: "unknown") }
     FakeSocialAddon.reconcile_behaviour = ->(**) { SP::ReconcileResult.new(status: "unknown") }
@@ -62,7 +62,7 @@ class ResolutionTest < ActiveSupport::TestCase
     assert target.publish_intents.all?(&:state_closed?)
     assert_equal "published", Resolution.latest_attempt(target).state
     assert_raises(Resolution::Invalid) do
-      Resolution.mark_published!(unconfirmed_target, by: users(:alice), remote_url: "javascript:alert(1)")
+      Resolution.mark_published!(unconfirmed_target(body: "A different unconfirmed post"), by: users(:alice), remote_url: "javascript:alert(1)")
     end
   end
 

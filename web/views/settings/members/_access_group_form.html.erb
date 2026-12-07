@@ -1,0 +1,42 @@
+<% policy = access_policy(@workspace.id) %>
+<% allowed_accounts = policy.accounts.or(policy.accounts("view_conversions")).includes(:plugin) %>
+<% rules = group.rules.index_by { |r| [r["account_id"], r["permission"]] } %>
+<% effects = [["No rule", ""], ["Allow", "allow"], ["Deny", "deny"]] %>
+<% grantable_ids = Access::WorkspacePolicy::ACCOUNT.keys.index_with { |permission| policy.accounts(permission).pluck(:id).to_set } unless policy.owner? %>
+<%= form_with url: group.persisted? ? settings_access_group_path(group, workspace_id: @workspace.id) : settings_access_groups_path(workspace_id: @workspace.id),
+              method: group.persisted? ? :patch : :post do %>
+  <%= label_tag nil, class: "field" do %>
+    Group name
+    <%= text_field_tag :name, group.name, maxlength: 80, required: true, class: "textinput", id: nil %>
+  <% end %>
+  <div class="table-scroll">
+    <table>
+      <thead><tr><th scope="col">Social account</th>
+        <% Access::WorkspacePolicy::ACCOUNT.each_value do |title| %><th scope="col"><%= title %></th><% end %>
+      </tr></thead>
+      <tbody>
+        <% allowed_accounts.order(:display_name).each do |account| %>
+          <tr><th scope="row"><%= account.display_name %> · <%= platform_name(account) %></th>
+            <% Access::WorkspacePolicy::ACCOUNT.each do |permission, title| %>
+              <td><%= select_tag "grants[accounts][#{account.id}][#{permission}]",
+                options_for_select(effects, rules.dig([account.id, permission], "effect")),
+                aria: { label: "#{account.display_name} #{title}" }, class: "select", id: nil,
+                disabled: !policy.owner? && !grantable_ids.fetch(permission).include?(account.id) %></td>
+            <% end %>
+          </tr>
+        <% end %>
+      </tbody>
+    </table>
+  </div>
+  <fieldset class="field">
+    <legend>Workspace permissions</legend>
+    <% Access::WorkspacePolicy::WORKSPACE.each do |permission, title| %>
+      <% next unless policy.workspace_allowed?(permission) %>
+      <label><%= title %>
+        <%= select_tag "grants[workspace][#{permission}]", options_for_select(effects, rules.dig([nil, permission], "effect")),
+                       class: "select", id: nil %>
+      </label>
+    <% end %>
+  </fieldset>
+  <%= submit_tag "Save group", name: nil, class: "button" %>
+<% end %>

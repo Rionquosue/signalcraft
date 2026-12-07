@@ -45,7 +45,11 @@ start an import, and (for Jinxxy) manage attribution codes. Import problems are 
 
 `itch_io_test`, `jinxxy_test`.
 
+The local backend suite also exercises a 90-day Store Sync fixture through the separate Grav plugin. Its Gumroad, Jinxxy and itch.io results are synthetic. This Rails page connects itch.io and Jinxxy through the addons described above.
+
 ## Not built yet
 
 - Jinxxy's amount units, refunded amounts and the list `limit` are inferred
   (sheet 02-8) and not yet checked with a real key.
+
+Managing a store needs both View financial reports and Manage social connections. Attribution code actions apply only to visible social accounts.

@@ -5,7 +5,7 @@
   <div>
     <h1>Media</h1>
     <% if @workspace %>
-      <p class="sub"><%= @workspace.name %> · <%= storage_use(@usage, @workspace.media_quota_bytes) %></p>
+      <p class="sub"><%= @workspace.name %><% if @usage %> · <%= storage_use(@usage, @workspace.media_quota_bytes) %><% end %></p>
     <% end %>
   </div>
   <% if @workspace && @owner %>
@@ -39,7 +39,7 @@
       <% if @trash %>
         <h2>Trash</h2>
       <% end %>
-      <% if @can_publish && !@trash %>
+      <% if @can_upload && !@trash %>
         <section class="upload" data-controller="upload"
                  data-upload-workspace-value="<%= @workspace.id %>"
                  data-upload-create-url-value="<%= uploads_path %>"
@@ -51,6 +51,7 @@
           </label>
           <p class="sub" data-upload-target="status" role="status" aria-live="polite"></p>
           <progress max="100" value="0" hidden data-upload-target="progress"></progress>
+          <% if @can_publish %>
           <details class="menu folder-create">
             <summary class="button with-icon"><%= shell_icon("plus") %><span>New folder</span></summary>
             <%= form_with url: media_folders_path, class: "menu-panel" do %>
@@ -60,6 +61,7 @@
               <%= submit_tag "Create folder", class: "button primary", name: nil %>
             <% end %>
           </details>
+          <% end %>
         </section>
       <% end %>
 
@@ -75,7 +77,7 @@
           <%= label_tag :platform, "Versions made for", class: "visually-hidden" %>
           <%= select_tag :platform, options_for_select([["Any platform", ""]] + @browser.platforms.map(&:reverse), params[:platform]), class: "select" %>
         <% end %>
-        <label class="check"><%= check_box_tag :unused, "1", params[:unused].present? %> Not used</label>
+        <% if @usage %><label class="check"><%= check_box_tag :unused, "1", params[:unused].present? %> Not used</label><% end %>
         <%= submit_tag "Filter", class: "button", name: nil %>
       <% end %>
       <% end %>

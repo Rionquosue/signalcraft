@@ -43,6 +43,8 @@ giving two posts the same slot.
   publishes; later than that it's marked missed with a reason and actions
   (`Scheduling::Lateness`).
 
+A destination with an active crop must have its current encoded result approved before it can be scheduled. Other destinations on the same post keep their own readiness states.
+
 ## Code
 
 | Part | Where |
@@ -64,3 +66,5 @@ giving two posts the same slot.
 
 Nothing from sheet 11-3. On touch screens, hold a card for about half a
 second to pick it up, then move and lift.
+
+Group-managed members need Schedule and publish on the account to change its queue. See [User management and permissions](user-management.md).

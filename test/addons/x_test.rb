@@ -6,6 +6,7 @@ require "test_helper"
 # operator-registered app, PKCE, budgets, media and reconciliation.
 class XAddonTest < ActionDispatch::IntegrationTest
   include ActiveJob::TestHelper
+  include RealEncoderTest
 
   CLIENT = { "x" => { "client_id" => "operator-client", "client_secret" => "operator-secret" } }.to_json
 
@@ -60,7 +61,7 @@ class XAddonTest < ActionDispatch::IntegrationTest
   end
 
   def ready!(bytes, kind:, type:)
-    asset = original_asset(bytes, chunk: 1000)
+    asset = original_asset(bytes, chunk: 1000, type: type)
     asset.update!(state: "ready", content_type: type, media_kind: kind, ready_at: Time.current,
                   metadata: { "width" => 640, "height" => 360 })
     asset
@@ -139,6 +140,24 @@ class XAddonTest < ActionDispatch::IntegrationTest
     assert target.published?, target.attributes.slice("state", "blocked_reason").inspect
     media_id = @api.posts.sole["media_ids"].sole
     assert_equal [stored_bytes(image), "Alt"], @api.media.fetch(media_id).values_at(:bytes, :alt)
+  end
+
+  test "real_encoder sends the automatically converted WebM to X as wide MP4" do
+    directory = real_encoder_directory
+    account = connect!
+    original = ready!(File.binread(directory.join("wide.webm")), kind: "video", type: "video/webm")
+    target = post!(account, "Original landscape", media: [original])
+    run_until_done(target, rounds: 1)
+
+    assert target.reload.retry_wait?, target.state
+    request = original.processing_requests.sole
+    assert_equal "transcode", request.operation
+    variant = run_real_encoder!(request)
+    travel_to [target.retry_at, Time.current].max + 1.second
+    assert run_until_done(target).published?, target.attributes.slice("state", "blocked_reason").inspect
+    bytes = @api.media.fetch(@api.posts.sole["media_ids"].sole).fetch(:bytes)
+    assert_equal stored_bytes(variant), bytes
+    File.binwrite(directory.join("x-auto.mp4"), bytes)
   end
 
   test "video is uploaded in resumable chunks and waits for processing" do

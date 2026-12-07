@@ -108,6 +108,7 @@ All values are typed DTOs or plain validated JSON-compatible data. Implementatio
 | refresh_credentials | context → CredentialSet | Required if credentials expire and are renewable |
 | account_identity | context → AccountIdentity | Required |
 | validate | context, TargetSnapshot → ValidationResult | Required, no publishing side effects |
+| media_variant | context, MediaInput → processing request specification or nil | Optional; requests an adjusted copy before provider upload. |
 | prepare_media | context, MediaInput, checkpoint → MediaResult | Required if media supported |
 | publish | context, TargetSnapshot, media_handles, idempotency_key, checkpoint → PublishResult | Required |
 | reconcile | context, PublishReceipt → ReconcileResult | Required when capability true, or when publish can return pending |
@@ -118,6 +119,26 @@ All values are typed DTOs or plain validated JSON-compatible data. Implementatio
 | migrate_state | old_schema_version, state → new state | Required when stored schema changes |
 
 Unsupported optional methods return UnsupportedCapability, never a no-op success. OAuth1, API-key and application-password strategies may supply their own declarative credential forms; all secrets enter host-managed encrypted storage.
+
+## Host-owned repost review
+
+Before scheduling or sending, search the current workspace's confirmed publication index for the destination platform. Review signals include exact image or video SHA-256, stored visual likeness, normalized caption equality, and a prior post URL extracted by an HTTP(S) regex. An earlier destination on the same shared post is excluded. Same-account results appear first. The five context entries include dates, accounts and available publication links.
+
+An authorized publisher submits `POST /post_targets/{id}/approve_repost` with the review token from the composer. The server recomputes the result set and ties consent to the destination revision. Changed content or matches require a fresh review. Approval permits normal scheduling or Publish now. The check issues no provider requests. Confirmed attempt history supplies exact matches and backfills local records.
+
+Visual fingerprints use ORB descriptors and geometric inliers. Images require at least 12 inliers. Videos require at least three ordered matches across up to six sampled frames. An internal worker compares each new fingerprint with at most 48 images or 12 videos in the workspace. Visual findings are review candidates. Exact matches supply the Media page's Already posted service badges.
+
+## Host-owned video crop
+
+The composer may select one video crop per destination and asset. The approved result is recorded in the host's target options and frozen with the publish attempt. Addons may continue to apply normal `media_variant` rules to that result before `prepare_media`. Addons need no crop setting in their manifests. Their declared settings are still resolved through `context.settings`.
+
+| Browser action | Request and behavior |
+|---|---|
+| Save or render a crop | `PATCH /post_targets/{id}` as a form with `video_crop[asset_id][preset]`, `[x]` and `[y]`. Presets are `landscape`, `portrait`, `square` and `feed`; blank restores original framing. The axes are integer percentages from 0 through 100. `render_video_crop=asset_id` also retries an unavailable preview. |
+| Check the rendered preview | `GET /post_targets/{id}/crop_preview?asset_id=…` returns `state` (`pending`, `ready` or `unavailable`), saved `framing`, and the nullable `preview_id` and `url`. It is scoped to the destination and effective media in the publisher's workspace. An unknown or unconfigured asset returns 404. The response is uncached. |
+| Approve the rendered preview | Submit the same form with `approve_video_crop=asset_id` and `video_crop[asset_id][preview_id]`. The saved framing and current ready asset must match. Reframing clears approval, and scheduling or dispatch refuses a configured crop until it has a ready approved result. |
+
+The preview player streams the result through `GET /media/{preview_id}`. The crop applies to every frame and uses H.264 MP4 with audio retained when present. The encoder chooses even dimensions within the source size and the preset's ceiling. Scrubbing changes the frame shown in the editor without trimming the video. The destination's preset and approval leave other targets of the post independent.
 
 ## Social addon DTO definitions
 

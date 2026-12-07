@@ -11,19 +11,21 @@ class MediaAssetsController < ApplicationController
     @workspace = selected_workspace(params[:workspace_id])
     return unless @workspace
 
-    @can_publish = publisher?(@workspace.id)
+    policy = access_policy(@workspace.id)
+    @can_publish = publisher?(@workspace.id) && !policy.restricted?
+    @can_upload = @can_publish || policy.accounts("edit_drafts").exists?
     @owner = membership_for(@workspace.id).owner?
     @trash = @owner && params[:trash] == "1"
     filters = @trash ? {} : params.permit(:folder, :kind, :state, :platform, :unused).to_h
-    @browser = Media::Browser.new(@workspace, filters, page: params[:page], trash: @trash)
-    @usage = Media::Uploads.workspace_usage(@workspace)
+    @browser = Media::Browser.new(@workspace, filters, page: params[:page], trash: @trash, policy: policy)
+    @usage = Media::Uploads.workspace_usage(@workspace) unless policy.restricted?
   end
 
   rescue_from Media::LibraryFiles::Error, with: :show_file_error
 
   def create_folder
     workspace = selected_workspace(params[:workspace_id])
-    raise WorkspaceAccess::Forbidden unless workspace && publisher?(workspace.id)
+    raise WorkspaceAccess::Forbidden unless workspace && publisher?(workspace.id) && !access_policy(workspace.id).restricted?
 
     folder = Media::LibraryFiles.new(current_user).create_folder(parent: params[:parent], name: params[:name])
     redirect_to media_assets_path(workspace_id: workspace.id, folder: folder), notice: "Folder created.", status: :see_other
@@ -120,6 +122,7 @@ class MediaAssetsController < ApplicationController
   def editable_asset
     asset = accessible(MediaAsset).find(params[:id])
     require_publisher!(asset.workspace_id)
+    raise WorkspaceAccess::Forbidden if access_policy(asset.workspace_id).restricted?
     asset
   end
 end

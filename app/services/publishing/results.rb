@@ -25,6 +25,7 @@ module Publishing
                                                 remote_post_id: remote_post_id, remote_url: remote_url,
                                                 next_poll_at: nil, metrics_stage: 0,
                                                 metrics_next_poll_at: Metrics::Schedule.poll_at(attempt.plugin, published_at, 0))
+      PublishedFingerprint.record!(attempt) unless PublishedFingerprint.exists?(attempt.id)
       attempt.publish_intent.close!
       # Published targets leave the queue for History (05).
       QueueEntry.where(post_target_id: attempt.post_target_id).delete_all

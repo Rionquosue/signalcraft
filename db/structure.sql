@@ -34,6 +34,34 @@ SET default_tablespace = '';
 SET default_table_access_method = heap;
 
 --
+-- Name: access_group_assignments; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.access_group_assignments (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    workspace_id uuid NOT NULL,
+    access_group_id uuid NOT NULL,
+    membership_id uuid NOT NULL
+);
+
+
+--
+-- Name: access_groups; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.access_groups (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    workspace_id uuid NOT NULL,
+    name text NOT NULL,
+    rules jsonb DEFAULT '[]'::jsonb NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT access_groups_name_check CHECK (((length(name) >= 1) AND (length(name) <= 80))),
+    CONSTRAINT access_groups_rules_check CHECK (((jsonb_typeof(rules) = 'array'::text) AND (jsonb_array_length(rules) <= 1000)))
+);
+
+
+--
 -- Name: approved_link_domains; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -435,6 +463,23 @@ ALTER TABLE ONLY public.media_chunks ALTER COLUMN data SET STORAGE EXTERNAL;
 
 
 --
+-- Name: media_fingerprints; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.media_fingerprints (
+    id uuid DEFAULT gen_random_uuid() NOT NULL,
+    workspace_id uuid NOT NULL,
+    sha256 text NOT NULL,
+    media_kind text NOT NULL,
+    descriptor jsonb NOT NULL,
+    similar_hashes text[] DEFAULT '{}'::text[] NOT NULL,
+    created_at timestamp with time zone DEFAULT now() NOT NULL,
+    CONSTRAINT media_fingerprints_media_kind_check CHECK ((media_kind = ANY (ARRAY['image'::text, 'video'::text]))),
+    CONSTRAINT media_fingerprints_sha256_check CHECK ((length(sha256) = 64))
+);
+
+
+--
 -- Name: memberships; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -445,6 +490,7 @@ CREATE TABLE public.memberships (
     role text NOT NULL,
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
+    group_managed boolean DEFAULT false NOT NULL,
     CONSTRAINT memberships_role_check CHECK ((role = ANY (ARRAY['owner'::text, 'editor'::text, 'viewer'::text])))
 );
 
@@ -926,6 +972,20 @@ CREATE TABLE public.publish_intents (
     CONSTRAINT publish_intents_kind_check CHECK ((kind = ANY (ARRAY['scheduled'::text, 'publish_now'::text, 'manual_retry'::text]))),
     CONSTRAINT publish_intents_state_check CHECK ((state = ANY (ARRAY['open'::text, 'closed'::text]))),
     CONSTRAINT publish_intents_target_revision_check CHECK ((target_revision >= 1))
+);
+
+
+--
+-- Name: published_fingerprints; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.published_fingerprints (
+    publish_attempt_id uuid NOT NULL,
+    workspace_id uuid NOT NULL,
+    social_account_id uuid NOT NULL,
+    plugin_id text NOT NULL,
+    text_digest text,
+    media_hashes text[] DEFAULT '{}'::text[] NOT NULL
 );
 
 
@@ -1749,6 +1809,7 @@ CREATE TABLE public.users (
     created_at timestamp with time zone DEFAULT now() NOT NULL,
     updated_at timestamp with time zone DEFAULT now() NOT NULL,
     time_format text DEFAULT '24h'::text NOT NULL,
+    server_admin boolean DEFAULT false NOT NULL,
     CONSTRAINT users_display_name_check CHECK (((length(display_name) >= 1) AND (length(display_name) <= 100))),
     CONSTRAINT users_email_check CHECK (((length(email) >= 3) AND (length(email) <= 320))),
     CONSTRAINT users_password_digest_check CHECK ((password_digest ~ '^\$(argon2id\$v=19\$|2[aby]\$[0-9]{2}\$)'::text)),
@@ -1941,6 +2002,46 @@ ALTER TABLE ONLY public.solid_queue_scheduled_executions ALTER COLUMN id SET DEF
 --
 
 ALTER TABLE ONLY public.solid_queue_semaphores ALTER COLUMN id SET DEFAULT nextval('public.solid_queue_semaphores_id_seq'::regclass);
+
+
+--
+-- Name: access_group_assignments access_group_assignments_access_group_id_membership_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.access_group_assignments
+    ADD CONSTRAINT access_group_assignments_access_group_id_membership_id_key UNIQUE (access_group_id, membership_id);
+
+
+--
+-- Name: access_group_assignments access_group_assignments_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.access_group_assignments
+    ADD CONSTRAINT access_group_assignments_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: access_groups access_groups_id_workspace_id_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.access_groups
+    ADD CONSTRAINT access_groups_id_workspace_id_key UNIQUE (id, workspace_id);
+
+
+--
+-- Name: access_groups access_groups_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.access_groups
+    ADD CONSTRAINT access_groups_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: access_groups access_groups_workspace_id_name_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.access_groups
+    ADD CONSTRAINT access_groups_workspace_id_name_key UNIQUE (workspace_id, name);
 
 
 --
@@ -2141,6 +2242,22 @@ ALTER TABLE ONLY public.media_assets
 
 ALTER TABLE ONLY public.media_chunks
     ADD CONSTRAINT media_chunks_pkey PRIMARY KEY (media_asset_id, seq);
+
+
+--
+-- Name: media_fingerprints media_fingerprints_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.media_fingerprints
+    ADD CONSTRAINT media_fingerprints_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: media_fingerprints media_fingerprints_workspace_id_sha256_key; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.media_fingerprints
+    ADD CONSTRAINT media_fingerprints_workspace_id_sha256_key UNIQUE (workspace_id, sha256);
 
 
 --
@@ -2437,6 +2554,14 @@ ALTER TABLE ONLY public.publish_intents
 
 ALTER TABLE ONLY public.publish_intents
     ADD CONSTRAINT publish_intents_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: published_fingerprints published_fingerprints_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.published_fingerprints
+    ADD CONSTRAINT published_fingerprints_pkey PRIMARY KEY (publish_attempt_id);
 
 
 --
@@ -2896,6 +3021,13 @@ ALTER TABLE ONLY public.workspaces
 
 
 --
+-- Name: access_group_assignments_membership_idx; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX access_group_assignments_membership_idx ON public.access_group_assignments USING btree (membership_id);
+
+
+--
 -- Name: attribution_allocations_account_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -3246,6 +3378,27 @@ CREATE INDEX media_assets_workspace_created_idx ON public.media_assets USING btr
 
 
 --
+-- Name: media_fingerprints_candidates; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX media_fingerprints_candidates ON public.media_fingerprints USING btree (workspace_id, media_kind, created_at DESC);
+
+
+--
+-- Name: media_fingerprints_similar; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX media_fingerprints_similar ON public.media_fingerprints USING gin (similar_hashes);
+
+
+--
+-- Name: memberships_id_workspace_key; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX memberships_id_workspace_key ON public.memberships USING btree (id, workspace_id);
+
+
+--
 -- Name: memberships_user_id_idx; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -3404,6 +3557,20 @@ CREATE INDEX publish_attempts_target_idx ON public.publish_attempts USING btree 
 --
 
 CREATE UNIQUE INDEX publish_intents_one_open_key ON public.publish_intents USING btree (post_target_id) WHERE (state = 'open'::text);
+
+
+--
+-- Name: published_fingerprints_media; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX published_fingerprints_media ON public.published_fingerprints USING gin (media_hashes);
+
+
+--
+-- Name: published_fingerprints_scope; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX published_fingerprints_scope ON public.published_fingerprints USING btree (workspace_id, plugin_id, text_digest);
 
 
 --
@@ -3579,6 +3746,30 @@ CREATE UNIQUE INDEX webhook_events_store_dedupe_key ON public.webhook_events USI
 --
 
 CREATE TRIGGER publish_attempts_freeze_snapshot BEFORE UPDATE ON public.publish_attempts FOR EACH ROW EXECUTE FUNCTION public.publish_attempts_freeze_snapshot();
+
+
+--
+-- Name: access_group_assignments access_group_assignments_access_group_id_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.access_group_assignments
+    ADD CONSTRAINT access_group_assignments_access_group_id_workspace_id_fkey FOREIGN KEY (access_group_id, workspace_id) REFERENCES public.access_groups(id, workspace_id) ON DELETE CASCADE;
+
+
+--
+-- Name: access_group_assignments access_group_assignments_membership_id_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.access_group_assignments
+    ADD CONSTRAINT access_group_assignments_membership_id_workspace_id_fkey FOREIGN KEY (membership_id, workspace_id) REFERENCES public.memberships(id, workspace_id) ON DELETE CASCADE;
+
+
+--
+-- Name: access_groups access_groups_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.access_groups
+    ADD CONSTRAINT access_groups_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id) ON DELETE CASCADE;
 
 
 --
@@ -3910,6 +4101,14 @@ ALTER TABLE ONLY public.media_chunks
 
 
 --
+-- Name: media_fingerprints media_fingerprints_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.media_fingerprints
+    ADD CONSTRAINT media_fingerprints_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id) ON DELETE CASCADE;
+
+
+--
 -- Name: memberships memberships_user_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -4203,6 +4402,38 @@ ALTER TABLE ONLY public.publish_intents
 
 ALTER TABLE ONLY public.publish_intents
     ADD CONSTRAINT publish_intents_post_target_id_fkey FOREIGN KEY (post_target_id) REFERENCES public.post_targets(id);
+
+
+--
+-- Name: published_fingerprints published_fingerprints_plugin_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.published_fingerprints
+    ADD CONSTRAINT published_fingerprints_plugin_id_fkey FOREIGN KEY (plugin_id) REFERENCES public.plugins(plugin_id);
+
+
+--
+-- Name: published_fingerprints published_fingerprints_publish_attempt_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.published_fingerprints
+    ADD CONSTRAINT published_fingerprints_publish_attempt_id_fkey FOREIGN KEY (publish_attempt_id) REFERENCES public.publish_attempts(id) ON DELETE CASCADE;
+
+
+--
+-- Name: published_fingerprints published_fingerprints_social_account_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.published_fingerprints
+    ADD CONSTRAINT published_fingerprints_social_account_id_fkey FOREIGN KEY (social_account_id) REFERENCES public.social_accounts(id) ON DELETE CASCADE;
+
+
+--
+-- Name: published_fingerprints published_fingerprints_workspace_id_fkey; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.published_fingerprints
+    ADD CONSTRAINT published_fingerprints_workspace_id_fkey FOREIGN KEY (workspace_id) REFERENCES public.workspaces(id) ON DELETE CASCADE;
 
 
 --
@@ -4572,6 +4803,8 @@ ALTER TABLE ONLY public.workspace_plugins
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261207000002'),
+('20261207000001'),
 ('20261201000003'),
 ('20261201000002'),
 ('20261201000001'),

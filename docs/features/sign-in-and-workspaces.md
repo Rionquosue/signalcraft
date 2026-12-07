@@ -3,8 +3,7 @@
 ## What it does
 
 People sign in with an e-mail address and password. Each person belongs to
-one or more workspaces with a role; everything else (accounts, posts, media
-index, stores) belongs to a workspace.
+one or more workspaces through a membership. Accounts, posts, media index entries, and stores belong to a workspace. Server administrators can open every active workspace.
 
 ## How to use it
 
@@ -13,10 +12,7 @@ workspace are created from the console (see DEVELOPMENT.md, Local setup).
 
 ## Members, invitations and settings
 
-- **Settings → Members** (owners): change roles, remove members, invite by
-  e-mail and role. SignalCraft sends no e-mail: the invitation link is shown
-  once to copy and send; it works once and expires in 7 days, and pending
-  invitations can be revoked. The last owner can't be demoted or removed.
+- **Settings → User management** lets workspace owners and delegated access managers maintain groups and invite members. Workspace owners also change owner roles and remove members. SignalCraft displays a single-use invitation link for the sender to copy. It expires after seven days or on revocation. See [User management and permissions](user-management.md).
 - **Accepting** (`/invitations/{token}`): signed in with the invited
   address, "Join"; not signed in, sign in or create the account with that
   address.
@@ -33,9 +29,7 @@ workspace are created from the console (see DEVELOPMENT.md, Local setup).
   rejects anything that isn't a recognized hash.
 - Session tokens are stored only as digests. Sign-in attempts are rate
   limited per address and IP (`LoginThrottle`) and audited.
-- Every query is scoped to a workspace the person belongs to; IDs alone give
-  no access. Owner-only actions (Settings → Plugins, tracked-link domains)
-  check the membership role.
+- Workspace and account IDs are checked against the signed-in user’s effective access. Settings → Plugins and tracked-link domains are reserved for workspace owners and server administrators.
 
 ## Code
 
@@ -64,3 +58,5 @@ workspace are created from the console (see DEVELOPMENT.md, Local setup).
 The **Dark mode** switch sits immediately above **Settings** in the sidebar and phone menu. Its sun and moon indicate light and dark. SignalCraft follows the system until you switch themes, then saves your choice in the browser and applies it on the sign-in page as well.
 
 The main rail and phone menu share the bundled Tabler outline icons. The compact rail retains accessible names for every destination.
+
+Theme simulation tests cover system preference, the sidebar and phone menu staying in sync, browser storage and Turbo navigation.

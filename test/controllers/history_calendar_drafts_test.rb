@@ -48,13 +48,16 @@ class HistoryCalendarDraftsTest < ActionDispatch::IntegrationTest
     assert_select '.day[data-date="2026-10-20"] .calendar-preview', "A long announceme..."
     assert_select "#calendar-posts", /No posts for this day/
 
-    get calendar_path(date: "2026-10-20")
+    day = css_select('.day[data-date="2026-10-20"] .calendar-day-link').sole
+    get day["href"].split("#").first
     assert_select '.day[data-date="2026-10-20"] a[aria-current=date]'
     assert_select "#calendar-posts .calendar-post", 1
     assert_select "#calendar-posts time", "22:00" # America/Toronto, EDT
     assert_select "#calendar-posts a", body
 
-    get calendar_path(month: "2026-11")
+    form = css_select('form[data-controller="submit-on-change"]').sole
+    assert_equal "change->submit-on-change#submit", form.at_css("select[name=month]")["data-action"]
+    get form["action"], params: { month: "2026-11", workspace_id: form.at_css('input[name="workspace_id"]')["value"] }
     assert_select "select[name=month] option[selected]", "November 2026"
     assert_select "#calendar-posts-heading", "Sunday, 1 November 2026"
   end
