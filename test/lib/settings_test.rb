@@ -204,6 +204,8 @@ end
 #   test_loads_minimal_configuration_with_defaults
 #   test_yaml_file_is_read_and_environment_wins
 #   test_secret_file_paths_in_yaml_are_relative_to_config_dir
+#   test_provider_endpoints_replace_addon_endpoints_from_json_or_yaml
+#   test_rejects_bad_provider_endpoints
 #   test_reports_every_missing_required_setting_at_once
 #   test_rejects_inline_secrets
 #   test_rejects_missing_secret_file

@@ -371,6 +371,8 @@ end
 #   METRIC_KEYS
 #   ATTRIBUTION_CODE_KINDS
 #   SETTING_TYPES
+#   ENDPOINT_NAME             Endpoint names: lower-case letters, digits and underscores.
+#   INSTANCE_ENDPOINT         An endpoint that is the server the person names when connecting.
 #   DYNAMIC_VALUE_SOURCES
 #   TOP_LEVEL_KEYS
 #   TARGET_OPTION_TYPES       Per-post options (design specifications/11-2): a subset of setting types.
@@ -397,6 +399,9 @@ end
 #   settings_field(value, name:, types:)
 #   validate_setting_values(label, item)
 #   hosts_field(value)
+#   endpoints_field(value, hosts)  Where the addon sends requests, by purpose: an https base URL on one of
+#                             `hosts`, or `instance`.
+#   endpoint_value(name, url, hosts)
 #   invalid(message, fallback)
 #   blank?(value)
 #

@@ -40,3 +40,5 @@ end
 #   initialize(store_account:, settings:, state:)
 #   credentials
 #   http
+#   endpoint_plugin_id, endpoint_instance_host  Which addon and server `endpoint(name)` resolves for
+#                             (AddonEndpoints::Access).

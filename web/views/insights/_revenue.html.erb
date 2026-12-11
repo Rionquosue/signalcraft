@@ -43,7 +43,7 @@
   <p class="sub">Workspace-wide costs, not charged to any source: <%= money.call(revenue.workspace_costs) %>.
     <% if revenue.excluded_orders.positive? %><span class="error-text"><%= pluralize(revenue.excluded_orders, "order line") %> excluded: no exchange rate within 7 days of the order.</span><% end %></p>
 
-  <% if @owner %>
+  <% if @can_record_costs %>
     <details>
       <summary>Add a monthly cost</summary>
       <%= form_with url: insights_costs_path, class: "filters" do %>

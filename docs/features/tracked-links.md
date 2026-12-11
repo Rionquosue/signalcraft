@@ -9,7 +9,7 @@ platform's copy, so clicks can be told apart.
 ## How to use it
 
 - **Approve sites:** Settings → Tracked links (`/settings/link_domains`,
-  owners only). Store product pages are tracked automatically.
+  Tracked link domains permission). Store product pages are tracked automatically.
 - **Write normally:** when a post is sent, each approved link in each
   platform's text becomes that copy's own `/r/{code}` link.
 - **Insert store link** (composer, under the shared text and each

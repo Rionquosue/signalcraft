@@ -229,7 +229,10 @@ end
 #   edit
 #   update                    Saves the shared text, then applies the footer action to the schedule table.
 #   autosave                  Autosave of the shared text (11-2).
+#   archive                   Archive: leaves Drafts; restoring is offered straight away.
+#   restore
 #   (private)
+#   authorize_post_edit
 #   needs_now_confirmation?   Mixed immediate and future targets get a confirmation listing which accounts
 #                             publish now (05, Composer and independent publishing times).
 #   confirm_publish_now
@@ -238,7 +241,9 @@ end
 #   autosaved_draft           The draft an earlier autosave created, if the form names one.
 #   chosen_media(workspace)   Ready originals chosen with "Use in new post" on the Media page (11-4).
 #   set_post
+#   refuse_archived           An archived post is read-only until it is restored.
 #   load_library              Ready originals offered in the media picker.
+#   return_store_products     Products for "Insert store link" (11-1), for members with financial reports.
 #   media_params
 #   current_media
 #   schedule_params

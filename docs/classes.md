@@ -11,9 +11,9 @@ is added, renamed or removed.
 |---|---|---|
 | `AccountsController` | `app/controllers/accounts_controller.rb` | The Accounts page (design specifications/05, Plugin-driven UI): connected accounts with their status, and Connect for each provider enabled in the workspace. |
 | `ApplicationController` | `app/controllers/application_controller.rb` | Rails base class. |
-| `CalendarController` | `app/controllers/calendar_controller.rb` | Calendar (design specifications/05): a week or month of scheduled and published targets across accounts, in the workspace's display timezone, with a list agenda as the accessible and narrow-screen view. |
+| `CalendarController` | `app/controllers/calendar_controller.rb` | Calendar (design specifications/05): a month of scheduled and published targets, with a detailed list for the selected day in the display timezone. |
 | `ChannelQueuesController` | `app/controllers/channel_queues_controller.rb` | Queue slots, pause and resume for one account (design specifications/05, Scheduling and timezone interaction). |
-| `CustomersController` | `app/controllers/customers_controller.rb` | Accounts → Customers (design specifications/11-12). |
+| `CustomersController` | `app/controllers/customers_controller.rb` | Accounts → Customers (design specifications/11-12): buyers from the workspace's stores, searchable by email, name, username or response. |
 | `DashboardController` | `app/controllers/dashboard_controller.rb` | The Queue landing page (design specifications/05, Queue view; 06, The publishing desk): one column per account showing its publication targets, not shared posts, or one chronological list. |
 | `DraftsController` | `app/controllers/drafts_controller.rb` | Drafts (design specifications/05): shared posts with targets that are not scheduled yet, last edited first, with each target's readiness. |
 | `HealthController` | `app/controllers/health_controller.rb` | /health/live: the process is up. |
@@ -43,21 +43,18 @@ is added, renamed or removed.
 | `Authentication` | `app/controllers/concerns/authentication.rb` | Cookie-based sign-in. |
 | `MediaSelection` | `app/controllers/concerns/media_selection.rb` | Reads a media picker's fields, media[ASSET_ID][selected\|position\|alt_text], into [{ media_asset:, alt_text: }] in the chosen order (design specifications/05, Composer). |
 | `MediaStreaming` | `app/controllers/concerns/media_streaming.rb` | Sends a validated asset with byte ranges and the safety headers of design specifications/02 (Validation, previews and processing): verified Content-Type, nosniff, sandbox CSP and inline only for allowlisted types. |
-| `OwnerSettings` | `app/controllers/concerns/owner_settings.rb` | Settings pages only owners may use (design specifications/11-6): finds the workspace and refuses everyone else. |
-| `WorkspaceAccess` | `app/controllers/concerns/workspace_access.rb` | Workspace authorization for every record a request touches. |
+| `OwnerSettings` | `app/controllers/concerns/owner_settings.rb` | Workspace settings (design specifications/11-6): finds the workspace and refuses members without the Workspace settings permission. |
+| `WorkspaceAccess` | `app/controllers/concerns/workspace_access.rb` | Resolves active workspaces and applies the signed-in user's effective account and workspace permissions to controller queries. |
 
 ## `app/controllers/settings/`
 
 | Class or module | File | Purpose |
 |---|---|---|
+| `Settings::AccessGroupsController` | `app/controllers/settings/access_groups_controller.rb` | Creates, edits, copies and deletes permission groups within the actor's delegation scope, and restores the default groups. |
 | `Settings::InvitationsController` | `app/controllers/settings/invitations_controller.rb` | Invitations (design specifications/11-6). |
 | `Settings::LinkDomainsController` | `app/controllers/settings/link_domains_controller.rb` | Settings → Tracked links (design specifications/09): the domains, besides store products, that tracked links may point at. |
-| `Settings::MembersController` | `app/controllers/settings/members_controller.rb` | User management, membership roles, group assignment, and invitations. |
-| `Settings::AccessGroupsController` | `app/controllers/settings/access_groups_controller.rb` | Group creation, editing, and deletion under delegation rules. |
-| `Access::WorkspacePolicy` | `app/services/access/workspace_policy.rb` | Permission registry, grant resolution, and record visibility. |
-| `AccessGroup`, `AccessGroupAssignment` | `app/models/access_group.rb`, `app/models/access_group_assignment.rb` | Workspace rules and membership assignments. |
-| `Insights::Conversions` | `app/services/insights/conversions.rb` | Account-scoped, rounded and thresholded conversion rates. |
-| `Settings::PluginsController` | `app/controllers/settings/plugins_controller.rb` | Settings → Plugins (design specifications/05, Plugin-driven UI; 04, lifecycle): owner-only. |
+| `Settings::MembersController` | `app/controllers/settings/members_controller.rb` | User management lists members and invitations and assigns workspace groups. |
+| `Settings::PluginsController` | `app/controllers/settings/plugins_controller.rb` | Settings → Plugins (design specifications/05, Plugin-driven UI; 04, lifecycle): needs the Plugins permission. |
 | `Settings::WorkspacesController` | `app/controllers/settings/workspaces_controller.rb` | Settings → Workspace (design specifications/11-6): name, default timezone, reporting currency and attribution settings (09). |
 
 ## `app/jobs/`
@@ -66,9 +63,10 @@ is added, renamed or removed.
 |---|---|---|
 | `ApplicationJob` | `app/jobs/application_job.rb` | Rails base class. |
 | `DispatchJob` | `app/jobs/dispatch_job.rb` | Recurring dispatcher pass (config/recurring.yml). |
+| `FingerprintJob` | `app/jobs/fingerprint_job.rb` | Recurring fingerprint pass (config/recurring.yml): indexes confirmed publications for repost review, then a small batch of visual fingerprints through the local fingerprint service. |
 | `InsightsJob` | `app/jobs/insights_job.rb` | Nightly Insights work (config/recurring.yml; design specifications/09): ECB reference rates, then attribution for the last window plus a day. |
 | `MediaCleanupJob` | `app/jobs/media_cleanup_job.rb` | Daily cleanup (config/recurring.yml): unused media index entries (design specifications/11-5), signed provider-fetch URLs a week after they expired (08, retention), raw link clicks after the retention period and visitor-digest secrets after 48 hours (09, Privacy). |
-| `MediaLibraryScanJob` | `app/jobs/media_library_scan_job.rb` | Runs the media library scan (design specifications/02, Library scan; config/recurring.yml). |
+| `MediaLibraryScanJob` | `app/jobs/media_library_scan_job.rb` | Runs the media library scan (design specifications/02, Library scan; config/recurring.yml), then asks for thumbnails that were never made. |
 | `MediaProcessingJob` | `app/jobs/media_processing_job.rb` | Recurring media pass (config/recurring.yml): advances due FFmpeg processing requests, deletes finished remote jobs and removes abandoned uploads. |
 | `MetricsPollingJob` | `app/jobs/metrics_polling_job.rb` | Recurring metrics pass (config/recurring.yml; design specifications/09, Polling schedule). |
 | `PublishAttemptJob` | `app/jobs/publish_attempt_job.rb` | Sends one claimed attempt. |
@@ -81,6 +79,8 @@ is added, renamed or removed.
 | Class or module | File | Purpose |
 |---|---|---|
 | `ApplicationRecord` | `app/models/application_record.rb` | Active Record model (design specifications/08). |
+| `AccessGroup` | `app/models/access_group.rb` | A workspace's permission group: a name and its allow rules (design specifications/11-6). |
+| `AccessGroupAssignment` | `app/models/access_group_assignment.rb` | Associates workspace memberships with their groups. |
 | `ApprovedLinkDomain` | `app/models/approved_link_domain.rb` | A non-store destination an owner allows tracked links to point at (design specifications/09, Tracked links). |
 | `AttributionAllocation` | `app/models/attribution_allocation.rb` | Active Record model (design specifications/08). |
 | `AttributionCode` | `app/models/attribution_code.rb` | A store code linked to one social account, for exact attribution (02-8; 09). |
@@ -95,6 +95,7 @@ is added, renamed or removed.
 | `LinkClick` | `app/models/link_click.rb` | One redirect through a tracked link (design specifications/09, Click logging). |
 | `LoginThrottle` | `app/models/login_throttle.rb` | Failed-login counters shared by every web process (design specifications/02, Security and operations). |
 | `MediaAsset` | `app/models/media_asset.rb` | One workspace's index entry for a file in the media library, original or modified version (design specifications/02, Media library; 07 for protection). |
+| `MediaFingerprint` | `app/models/media_fingerprint.rb` | A workspace file's visual fingerprint and the files it resembles, for repost review. |
 | `MediaAssetTarget` | `app/models/media_asset_target.rb` | A platform (addon ID) a modified version was made for (design specifications/02, Index of modified versions; 08, media_asset_targets). |
 | `MediaChunk` | `app/models/media_chunk.rb` | Active Record model (design specifications/08). |
 | `Membership` | `app/models/membership.rb` | Active Record model (design specifications/08). |
@@ -115,6 +116,7 @@ is added, renamed or removed.
 | `ProviderThrottle` | `app/models/provider_throttle.rb` | A rate limit an addon reported, persisted at the scope it applies to (design specifications/04, Independent schedules and provider limits): one account, the whole provider, or this deployment's API client (provider_app, keyed by plugin_app_registration id). |
 | `ProviderUsage` | `app/models/provider_usage.rb` | Paid-API spending per addon per calendar month (design specifications/08, provider_usage), in micro-dollars. |
 | `PublishAttempt` | `app/models/publish_attempt.rb` | One claim and send. |
+| `PublishedFingerprint` | `app/models/published_fingerprint.rb` | Text, link and media hashes of a publication, searched for earlier posts of the same content. |
 | `PublishIntent` | `app/models/publish_intent.rb` | Owns the idempotency key for one decision to publish a target revision (design specifications/08, Delivery). |
 | `QueueEntry` | `app/models/queue_entry.rb` | Active Record model (design specifications/08). |
 | `QueueSlot` | `app/models/queue_slot.rb` | Active Record model (design specifications/08). |
@@ -126,7 +128,7 @@ is added, renamed or removed.
 | `Customer` | `app/models/customer.rb` | A buyer from the workspace's stores (design specifications/11-12), matched across stores by email. |
 | `SocialAccount` | `app/models/social_account.rb` | A connected social account. |
 | `StoreAccount` | `app/models/store_account.rb` | A connected storefront (design specifications/04, Commerce addon contract; 09). |
-| `StoreCustomer` | `app/models/store_customer.rb` | A customer's identity at one store (design specifications/11-12). |
+| `StoreCustomer` | `app/models/store_customer.rb` | A customer's identity at one store (design specifications/11-12): the store's customer ID and their encrypted username there. |
 | `StoreOrder` | `app/models/store_order.rb` | An imported order, with its buyer and their checkout answers (04; 09, Orders and profit; 11-12). |
 | `StoreOrderItem` | `app/models/store_order_item.rb` | Active Record model (design specifications/08). |
 | `StoreProduct` | `app/models/store_product.rb` | Active Record model (design specifications/08). |
@@ -148,14 +150,22 @@ is added, renamed or removed.
 
 | Class or module | File | Purpose |
 |---|---|---|
-| `AddonEndpoints` | `app/services/addon_endpoints.rb` | Where an addon sends its requests: the manifest's named `endpoints`, the connection's server for `instance`, or the deployment's `provider_endpoints` replacement (design specifications/04, Manifest and discovery). |
+| `AddonEndpoints` | `app/services/addon_endpoints.rb` | Where an addon sends its requests (design specifications/04, Manifest and discovery: approved API hosts). |
+| `AddonEndpoints::Access` | `app/services/addon_endpoints.rb` | `endpoint(name)` for the contexts handed to addons. |
 | `Composer` | `app/services/composer.rb` | The composer's schedule table: one row per target with its mode and time (design specifications/05, Composer and independent publishing times). |
-| `Customers::Directory` | `app/services/customers/directory.rb` | The Customers page's list: search and pages over decrypted customers (11-12). |
-| `Customers::Export` | `app/services/customers/export.rb` | Export customers as CSV, safe from spreadsheet formulas (11-12). |
-| `Customers::Forget` | `app/services/customers/forget.rb` | Forget customer: deletes their details, keeps their orders (11-12). |
+| `Customers::Directory` | `app/services/customers/directory.rb` | The Customers page's list (design specifications/11-12): a workspace's customers, newest first, searched by email, name, store username or response. |
+| `Customers::Export` | `app/services/customers/export.rb` | Export customers (design specifications/11-12): a CSV of email, name, usernames, latest responses, first and last order, and order count. |
+| `Customers::Forget` | `app/services/customers/forget.rb` | Forget customer (design specifications/11-12): deletes the customer and their store identities, and clears the responses and license keys on their orders, in one transaction. |
 | `Media` | `app/services/media.rb` | Media validation and variants through the FFmpeg service (design specifications/02, Media library and Validation, previews and processing; 03). |
 | `PluginRegistrySync` | `app/services/plugin_registry_sync.rb` | Records the addons found in the plugins directory in the `plugins` table (design specifications/04, Manifest and discovery; 08, plugins). |
 | `Search` | `app/services/search.rb` | Top-bar search (design specifications/11-7): posts, media, accounts and store products of one workspace, matched case-insensitively anywhere in the field (and accent-insensitively where the unaccent extension is installed). |
+
+## `app/services/access/`
+
+| Class or module | File | Purpose |
+|---|---|---|
+| `Access::DefaultGroups` | `app/services/access/default_groups.rb` | Permission groups every workspace starts with. |
+| `Access::WorkspacePolicy` | `app/services/access/workspace_policy.rb` | One member's permissions in a workspace: the permission registry, grant resolution and the records they may see. |
 
 ## `app/services/accounts/`
 
@@ -171,6 +181,7 @@ is added, renamed or removed.
 | Class or module | File | Purpose |
 |---|---|---|
 | `Insights::Attribution` | `app/services/insights/attribution.rb` | Attribution model version 1 (design specifications/09, Attribution model), per order line: 1. |
+| `Insights::Conversions` | `app/services/insights/conversions.rb` | Conversion rates per account for members with View conversions: whole percentages, shown only above minimum click and order counts. |
 | `Insights::Fx` | `app/services/insights/fx.rb` | Currency conversion through EUR with the European Central Bank's daily reference rates (design specifications/09, Orders and profit). |
 | `Insights::Revenue` | `app/services/insights/revenue.rb` | Revenue by source (design specifications/09, Comparison and guidance): per platform and per account over a period, posts, human clicks, attributed orders and net revenue in the reporting currency, costs (paid API usage and manual entries), estimated profit and profit per post. |
 
@@ -224,9 +235,10 @@ is added, renamed or removed.
 | `Publishing::Reconciler` | `app/services/publishing/reconciler.rb` | Asks the addon what happened to a submitted attempt: after a pending result, an unknown outcome or a stale publishing lease (design specifications/04, Result mapping to target state). |
 | `Publishing::RelayPull` | `app/services/publishing/relay_pull.rb` | Relay pull mode (design specifications/10, Pull mode): what a relay that cannot accept connections may do with its link's Rails-issued token. |
 | `Publishing::RelayPull::Refused` | `app/services/publishing/relay_pull.rb` | A request the protocol refuses; `status` and `code` are what the relay is told. |
+| `Publishing::RepostReview` | `app/services/publishing/repost_review.rb` | Finds earlier confirmed publications of the same text, links or media on an account, and the approval to publish again. |
 | `Publishing::Results` | `app/services/publishing/results.rb` | Writes publishing outcomes (design specifications/04, Result mapping to target state; 08, Record a provider result). |
 | `Publishing::Snapshot` | `app/services/publishing/snapshot.rb` | The immutable TargetSnapshot recorded on each publish attempt before any network activity (design specifications/04, Social addon DTO definitions). |
-| `Publishing::VideoCrop` | `app/services/publishing/video_crop.rb` | Validates fixed framing, requests an encoded preview and resolves the approved asset. |
+| `Publishing::VideoCrop` | `app/services/publishing/video_crop.rb` | One fixed frame, stored per attached video and publishing destination. |
 | `Publishing::TargetOptions` | `app/services/publishing/target_options.rb` | Per-post platform options an addon declares in its manifest's `target_options` (design specifications/11-2): validated before they are stored on a target, and merged over the workspace's addon settings when the post is sent, so addons read them through `context.settings`. |
 
 ## `app/services/scheduling/`
@@ -246,7 +258,7 @@ is added, renamed or removed.
 | Class or module | File | Purpose |
 |---|---|---|
 | `Stores::Connection` | `app/services/stores/connection.rb` | Connecting and disconnecting stores through commerce addons (04). |
-| `Stores::Customers` | `app/services/stores/customers.rb` | Finds or creates the customer behind an imported order (design specifications/11-12). |
+| `Stores::Customers` | `app/services/stores/customers.rb` | Finds or creates the customer behind an imported order (design specifications/11-12): by email within the workspace, else by the store's customer ID. |
 | `Stores::Context` | `app/services/stores/context.rb` | Context handed to a commerce addon (04, Context services): credentials decrypted for this call only, the owner's fee settings, the addon's import state and the host HTTP client. |
 | `Stores::Importer` | `app/services/stores/importer.rb` | Imports a store's products (every 6 hours) and orders (every STORE_POLL_MINUTES) through its commerce addon (design specifications/04, Commerce addon contract; 09, Orders and profit). |
 
@@ -316,7 +328,7 @@ is added, renamed or removed.
 
 | Class or module | File | Purpose |
 |---|---|---|
-| `SignalcraftJinxxy::Addon` | `plugins/jinxxy/lib/signalcraft_jinxxy/addon.rb` | The Jinxxy commerce addon (design specifications/02-8; contract in 04). |
+| `SignalcraftJinxxy::Addon` | `plugins/jinxxy/lib/signalcraft_jinxxy/addon.rb` | The Jinxxy commerce addon (design specifications/02-8; contract in 04), following the Creator API reference (OpenAPI 1.2.2). |
 
 ## `plugins/mastodon/`
 
@@ -361,4 +373,4 @@ is added, renamed or removed.
 | `MediaHelper` | `web/helpers/media_helper.rb` | Media status language (design specifications/05, Media upload; Empty, loading and error states). |
 | `PluginsHelper` | `web/helpers/plugins_helper.rb` | Addon status language for Settings → Plugins (design specifications/04, Manifest and discovery: the owner dashboard exposes load failures). |
 | `QueueHelper` | `web/helpers/queue_helper.rb` | Labels for the Queue page (design specifications/05, Queue card anatomy; 06, The publishing desk). |
-| `ShellHelper` | `web/helpers/shell_helper.rb` | The app shell around every signed-in page (design specifications/05, Navigation and information architecture; 06, The publishing desk): the workspace shown in the top bar, whether "New post" is offered, and the navigation items with their icon letters. |
+| `ShellHelper` | `web/helpers/shell_helper.rb` | The app shell around every signed-in page (design specifications/05, Navigation and information architecture; 06, The publishing desk): the workspace shown in the top bar, whether "New post" is offered, and the navigation items and shared Tabler icons. |

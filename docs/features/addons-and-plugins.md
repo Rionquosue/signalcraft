@@ -3,12 +3,12 @@
 ## What it does
 
 Each platform or store is an addon: a Ruby gem in `plugins/<id>/` behind the
-common contract of sheet 04. Owners see every addon in Settings → Plugins
-and enable or disable it per workspace.
+common contract of sheet 04. Owners, and members with the Plugins permission,
+see every addon in Settings → Plugins and enable or disable it per workspace.
 
 ## How to use it
 
-Settings → Plugins (`/settings/plugins`, owners only) shows each addon's
+Settings → Plugins (`/settings/plugins`, Plugins permission) shows each addon's
 version, compatibility, load problems, affected accounts and pending
 publications. Enable or disable it (with the impact shown first), and edit
 its declared settings; secret settings are encrypted.

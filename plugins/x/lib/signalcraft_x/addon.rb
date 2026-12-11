@@ -282,12 +282,13 @@ end
 #
 # SignalcraftX::Addon (this file)
 #   SP
-#   API_HOST
 #   SCOPES
 #   POST_COST_MICROS          Price per post from the summary reviewed (02-4, Cost); verify in the console.
 #   POST_WITH_LINK_COST_MICROS
 #   IMAGE_TYPES
 #   MAX_IMAGE_BYTES
+#   VIDEO_TYPES               Video X accepts (media/upload/initialize media_type).
+#   MAX_VIDEO_SIDE            The longer side of an MP4 copy of other video.
 #   MAX_IMAGES
 #   CHUNK_BYTES
 #   SEGMENTS_PER_CALL         Progress is checkpointed (returned as pending) after this many segments.
@@ -302,7 +303,8 @@ end
 #   revoke_credentials(context:)
 #   estimate_cost(context:, target:)
 #   validate(context:, target:)
-#   media_variant(context:, media:)  Images over 5 MB or of another type become a JPEG; video is sent as is.
+#   media_variant(context:, media:)  Images over 5 MB or of another type become a JPEG; video other than MP4 or
+#                             MOV gets an MP4 copy at most 1920 px on its longer side.
 #   prepare_media(context:, media:, checkpoint:)  Images use the simple upload; video uses chunked upload
 #                             streamed from the host, resumed from the checkpoint, then polled while X processes
 #                             it.
@@ -314,8 +316,6 @@ end
 #   PUBLIC
 #   fetch_metrics(context:, published_posts:)
 #   (private)
-#   api_host(context)
-#   authorize_origin(context)  Tests point the registration at a local server; the real one signs in on x.com.
 #   client(context)
 #   basic(client)
 #   token(context, **form)
@@ -325,4 +325,7 @@ end
 #   ready(context, id, alt_text)
 #   published(context, id, receipt, as:)
 #   comparable(text)
+#   within_bytes(media, width, height)  A JPEG still over 5 MB is shrunk in proportion to its bytes per pixel,
+#                             with a 10% margin.
+#   video_variant(media)      An MP4 copy for video X does not take; nil for MP4 and MOV.
 #   within(width, height, side)

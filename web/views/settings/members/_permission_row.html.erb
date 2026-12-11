@@ -1,0 +1,15 @@
+<%# One permission in the group editor: Allow or Deny. Deny stores no rule. An account row whose permission
+    is allowed under All accounts ("covered") shows Allow, locked; permission_cover_controller.js keeps that
+    in step when All accounts changes. Locked inputs submit nothing. %>
+<% covered = local_assigns.fetch(:covered, false) %>
+<% account_row = local_assigns.key?(:covered) %>
+<% all_row = local_assigns.fetch(:all_accounts, false) %>
+<tr class="<%= class_names(locked: disabled, covered: covered) %>"
+    <% if account_row %>data-cover-permission="<%= permission %>" data-own="<%= allowed ? "allow" : "deny" %>" data-grantable="<%= !disabled %>"<% end %>>
+  <th scope="row"><%= title %><% if account_row %> <span class="sub covered-note">· allowed under All accounts</span><% end %></th>
+  <% [["Allow", "allow", allowed || covered], ["Deny", "", !(allowed || covered)]].each do |label, value, checked| %>
+    <td class="level"><%= radio_button_tag field, value, checked, id: nil, disabled: disabled || covered,
+                                           aria: { label: "#{label}: #{title} (#{scope})" },
+                                           data: (all_row ? { permission: permission, action: "change->permission-cover#update" } : {}) %></td>
+  <% end %>
+</tr>

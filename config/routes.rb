@@ -112,7 +112,10 @@ Rails.application.routes.draw do
     resources :members, only: %i[index update destroy] do
       patch :groups, on: :member
     end
-    resources :access_groups, only: %i[create update destroy]
+    resources :access_groups, only: %i[create update destroy] do
+      post :copy, on: :member
+      post :defaults, on: :collection
+    end
     resources :invitations, only: %i[create destroy]
     resource :workspace, only: %i[edit update]
     resources :link_domains, only: %i[index create destroy], param: :name, constraints: { name: %r{[^/]+} }

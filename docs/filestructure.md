@@ -42,15 +42,16 @@ signalcraft/
 │   ├── models/                Active Record models (design specifications/08)
 │   │   └── concerns/          Shared model code (digested tokens)
 │   └── services/
-│       ├── access/            Workspace and account authorization
+│       ├── access/            Permissions: workspace and account authorization, default permission groups
 │       ├── accounts/          Connecting accounts and refreshing credentials
-│       ├── insights/          Insights and revenue reports
+│       ├── customers/         Customer list, export and forgetting
+│       ├── insights/          Insights reports: revenue, attribution, exchange rates, conversion rates
 │       ├── links/             Tracked links and click counting
 │       ├── media/             Media library and scan, uploads, processing, previews, remote cleanup
 │       ├── metrics/           Post metric polling
 │       ├── publishing/        Dispatch, publish attempts, reconciliation, addon loading
 │       ├── scheduling/        Queues, slots and wall-clock times
-│       └── stores/            Store imports, FX and attribution
+│       └── stores/            Store connections, order imports and customer matching
 ├── web/                       Everything that draws the web UI
 │   ├── views/                 Templates: one folder per controller; layouts/ and shared/ partials
 │   │   └── ui/                The app shell and shared UI pieces (top bar, navigation)

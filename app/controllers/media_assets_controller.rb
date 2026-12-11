@@ -11,11 +11,13 @@ class MediaAssetsController < ApplicationController
     @workspace = selected_workspace(params[:workspace_id])
     return unless @workspace
 
+    require_page!(@workspace.id, "view_media")
     policy = access_policy(@workspace.id)
-    @can_publish = publisher?(@workspace.id) && !policy.restricted?
-    @can_upload = @can_publish || policy.accounts("edit_drafts").exists?
-    @owner = membership_for(@workspace.id).owner?
-    @trash = @owner && params[:trash] == "1"
+    @can_compose = publisher?(@workspace.id)
+    @can_manage = policy.workspace_allowed?("manage_media")
+    @can_upload = policy.workspace_allowed?("upload_media") && (@can_compose || policy.accounts("edit_drafts").exists?)
+    @can_manage_files = policy.workspace_allowed?("manage_library_files")
+    @trash = @can_manage_files && params[:trash] == "1"
     filters = @trash ? {} : params.permit(:folder, :kind, :state, :platform, :unused).to_h
     @browser = Media::Browser.new(@workspace, filters, page: params[:page], trash: @trash, policy: policy)
     @usage = Media::Uploads.workspace_usage(@workspace) unless policy.restricted?
@@ -25,14 +27,15 @@ class MediaAssetsController < ApplicationController
 
   def create_folder
     workspace = selected_workspace(params[:workspace_id])
-    raise WorkspaceAccess::Forbidden unless workspace && publisher?(workspace.id) && !access_policy(workspace.id).restricted?
+    raise WorkspaceAccess::Forbidden unless workspace
+    require_workspace_permission!(workspace.id, "manage_media")
 
     folder = Media::LibraryFiles.new(current_user).create_folder(parent: params[:parent], name: params[:name])
     redirect_to media_assets_path(workspace_id: workspace.id, folder: folder), notice: "Folder created.", status: :see_other
   end
 
   def move_file
-    asset = editable_asset
+    asset = editable_asset("manage_library_files")
     path = Media::LibraryFiles.new(current_user).move(asset, folder: params[:folder], name: params[:name])
     folder = File.dirname(path)
     redirect_to media_assets_path(workspace_id: asset.workspace_id, folder: folder == "." ? "/" : folder),
@@ -40,13 +43,13 @@ class MediaAssetsController < ApplicationController
   end
 
   def trash_file
-    asset = editable_asset
+    asset = editable_asset("manage_library_files")
     Media::LibraryFiles.new(current_user).trash(asset)
     redirect_back_or_to media_assets_path(workspace_id: asset.workspace_id), notice: "Moved to Trash.", status: :see_other
   end
 
   def restore_file
-    asset = editable_asset
+    asset = editable_asset("manage_library_files")
     Media::LibraryFiles.new(current_user).restore(asset)
     redirect_to media_assets_path(workspace_id: asset.workspace_id, trash: "1"), notice: "File restored.", status: :see_other
   end
@@ -97,17 +100,18 @@ class MediaAssetsController < ApplicationController
     redirect_back_or_to media_assets_path, notice: "Protection declaration withdrawn."
   end
 
-  # Owners: scan the library folder now instead of waiting for the next run.
+  # Scans the library folder now instead of waiting for the next run.
   def rescan
     workspace = selected_workspace(params[:workspace_id])
-    raise WorkspaceAccess::Forbidden unless workspace && membership_for(workspace.id).owner?
+    raise WorkspaceAccess::Forbidden unless workspace
+    require_workspace_permission!(workspace.id, "manage_library_files")
 
     MediaLibraryScanJob.perform_later
     redirect_to media_assets_path(workspace_id: workspace.id), notice: "Scanning the library…"
   end
 
   def show
-    asset = accessible(MediaAsset).find_by(id: params[:id], state: "ready")
+    asset = accessible(MediaAsset).find_by(id: params[:id], state: "ready") || visible_post_media
     return head :not_found unless asset
 
     stream_media(asset)
@@ -115,14 +119,20 @@ class MediaAssetsController < ApplicationController
 
   private
 
+  # A ready asset on a post the member may see, though outside their library scope.
+  def visible_post_media
+    asset = MediaAsset.where(workspace_id: accessible_workspace_ids).find_by(id: params[:id], state: "ready")
+    asset if asset && access_policy(asset.workspace_id).post_media.exists?(id: asset.id)
+  end
+
   def show_file_error(error)
     redirect_back_or_to media_assets_path(workspace_id: params[:workspace_id]), alert: error.message, status: :see_other
   end
 
-  def editable_asset
+  # The asset, if the member's permissions include `permission` (manage_media or manage_library_files).
+  def editable_asset(permission = "manage_media")
     asset = accessible(MediaAsset).find(params[:id])
-    require_publisher!(asset.workspace_id)
-    raise WorkspaceAccess::Forbidden if access_policy(asset.workspace_id).restricted?
+    require_workspace_permission!(asset.workspace_id, permission)
     asset
   end
 end
@@ -134,11 +144,17 @@ end
 #
 # MediaAssetsController (this file)
 #   index
+#   create_folder             Needs Organise media.
+#   move_file                 Renames or moves a library file; needs Library files.
+#   trash_file                Moves a library file to Trash; needs Library files.
+#   restore_file              Restores a file from Trash; needs Library files.
 #   destroy                   Removes this workspace's index entry; the file stays in the library (11-4).
 #   retry                     Checks a file again after the processor gave up (11-5).
 #   protect
 #   unprotect
-#   rescan                    Owners: scan the library folder now instead of waiting for the next run.
+#   rescan                    Scans the library folder now instead of waiting for the next run.
 #   show
 #   (private)
-#   editable_asset
+#   visible_post_media        A ready asset on a post the member may see, though outside their library scope.
+#   show_file_error(error)
+#   editable_asset(permission = "manage_media")  The asset, if the member's permissions include `permission`.

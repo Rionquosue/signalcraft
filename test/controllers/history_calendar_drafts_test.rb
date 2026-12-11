@@ -144,5 +144,6 @@ end
 #   test "history never links to non-web URLs"
 #   test "the calendar shows a month with short previews and the selected day's publications"
 #   test "drafts list posts with targets that are not scheduled"
+#   test "draft cards show shared and distinct platform attachments before the text box"
 #   test "archiving a settled post hides it from Drafts and its cancellations from History, and Undo restores it"
 #   test "a post with a scheduled publication can't be archived, and an archived post is read-only"

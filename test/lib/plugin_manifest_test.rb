@@ -150,4 +150,6 @@ end
 #   test_rejects_unknown_fields_and_capabilities
 #   test_rejects_invalid_capability_values
 #   test_validates_settings_descriptors
+#   test_endpoints_are_named_https_urls_on_the_approved_hosts_or_instance
+#   test_rejects_endpoints_off_the_approved_hosts_or_not_https
 #   test_rejects_unknown_auth_strategy

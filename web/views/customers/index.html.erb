@@ -14,7 +14,7 @@
         <%= search_field_tag :q, @query, placeholder: "Email, name, Discord or VRChat name…", class: "textinput" %>
         <%= submit_tag "Search", class: "button", name: nil %>
       <% end %>
-      <% if @owner && @total.positive? %>
+      <% if @can_manage_customers && @total.positive? %>
         <%= link_to "Export CSV", export_customers_path(workspace_id: @workspace.id), class: "button", data: { turbo: false } %>
       <% end %>
       <%= link_to "Back to Accounts", accounts_path(workspace_id: @workspace.id), class: "button" %>

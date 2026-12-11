@@ -1,7 +1,7 @@
 # frozen_string_literal: true
 
-# Settings pages only owners may use (design specifications/11-6): finds the
-# workspace and refuses everyone else.
+# Workspace settings (design specifications/11-6): finds the workspace and
+# refuses members without the Workspace settings permission.
 module OwnerSettings
   extend ActiveSupport::Concern
 
@@ -15,7 +15,7 @@ module OwnerSettings
   def set_owner_workspace
     @workspace = selected_workspace(params[:workspace_id])
     raise ActiveRecord::RecordNotFound unless @workspace
-    raise WorkspaceAccess::Forbidden unless membership_for(@workspace.id).owner?
+    require_workspace_permission!(@workspace.id, "manage_workspace")
   end
 end
 

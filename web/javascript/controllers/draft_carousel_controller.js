@@ -56,3 +56,4 @@ export default class extends Controller {
 //   update()
 //   move(step)
 //   get index
+//   clamp(index)

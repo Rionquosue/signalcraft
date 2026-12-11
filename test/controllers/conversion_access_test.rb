@@ -7,7 +7,8 @@ class ConversionAccessTest < ActionDispatch::IntegrationTest
     workspace = workspaces(:studio)
     account = social_accounts(:studio_bluesky)
     group = workspace.access_groups.create!(name: "Conversion viewers", rules: [
-      { "permission" => "view_conversions", "effect" => "allow", "account_id" => account.id }
+      { "permission" => "view_conversions", "effect" => "allow", "account_id" => account.id },
+      { "permission" => "view_insights", "effect" => "allow", "account_id" => nil }
     ])
     member = memberships(:bob_studio)
     member.update!(group_managed: true)
@@ -42,3 +43,11 @@ class ConversionAccessTest < ActionDispatch::IntegrationTest
     assert_select "dd", "Not enough data"
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: ConversionAccessTest
+# ============================================================================
+#
+# ConversionAccessTest (this file)
+#   test "conversion-only members see rounded rates without raw clicks, orders, or revenue"

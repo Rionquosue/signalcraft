@@ -72,7 +72,7 @@
   <% if @view == "list" %>
     <%= render "list", targets: @targets, zone: display_zone %>
   <% else %>
-    <div class="board" data-controller="<%= "drag" if @can_publish %>">
+    <div class="board" data-controller="<%= "drag" if @can_publish && @can_manage_queues %>">
       <p class="visually-hidden" data-drag-target="status" role="status" aria-live="polite"></p>
       <% @accounts.each do |account| %>
         <%= render "column", account: account, queue: account.channel_queue,

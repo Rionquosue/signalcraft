@@ -60,6 +60,8 @@ end
 #                             the person typed to start a sign-in (a handle); `oauth_state`: the addon's own
 #                             state saved when the sign-in started.
 #   instance_host
+#   endpoint_plugin_id, endpoint_instance_host  Which addon and server `endpoint(name)` resolves for
+#                             (AddonEndpoints::Access).
 #   redirect_uri
 #   client_credentials        The provider app's client credentials, decrypted only for this call.
 #   credentials               The account's current credentials (refresh only).

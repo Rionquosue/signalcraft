@@ -47,7 +47,7 @@
   <% if queue && queue.queue_slots.none? %>
     <div class="empty">
       <p>No queue slots. Choose posting times for this account.</p>
-      <% if @can_publish %><%= link_to "Edit schedule", edit_channel_queue_path(queue) %><% end %>
+      <% if @can_manage_queues %><%= link_to "Edit schedule", edit_channel_queue_path(queue) %><% end %>
     </div>
   <% elsif next_slot %>
     <div class="empty">

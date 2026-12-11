@@ -185,6 +185,7 @@ export default class extends Controller {
 // ============================================================================
 //
 // autosave_controller.js (this file)
+//   busy                      Autosaves under way on the page; buttons marked data-autosave-gate wait for them.
 //   updateGates()
 //   static targets
 //   static values

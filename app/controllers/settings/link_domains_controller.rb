@@ -2,7 +2,7 @@
 
 module Settings
   # Settings → Tracked links (design specifications/09): the domains, besides
-  # store products, that tracked links may point at. Owner-only.
+  # store products, that tracked links may point at. Needs Tracked link domains.
   class LinkDomainsController < ApplicationController
     include WorkspaceAccess
 
@@ -38,7 +38,7 @@ module Settings
     def set_workspace
       @workspace = selected_workspace(params[:workspace_id])
       raise ActiveRecord::RecordNotFound unless @workspace
-      raise WorkspaceAccess::Forbidden unless membership_for(@workspace.id).owner?
+      require_workspace_permission!(@workspace.id, "manage_link_domains")
     end
   end
 end

@@ -7,6 +7,7 @@
   </details>
   <%= link_to root_path(workspace_id: workspace&.id), class: "brand" do %><span class="wordmark" aria-hidden="true">S</span>SignalCraft<% end %>
   <span class="sub topbar-workspace"><%= workspace&.name %></span>
+  <% if shell_allowed?("search") %>
   <%= form_with url: search_path, method: :get, class: "topbar-search", html: { role: "search" }, data: { controller: "search-shortcut" } do %>
     <%= hidden_field_tag :workspace_id, workspace&.id, id: nil %>
     <div class="shell-search">
@@ -14,6 +15,7 @@
       <%= search_field_tag :q, params[:q], placeholder: "Search  /", "aria-label": "Search", minlength: 2,
                            id: "topbar-search", class: "textinput", data: { search_shortcut_target: "input" } %>
     </div>
+  <% end %>
   <% end %>
   <% if shell_can_publish? %>
     <%= link_to new_post_path(workspace_id: workspace.id), class: "button primary with-icon", aria: { label: "New post" } do %>

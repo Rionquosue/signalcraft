@@ -15,3 +15,4 @@ end
 # ============================================================================
 #
 # StoreCustomer (this file)
+#   Associations              belongs_to :customer, belongs_to :store_account

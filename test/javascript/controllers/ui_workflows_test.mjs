@@ -157,5 +157,6 @@ test("theme switch synchronizes both menus and reapplies the stored preference",
 // ============================================================================
 //
 // ui_workflows_test.mjs (this file)
+//   framing                   The saved crop the simulated controller starts from.
 //   cropController()          Builds a crop controller with simulated browser targets.
 //   test cases                Exercise the controls and the requests they make.

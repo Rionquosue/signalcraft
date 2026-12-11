@@ -27,5 +27,6 @@ end
 # ============================================================================
 #
 # Customer (this file)
+#   Associations              belongs_to :workspace, has_many :store_customers, has_many :store_orders
 #   self.digest(email)        HMAC-SHA-256 of the trimmed, lower-case email, keyed from the application's
 #                             secret; nil without an email.

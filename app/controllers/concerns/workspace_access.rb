@@ -6,9 +6,24 @@ module WorkspaceAccess
   extend ActiveSupport::Concern
 
   class Forbidden < StandardError; end
+  class PageDenied < StandardError; end
+
+  # Pages in navigation order with the permission each needs; a refused page sends the member to the first allowed one.
+  PAGES = [%w[view_queue root], %w[view_calendar calendar], %w[view_drafts drafts], %w[view_media media_assets],
+           %w[view_history history], %w[view_insights insights], %w[view_accounts accounts], %w[view_customers customers],
+           %w[manage_workspace edit_settings_workspace], %w[manage_access settings_members], %w[manage_plugins settings_plugins],
+           %w[manage_link_domains settings_link_domains]].freeze
 
   included do
-    helper_method :access_policy, :selectable_workspaces, :publisher?
+    helper_method :access_policy, :selectable_workspaces, :publisher?, :landing_path
+    rescue_from PageDenied do
+      landing = landing_path(@denied_workspace_id)
+      if landing && landing != request.fullpath
+        redirect_to landing, alert: "You don't have access to that page in this workspace."
+      else
+        render "shared/no_access", status: :forbidden
+      end
+    end
     rescue_from Forbidden do
       if request.format.json?
         render json: { error: "This action requires additional workspace permissions." }, status: :forbidden
@@ -65,12 +80,31 @@ module WorkspaceAccess
     raise Forbidden unless access_policy(workspace_id).workspace_allowed?(permission)
   end
 
+  # Refuses a page (an area of the interface) the member's permissions don't include.
+  def require_page!(workspace_id, permission)
+    return if access_policy(workspace_id).workspace_allowed?(permission)
+
+    @denied_workspace_id = workspace_id
+    raise PageDenied
+  end
+
+  # The first page the member may open in the workspace, or nil.
+  def landing_path(workspace_id)
+    return unless workspace_id
+
+    policy = access_policy(workspace_id)
+    page = PAGES.find { |permission, _| policy.workspace_allowed?(permission) }
+    page && public_send("#{page.last}_path", workspace_id: workspace_id)
+  end
+
   def require_account_permission!(account, permission)
     raise Forbidden unless access_policy(account.workspace_id).accounts(permission).exists?(id: account.id)
   end
 
   def publisher?(workspace_id)
     policy = access_policy(workspace_id)
+    return false unless policy.workspace_allowed?("compose")
+
     policy.owner? || policy.accounts("edit_drafts").exists? || policy.accounts("publish").exists? ||
       (!policy.restricted? && policy.membership&.editor?)
   end
@@ -86,10 +120,20 @@ end
 # ============================================================================
 #
 # WorkspaceAccess (this file)
+#   Forbidden                 An action the member's permissions don't allow.
+#   PageDenied                A page the member's permissions don't include; redirects to their landing page.
+#   PAGES                     Pages in navigation order with the permission each needs.
 #   (private)
+#   selectable_workspaces
 #   accessible_workspace_ids
-#   accessible(scope)         `scope` limited to the signed-in user's active workspaces.
+#   accessible(scope)         `scope` limited to the signed-in user's active workspaces and, per workspace, to
+#                             what their permissions let them see.
 #   selected_workspace(workspace_id)  The requested workspace, or the user's first one by name.
 #   membership_for(workspace_id)
-#   publisher?(workspace_id)
+#   access_policy(workspace_id)  The member's Access::WorkspacePolicy, cached per request.
+#   require_workspace_permission!(workspace_id, permission)  Raises Forbidden without an interface permission.
+#   require_page!(workspace_id, permission)  Refuses a page the member's permissions don't include.
+#   landing_path(workspace_id)  The first page the member may open in the workspace, or nil.
+#   require_account_permission!(account, permission)  Raises Forbidden without an account permission.
+#   publisher?(workspace_id)  Write, edit and schedule posts, plus edit or publish access to an account.
 #   require_publisher!(workspace_id)

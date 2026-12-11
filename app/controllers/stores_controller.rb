@@ -13,7 +13,7 @@ class StoresController < ApplicationController
   def new
     @workspace = selectable_workspaces.find(params.require(:workspace_id))
     require_workspace_permission!(@workspace.id, "view_finance")
-    require_workspace_permission!(@workspace.id, "manage_connections")
+    require_workspace_permission!(@workspace.id, "manage_stores")
     @plugin = enabled_plugin!
     @fields = Stores::Connection.credential_fields(@plugin)
   end
@@ -21,7 +21,7 @@ class StoresController < ApplicationController
   def create
     @workspace = selectable_workspaces.find(params.require(:workspace_id))
     require_workspace_permission!(@workspace.id, "view_finance")
-    require_workspace_permission!(@workspace.id, "manage_connections")
+    require_workspace_permission!(@workspace.id, "manage_stores")
     @plugin = enabled_plugin!
     keys = Stores::Connection.credential_fields(@plugin).map(&:key)
     store, warning = Stores::Connection.connect!(workspace: @workspace, plugin: @plugin, by: current_user,
@@ -88,7 +88,7 @@ end
     @store = accessible(StoreAccount).find(params[:id])
     @workspace = @store.workspace
     require_workspace_permission!(@store.workspace_id, "view_finance")
-    require_workspace_permission!(@store.workspace_id, "manage_connections")
+    require_workspace_permission!(@store.workspace_id, "manage_stores")
   end
 
   def enabled_plugin!

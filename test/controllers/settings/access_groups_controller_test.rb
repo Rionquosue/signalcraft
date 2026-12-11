@@ -23,11 +23,13 @@ class Settings::AccessGroupsControllerTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_select "h2", "User management"
     post settings_access_groups_path(workspace_id: @workspace.id), params: {
-      name: "Media Managers", grants: { accounts: { @visible.id => { view_social: "allow", edit_drafts: "allow",
-                                                                    publish: "allow", view_conversions: "allow" } } }
+      name: "Media Managers", grants: {
+        accounts: { @visible.id => { view_social: "allow", edit_drafts: "allow", publish: "allow", view_conversions: "allow" } },
+        workspace: %w[view_queue view_drafts view_media search view_accounts compose].index_with("allow")
+      }
     }
-    assert_redirected_to settings_members_path(workspace_id: @workspace.id)
     group = @workspace.access_groups.find_by!(name: "Media Managers")
+    assert_redirected_to settings_members_path(workspace_id: @workspace.id, group: group.id, anchor: "permission-groups")
     patch groups_settings_member_path(@member, workspace_id: @workspace.id), params: { group_ids: [group.id] }
     assert @member.reload.group_managed?
 
@@ -64,19 +66,47 @@ class Settings::AccessGroupsControllerTest < ActionDispatch::IntegrationTest
   test "a separate deny overrides a grant and an empty assignment removes access" do
     grant = create_group("Publishers", "view_social", "allow", @visible.id)
     deny = create_group("Privacy", "view_social", "deny", @visible.id)
-    assign(grant, deny)
+    pages = create_group("Pages", "view_accounts", "allow")
+    assign(grant, deny, pages)
 
     sign_in_as users(:bob)
     get accounts_path(workspace_id: @workspace.id)
     assert_select "#social_account_#{@visible.id}", count: 0
-    assign(grant)
+    assign(grant, pages)
     get accounts_path(workspace_id: @workspace.id)
     assert_select "#social_account_#{@visible.id}"
     sign_in_as users(:alice)
     patch groups_settings_member_path(@member, workspace_id: @workspace.id)
     sign_in_as users(:bob)
     get accounts_path(workspace_id: @workspace.id)
-    assert_select "#social_account_#{@visible.id}", count: 0
+    assert_response :forbidden
+    assert_select "h1", "No access yet"
+  end
+
+  test "the group editor shows the chosen group as a permission and level table" do
+    readers = create_group("Readers", "view_social", "allow", @visible.id)
+    create_group("Auditors", "view_finance", "deny")
+    sign_in_as users(:alice)
+
+    get settings_members_path(workspace_id: @workspace.id, group: readers.id)
+    assert_response :success
+    assert_select "#group option[selected][value=?]", readers.id
+    assert_select "table.permission-table thead th", text: /\A(Permission|Allow|Deny)\z/, count: 3
+    assert_select "table.permission-table input[type=radio][name=?][value=allow][checked]",
+                  "grants[accounts][#{@visible.id}][view_social]"
+    assert_select "table.permission-table input[type=radio][name=?][value=''][checked]",
+                  "grants[accounts][#{@visible.id}][edit_drafts]"
+    assert_select "input[name=name][value=Readers]"
+
+    get settings_members_path(workspace_id: @workspace.id)
+    assert_select "#group option[selected]", text: "Auditors"
+    assert_select "input[type=radio][name='grants[workspace][view_finance]'][value=''][checked]"
+
+    get settings_members_path(workspace_id: @workspace.id, group: "new")
+    assert_select "#group option[selected][value=new]"
+    assert_select "input[name=name]:not([value])"
+    assert_select "table.permission-table input[type=radio][value=''][checked]", minimum: 1
+    assert_select "table.permission-table input[type=radio][value=allow][checked]", count: 0
   end
 
   test "a delegated manager cannot grant permission they do not have" do
@@ -141,3 +171,21 @@ class Settings::AccessGroupsControllerTest < ActionDispatch::IntegrationTest
     groups.each { |group| @member.access_group_assignments.create!(workspace: @workspace, access_group: group) }
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Settings::AccessGroupsControllerTest
+# ============================================================================
+#
+# Settings::AccessGroupsControllerTest (this file)
+#   test "owner configures account grants in Settings and hidden accounts stay private across requests"
+#   test "a separate deny overrides a grant and an empty assignment removes access"
+#   test "the group editor shows the chosen group as a permission and level table"
+#   test "a delegated manager cannot grant permission they do not have"
+#   test "draft-only access cannot change the contents of a scheduled target"
+#   test "server administrators can manage a workspace without a local membership"
+#   test "group models and database reject assigning grants across workspaces"
+#   (private)
+#   rule(permission, effect, account_id = nil)
+#   create_group(name, permission, effect, account_id = nil)
+#   assign(*groups)

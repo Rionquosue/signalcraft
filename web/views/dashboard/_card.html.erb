@@ -3,14 +3,14 @@
 <% entry = target.queue_entry %>
 <% position = entry && waiting.index(entry.id) %>
 <% platform = platform_name(target.social_account) %>
-<% draggable = @can_publish && target.editable? && !show_account %>
+<% draggable = @can_publish && @can_manage_queues && target.editable? && !show_account %>
 <article class="card" aria-label="<%= target.social_account.display_name %>, <%= display_time(target.due_at, zone) %>"
   <% if draggable %>
     data-drag-target="item" data-action="dragstart->drag#start dragend->drag#end"
     data-label="<%= target.social_account.display_name %> <%= display_time(target.due_at, zone) %>"
     data-account-id="<%= target.social_account_id %>" data-entry-id="<%= entry&.id %>"
     data-copy-url="<%= copy_to_post_target_path(target) %>"
-    <% if position && queue %>data-move-url="<%= new_channel_queue_move_path(queue, entry_id: entry.id) %>"<% end %>
+    <% if position && queue && @can_manage_queues %>data-move-url="<%= new_channel_queue_move_path(queue, entry_id: entry.id) %>"<% end %>
   <% end %>>
   <div class="cardtop">
     <span class="time" title="<%= time_with_offset(target.due_at, target.social_account.timezone) %>">
@@ -63,7 +63,7 @@
         <% else %>
           <%= button_to "Copy to new draft", copy_post_target_path(target), class: "linkbutton" %>
         <% end %>
-        <% if position && queue %>
+        <% if position && queue && @can_manage_queues %>
           <% if position.positive? %>
             <%= link_to new_channel_queue_move_path(queue, entry_id: entry.id, direction: "up"), class: "with-icon" do %>
               <%= shell_icon("arrow-up") %><span>Move up</span>

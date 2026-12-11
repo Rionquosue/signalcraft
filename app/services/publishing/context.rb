@@ -89,6 +89,8 @@ end
 #                             Context services).
 #   http                      The host HTTP client: deadlines, TLS verification and blocked private destinations
 #                             (04, Context services).
+#   endpoint_plugin_id, endpoint_instance_host  Which addon and server `endpoint(name)` resolves for
+#                             (AddonEndpoints::Access).
 #
 # Publishing::Context::Checkpoints
 #   initialize(attempt)

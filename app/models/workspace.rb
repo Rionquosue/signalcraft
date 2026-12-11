@@ -25,6 +25,8 @@ class Workspace < ApplicationRecord
 
   scope :active, -> { where(archived_at: nil) }
 
+  after_create { Access::DefaultGroups.install!(self) }
+
   def owners
     users.merge(Membership.owner)
   end
@@ -36,9 +38,10 @@ end
 # ============================================================================
 #
 # Workspace (this file)
-#   Associations              has_many :memberships, has_many :users, has_many :invitations, has_many
-#                             :workspace_plugins, has_many :social_accounts, has_many :posts, has_many
-#                             :post_targets, has_many :media_assets, has_many :approved_link_domains, has_many
-#                             :store_accounts
+#   Associations              has_many :access_groups, has_many :memberships, has_many :users, has_many
+#                             :invitations, has_many :workspace_plugins, has_many :social_accounts, has_many :posts,
+#                             has_many :post_targets, has_many :media_assets, has_many :approved_link_domains,
+#                             has_many :store_accounts, has_many :customers
 #   active (scope)
+#   after_create              Installs the default permission groups (Access::DefaultGroups).
 #   owners

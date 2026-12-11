@@ -38,3 +38,14 @@
     updateSwitches()
   })
 })()
+
+//
+// ============================================================================
+// GLOSSARY: theme.js
+// ============================================================================
+//
+// theme.js (this file)
+//   key                       Local storage key of the chosen theme.
+//   dark()                    Whether the page currently shows the dark theme.
+//   apply(value)              Sets "light" or "dark", or follows the system for anything else.
+//   updateSwitches()          Marks each theme switch pressed while the dark theme shows.

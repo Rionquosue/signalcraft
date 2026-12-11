@@ -12,6 +12,7 @@ class PostTargetsController < ApplicationController
   before_action :authorize_target_action
 
   private def authorize_target_action
+    require_workspace_permission!(@target.workspace_id, "compose")
     permission = SCHEDULE_ACTIONS.include?(action_name) ? "publish" : "edit_drafts"
     require_account_permission!(@target.social_account, permission)
     if action_name.in?(%w[update reset_body reset_media approve_repost]) && @target.editable? && !@target.draft?
@@ -301,12 +302,13 @@ class PostTargetsController < ApplicationController
     zone.local(date.year, date.month, date.day, hour, minute)
   end
 
-  # A new draft target on the same post for `account`, with this copy's own text.
+  # The requested account, if the member may both edit drafts and publish there.
   def copy_destination
     policy = access_policy(@target.workspace_id)
     policy.accounts("publish").where(id: policy.accounts("edit_drafts").select(:id)).find(params.require(:account_id))
   end
 
+  # A new draft target on the same post for `account`, with this copy's own text.
   def build_copy(account)
     occurrence = (@target.post.post_targets.where(social_account: account).maximum(:occurrence) || 0) + 1
     target = @target.post.post_targets.new(workspace_id: @target.workspace_id, social_account: account,
@@ -341,7 +343,10 @@ end
 # ============================================================================
 #
 # PostTargetsController (this file)
+#   SCHEDULE_ACTIONS          Actions that change the schedule and need publish access.
 #   update                    Text for this platform only.
+#   approve_repost            Approves publishing again where earlier publications matched (repost review).
+#   crop_preview              JSON state of the preview render for a destination's video crop.
 #   autosaved(changes)        Autosave of this platform's text (11-2), with the same version check as the shared
 #                             text.
 #   reset_body
@@ -349,6 +354,9 @@ end
 #   publish_now
 #   unschedule
 #   cancel
+#   check_status              Publication unconfirmed (05, Status language): ask the platform again.
+#   resolve_preview           Publication unconfirmed: the person says what they found on the platform.
+#   resolve
 #   copy                      "Copy to new draft" for targets that can no longer be edited.
 #   copy_to_preview           Dragging a card onto another account's column (11-3): never a move.
 #   copy_to
@@ -356,7 +364,10 @@ end
 #                             and new time; confirming makes the target Fixed time.
 #   reschedule
 #   (private)
+#   authorize_target_action   Needs Write, edit and schedule posts, then edit or publish access to the account.
+#   platform_options(media)
 #   new_local_time            The requested day, at `time` or the current local time, in the display timezone.
+#   copy_destination          The requested account, if the member may both edit drafts and publish there.
 #   build_copy(account)       A new draft target on the same post for `account`, with this copy's own text.
 #   set_target
 #   target_tab_path           The composer, opened on this target's tab.

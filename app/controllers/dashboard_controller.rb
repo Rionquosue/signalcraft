@@ -15,8 +15,10 @@ class DashboardController < ApplicationController
     @workspace = selected_workspace(params[:workspace_id])
     return unless @workspace
 
+    require_page!(@workspace.id, "view_queue")
     policy = access_policy(@workspace.id)
     @can_publish = publisher?(@workspace.id)
+    @can_manage_queues = policy.workspace_allowed?("manage_queues")
     @media_usage = Media::Uploads.workspace_usage(@workspace) if policy.owner?
     @view = params[:view] == "list" ? "list" : "columns"
     @all_accounts = access_policy(@workspace.id).accounts.includes(:plugin, channel_queue: :queue_slots).order(:display_name).to_a

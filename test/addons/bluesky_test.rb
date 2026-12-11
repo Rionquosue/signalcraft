@@ -395,21 +395,28 @@ end
 #   with_pds(&block)
 #   connect!(password: FakePds::PASSWORD)
 #   publish!(account, text)
+#   complete_variant!(request, bytes, metadata:, byte_size: bytes.bytesize)  Finishes a processing request with
+#                             a prepared copy, as the media service would.
 #   test "connects with an app password and keeps it only for new sessions"
 #   test "a wrong app password is refused with a clear message"
 #   test "publishes a post with clickable links"
 #   test "an expired session is refreshed, falling back to the app password"
 #   test "a lost response is reconciled from the account's records, not posted twice"
+#   test "a server error after posting is reconciled, not posted twice"
 #   test "rate limits wait until Bluesky's reset time"
 #   test "posts over 300 graphemes are refused before sending"
-#   image!(bytes: Random.bytes(4000)
+#   image!(bytes: Random.bytes(4000), width: 800, height: 600, type: "image/png")
 #   post_with_media!(account, assets, alt: "A diagram")
 #   dispatch!
 #   test "images are uploaded as blobs and embedded with alt text and aspect ratio"
 #   test "a large image waits for an adjusted copy, which is what gets sent"
+#   test "real_encoder uploads the actual JPEG made from an oversized PNG"
+#   test "a copy still over the byte limit gets a smaller copy, which is what gets sent"
+#   test "a copy made before copies recorded their size is measured from its request"
+#   test "a copy that can't be made blocks the post instead of being tried again and again"
 #   test "a protected image that would need adjusting is blocked, never altered"
 #   test "metrics come from the post view"
-#   video!(bytes: Random.bytes(6000)
+#   video!(bytes: Random.bytes(6000))
 #   test "a video is streamed to the video service, polled until processed and embedded with alt text (11-9)"
 #   test "the daily video limit makes the post wait instead of failing (11-9)"
 #   test "atproto OAuth: handle to PDS and authorization server, PAR with PKCE and DPoP, then DPoP-bound

@@ -16,6 +16,7 @@ module Settings
       @policy = access_policy(@workspace.id)
       @invitations = @invitations.where.not(role: "owner") unless @policy.owner?
       @groups = @workspace.access_groups.order(:name).select { |group| @policy.can_delegate?(group) }
+      @selected_group = select_group(params[:group])
     end
 
     def update
@@ -51,6 +52,12 @@ module Settings
       redirect_to settings_members_path(workspace_id: @workspace.id), notice: "Groups saved."
     end
 
+    # The group shown in the permission editor: the requested one, else the first; "new" or none gives a blank group.
+    private def select_group(requested)
+      found = (@groups.find { |group| group.id == requested } || @groups.first) unless requested == "new"
+      found || AccessGroup.new(workspace: @workspace)
+    end
+
     private def set_access_workspace
       @workspace = selected_workspace(params[:workspace_id])
       raise ActiveRecord::RecordNotFound unless @workspace
@@ -78,5 +85,10 @@ end
 #
 # Settings::MembersController (this file)
 #   index
-#   update
-#   destroy
+#   update                    Changes a member's role (owners only).
+#   groups                    Assigns permission groups within the actor's delegation scope.
+#   destroy                   Removes a member (owners only).
+#   (private)
+#   select_group(requested)   The group shown in the permission editor: the requested one, else the first;
+#                             "new" or none gives a blank group.
+#   set_access_workspace

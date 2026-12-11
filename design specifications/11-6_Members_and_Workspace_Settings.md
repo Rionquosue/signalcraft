@@ -10,7 +10,7 @@ Defines User management, invitations, workspace settings, and each person’s di
 
 Server administrators can administer any active workspace. Workspace owners administer their own workspace. Every workspace retains an owner. Existing ordinary editor and viewer memberships retain their previous access until an administrator saves their group assignments. A new ordinary member starts with no grants.
 
-Groups belong to a workspace. An ordinary member can hold multiple groups. Allow and Deny rules apply to a specific account or to the workspace, depending on the permission. Unset grants are denied. Explicit deny takes precedence across groups. Edit and publish require account visibility. Conversion rates can be granted independently.
+Groups belong to a workspace. An ordinary member can hold multiple groups and gets every permission any of them allows. Interface permissions apply to the workspace; account permissions apply to all accounts, including accounts connected later, or to one account. Anything not allowed is denied. Deny rules stored before interface permissions still take precedence across groups; the editor no longer creates them. Edit and publish require account visibility. Conversion rates can be granted independently.
 
 ## Settings → User management
 
@@ -25,7 +25,7 @@ Groups belong to a workspace. An ordinary member can hold multiple groups. Allow
   It works once and expires in 7 days."
 - **Revoke** a pending invitation; the link stops working at once.
 
-- **Permission groups** shows the account and workspace grant matrix. Create or edit a group, then assign it through the member row. Saving an empty assignment removes group grants.
+- **Permission groups**: choose a group, then set Allow or Deny for each interface permission (one per area of the app), for All accounts, and for each account. Anything not allowed is denied. Groups can be copied and renamed. Every workspace starts with the default groups Post manager, Content creator, Marketing manager, Sales manager, Read-only reviewer and Super User (see docs/features/user-management.md). Assign groups through the member row. Saving an empty assignment removes group grants.
 - **Delegated access managers** can invite ordinary members and manage rules and assignments within their own effective grants. Workspace owners and server administrators manage owner roles and membership removal.
 - **Private accounts** are omitted from account selectors, search, drafts, calendar, queue, history, and account-level reporting without the corresponding grant. Shared posts require visibility for all destinations.
 
@@ -39,7 +39,7 @@ Groups belong to a workspace. An ordinary member can hold multiple groups. Allow
 - Tokens are stored only as digests (existing), single use, and expire after
   7 days. Accepting is audited.
 
-## Settings → Workspace (owners)
+## Settings → Workspace (Workspace settings permission)
 
 Name, default timezone, reporting currency, attribution window and half-life
 (09). Changing the reporting currency or attribution settings recomputes
@@ -62,7 +62,7 @@ format (`24-hour` or `12-hour`, new column `users.time_format`, default
 
 ## Code outline
 
-`Access::WorkspacePolicy`, `WorkspaceAccess`, `Settings::AccessGroupsController`,
+`Access::WorkspacePolicy`, `Access::DefaultGroups`, `WorkspaceAccess`, `Settings::AccessGroupsController`,
 `Settings::MembersController`, `Settings::InvitationsController`,
 `InvitationsController` (accept), `Settings::WorkspacesController`,
 `PreferencesController`; a `time_format` helper used by every time display.

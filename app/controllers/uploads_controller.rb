@@ -56,6 +56,7 @@ class UploadsController < ApplicationController
 
   def authorize_upload!(workspace_id)
     policy = access_policy(workspace_id)
+    raise WorkspaceAccess::Forbidden unless policy.workspace_allowed?("upload_media")
     if policy.restricted?
       raise WorkspaceAccess::Forbidden unless policy.accounts("edit_drafts").exists?
     else
@@ -81,4 +82,5 @@ end
 #   complete
 #   (private)
 #   set_session
+#   authorize_upload!(workspace_id)  Needs Upload media and edit access to an account (or the editor role).
 #   session_json(session)

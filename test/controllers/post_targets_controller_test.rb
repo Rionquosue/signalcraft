@@ -201,6 +201,7 @@ end
 #
 # PostTargetsControllerTest (this file)
 #   test "saving text for one platform changes only that target"
+#   test "crop framing is editable per destination and can be reset to the original"
 #   test "submitting the shared text unchanged keeps inheriting"
 #   test "the platform tab marks edited text and offers reset to shared"
 #   test "an in-flight target offers a copy instead of editing"

@@ -52,3 +52,5 @@ end
 # Settings::InvitationsController (this file)
 #   create
 #   destroy
+#   (private)
+#   set_access_workspace

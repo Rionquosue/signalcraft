@@ -147,6 +147,9 @@ end
 #   more?
 #   shown
 #   usage                     Number of posts using each asset (shared or one platform's media).
+#   posted_platforms(asset)   Platforms a confirmed publication of the asset (or a visually similar file) went
+#                             to, limited to what the member may see.
 #   (private)
+#   live                      Originals the member may see, except expired ones.
 #   base
 #   filtered

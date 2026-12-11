@@ -3,7 +3,8 @@
 ## What it does
 
 Connects social accounts to a workspace through their addon, keeps their
-sign-in fresh, and lets owners reconnect or disconnect them.
+sign-in fresh, and lets members with the permission to connect and
+disconnect social accounts reconnect or disconnect them.
 
 ## How to use it
 

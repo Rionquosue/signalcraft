@@ -1,42 +1,68 @@
+<%# One permission group: its name and a permission × level table. Field names are parsed by
+    Settings::AccessGroupsController#submitted_rules: "allow" stores a rule, Deny submits an empty value.
+    Rows the editor can't grant (delegated managers) are shown but disabled. %>
 <% policy = access_policy(@workspace.id) %>
-<% allowed_accounts = policy.accounts.or(policy.accounts("view_conversions")).includes(:plugin) %>
+<% allowed_accounts = policy.accounts.or(policy.accounts("view_conversions")).includes(:plugin).order(:display_name) %>
 <% rules = group.rules.index_by { |r| [r["account_id"], r["permission"]] } %>
-<% effects = [["No rule", ""], ["Allow", "allow"], ["Deny", "deny"]] %>
+<% allowed = ->(account_id, permission) { rules.dig([account_id, permission], "effect") == "allow" } %>
 <% grantable_ids = Access::WorkspacePolicy::ACCOUNT.keys.index_with { |permission| policy.accounts(permission).pluck(:id).to_set } unless policy.owner? %>
+<% form_id = "access-group-#{group.id || 'new'}" %>
+<% columns = 3 %>
+
 <%= form_with url: group.persisted? ? settings_access_group_path(group, workspace_id: @workspace.id) : settings_access_groups_path(workspace_id: @workspace.id),
-              method: group.persisted? ? :patch : :post do %>
-  <%= label_tag nil, class: "field" do %>
-    Group name
-    <%= text_field_tag :name, group.name, maxlength: 80, required: true, class: "textinput", id: nil %>
-  <% end %>
+              method: group.persisted? ? :patch : :post, id: form_id, class: "group-editor",
+              data: { controller: "permission-cover" } do %>
+  <%= label_tag "#{form_id}-name", "Group name", class: "field" %>
+  <%= text_field_tag :name, group.name, maxlength: 80, required: true, class: "textinput group-name", id: "#{form_id}-name",
+                     autofocus: params[:rename].present? %>
+
   <div class="table-scroll">
-    <table>
-      <thead><tr><th scope="col">Social account</th>
-        <% Access::WorkspacePolicy::ACCOUNT.each_value do |title| %><th scope="col"><%= title %></th><% end %>
-      </tr></thead>
+    <table class="permission-table">
+      <thead>
+        <tr><th scope="col">Permission</th><th scope="col" class="level">Allow</th><th scope="col" class="level">Deny</th></tr>
+      </thead>
       <tbody>
-        <% allowed_accounts.order(:display_name).each do |account| %>
-          <tr><th scope="row"><%= account.display_name %> · <%= platform_name(account) %></th>
-            <% Access::WorkspacePolicy::ACCOUNT.each do |permission, title| %>
-              <td><%= select_tag "grants[accounts][#{account.id}][#{permission}]",
-                options_for_select(effects, rules.dig([account.id, permission], "effect")),
-                aria: { label: "#{account.display_name} #{title}" }, class: "select", id: nil,
-                disabled: !policy.owner? && !grantable_ids.fetch(permission).include?(account.id) %></td>
-            <% end %>
-          </tr>
+        <tr class="band"><th scope="rowgroup" colspan="<%= columns %>">Interface</th></tr>
+      </tbody>
+      <% Access::WorkspacePolicy::FEATURES.each do |section, permissions| %>
+        <tbody>
+          <tr class="scope"><th scope="rowgroup" colspan="<%= columns %>"><%= section %></th></tr>
+          <% permissions.each do |permission, title| %>
+            <%= render "permission_row", field: "grants[workspace][#{permission}]", title: title, scope: section, permission: permission,
+                       allowed: allowed.(nil, permission), disabled: !policy.workspace_allowed?(permission) %>
+          <% end %>
+        </tbody>
+      <% end %>
+      <tbody>
+        <tr class="band"><th scope="rowgroup" colspan="<%= columns %>">Social accounts</th></tr>
+        <tr class="scope"><th scope="rowgroup" colspan="<%= columns %>">All accounts <span class="sub">· including accounts connected later</span></th></tr>
+        <% Access::WorkspacePolicy::ACCOUNT.each do |permission, title| %>
+          <%= render "permission_row", field: "grants[all_accounts][#{permission}]", title: title, scope: "all accounts",
+                     permission: permission, all_accounts: true,
+                     allowed: allowed.(nil, permission), disabled: !policy.all_accounts_allowed?(permission) %>
         <% end %>
       </tbody>
+      <% allowed_accounts.each do |account| %>
+        <tbody>
+          <tr class="scope"><th scope="rowgroup" colspan="<%= columns %>"><%= account.display_name %> · <%= platform_name(account) %></th></tr>
+          <% Access::WorkspacePolicy::ACCOUNT.each do |permission, title| %>
+            <%= render "permission_row", field: "grants[accounts][#{account.id}][#{permission}]", title: title, scope: account.display_name,
+                       permission: permission,
+                       allowed: allowed.(account.id, permission), covered: allowed.(nil, permission),
+                       disabled: !policy.owner? && !grantable_ids.fetch(permission).include?(account.id) %>
+          <% end %>
+        </tbody>
+      <% end %>
     </table>
   </div>
-  <fieldset class="field">
-    <legend>Workspace permissions</legend>
-    <% Access::WorkspacePolicy::WORKSPACE.each do |permission, title| %>
-      <% next unless policy.workspace_allowed?(permission) %>
-      <label><%= title %>
-        <%= select_tag "grants[workspace][#{permission}]", options_for_select(effects, rules.dig([nil, permission], "effect")),
-                       class: "select", id: nil %>
-      </label>
-    <% end %>
-  </fieldset>
-  <%= submit_tag "Save group", name: nil, class: "button" %>
 <% end %>
+<div class="actions">
+  <%= submit_tag group.persisted? ? "Save group" : "Create group", name: nil, class: "button primary", form: form_id %>
+  <% if group.persisted? %>
+    <%= button_to "Copy group", copy_settings_access_group_path(group, workspace_id: @workspace.id), class: "button" %>
+    <%= button_to "Delete group", settings_access_group_path(group, workspace_id: @workspace.id), method: :delete,
+                  class: "button", form: { data: { turbo_confirm: "Remove #{group.name} and its access grants?" } } %>
+  <% end %>
+</div>
+<p class="sub">Anything not set to Allow is denied. A member gets every permission allowed by any of their groups.
+  An account permission allowed under All accounts applies to every account.</p>

@@ -73,4 +73,6 @@ class RepostReviewTest < ActionDispatch::IntegrationTest
 end
 
 # GLOSSARY: RepostReviewTest
+#   MediaAddon            A fake addon whose media preparation succeeds at once.
+#   prepare_media         Returns the asset as ready.
 #   test cases            Local confirmation, icons, similarity, and stale approvals.

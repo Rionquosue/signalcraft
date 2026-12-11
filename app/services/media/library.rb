@@ -170,6 +170,7 @@ end
 #   MODIFIED_NAME             tortilla_modified_webp_1920x1080.webp, interview_modified_mp3_2.mp3
 #   root (writers)
 #   self.root                 The library directory; relative settings are taken from the app root.
+#   self.with_directory_lock  Serializes the file manager and scans of the shared media directory.
 #   self.absolute(relative)   The absolute path for a library path, refusing anything outside the library.
 #   self.exist?(asset)
 #   self.reader(asset, offset: 0, length: nil)  Yields the asset's bytes from `offset`, at most `length` of

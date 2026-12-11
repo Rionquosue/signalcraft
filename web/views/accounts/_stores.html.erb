@@ -14,7 +14,7 @@
             <%= store.last_import_at ? "imported #{display_time(store.last_import_at, display_zone)}" : "not imported yet" %></p>
           <% if store.last_import_error.present? %><p class="error-text">Import problems: <%= store.last_import_error %></p><% end %>
         </div>
-        <% if @can_publish %>
+        <% if @can_manage_stores %>
           <div class="actions">
             <%= link_to "Fees", edit_store_path(store), class: "button" %>
             <% if store.connected? %><%= button_to "Import now", import_store_path(store), class: "button" %><% end %>
@@ -29,7 +29,7 @@
     <% end %>
   </ul>
 <% end %>
-<% if @can_publish && commerce.any? %>
+<% if @can_manage_stores && commerce.any? %>
   <div class="actions">
     <% commerce.each do |plugin| %>
       <%= link_to "Connect #{plugin.manifest['name'] || plugin.plugin_id}", new_store_path(workspace_id: @workspace.id, plugin_id: plugin.plugin_id), class: "button" %>

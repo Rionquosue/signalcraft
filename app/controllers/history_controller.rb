@@ -11,6 +11,7 @@ class HistoryController < ApplicationController
   def index
     @workspace = selected_workspace(params[:workspace_id])
     return unless @workspace
+    require_page!(@workspace.id, "view_history")
 
     @accounts = access_policy(@workspace.id).accounts.order(:display_name)
     scope = access_policy(@workspace.id).target_scope.where(post_id: access_policy(@workspace.id).posts.select(:id)).where(state: STATES.include?(params[:state]) ? params[:state] : STATES)

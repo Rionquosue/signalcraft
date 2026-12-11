@@ -17,13 +17,15 @@ class AccountsController < ApplicationController
     @workspace = selected_workspace(params[:workspace_id])
     return unless @workspace
 
+    require_page!(@workspace.id, "view_accounts")
     policy = access_policy(@workspace.id)
     @can_publish = policy.workspace_allowed?("manage_connections")
+    @can_manage_stores = policy.workspace_allowed?("manage_stores")
     @finance = policy.workspace_allowed?("view_finance")
     @accounts = policy.accounts.includes(:plugin).order(:display_name)
     @providers = @can_publish ? Plugin.where(kind: "social", load_status: "loaded")
                                      .where(plugin_id: @workspace.workspace_plugins.enabled.select(:plugin_id)).order(:plugin_id) : Plugin.none
-    @store_products = @can_publish && @finance ? store_products(@workspace) : []
+    @store_products = @can_manage_stores && @finance ? store_products(@workspace) : []
   end
 
   def disconnect

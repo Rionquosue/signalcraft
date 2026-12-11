@@ -177,12 +177,13 @@ end
 #   workspace_usage(workspace)  Bytes held by the workspace's stored assets, for the quota.
 #   store_chunk!(session, seq, data)  Stores chunk `seq`.
 #   received(session)
-#   complete!(session, folder: nil, now: Time.current)  Verifies the upload, writes it to the media library (or
-#                             reuses a library file with the same bytes), deletes its chunks and queues
-#                             validation.
+#   complete!(session, folder: nil, now: Time.current, visible_assets: nil)  Verifies the upload, writes it to
+#                             the media library (or reuses a library file with the same bytes), deletes its
+#                             chunks and queues validation.
 #   ready_original(workspace_id, sha256)  The workspace's ready original with these bytes, if any.
 #   duplicate_of(asset)       The existing entry a completed duplicate upload points to.
 #   expire_duplicate!(session, asset, existing, sha256, now)
+#   require_visible_duplicate!(asset, visible_assets)  Refuses a duplicate the uploader can't see in their library.
 #   expire!(now: Time.current)  Removes abandoned uploads and their chunks (02: after 24 hours).
 #
 # Media::Uploads::Error

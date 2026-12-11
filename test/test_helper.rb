@@ -185,47 +185,6 @@ class ActiveSupport::TestCase
   include MetricsHelper
 end
 
-#
-# ============================================================================
-# GLOSSARY: ActiveSupport::TestCase
-# ============================================================================
-#
-# ActiveSupport::TestCase (this file)
-#   PASSWORD
-#
-# SchedulingHelper
-#   daily_slots!(queue, *times)
-#   new_target(account:)
-#   queued_target(**options)
-#
-# PublishingHelper
-#   use_fake_addon!(entrypoint = "FakeSocialAddon")
-#
-# SignInHelper
-#   sign_in_as(user, password:)
-#
-# MediaHelper
-#   before_setup
-#   after_teardown
-#   original_asset(bytes = Random.bytes(3000)  An original with its file in the library; uploads still in
-#                             progress ("uploading") keep their bytes as chunks instead.
-#   library_file(name, bytes)  Writes bytes into the test library under `name` (or name_2, …); returns the
-#                             library path.
-#   stored_bytes(asset)
-#   start_ffmpeg!
-#   teardown
-#
-# AddonHttpHelper
-#   with_addon_http(http)
-#   loopback_http
-#   install_addon!(plugin_id)  Installs a first-party addon from plugins/ for this test.
-#
-# SettingsHelper
-#   with_settings(**overrides)
-#
-# MetricsHelper
-#   poll_metrics!(target, http)
-
 # Real service tests use the dedicated local Compose service and synthetic fixtures.
 module RealEncoderTest
   def real_encoder_directory
@@ -247,3 +206,51 @@ module RealEncoderTest
     request.result_asset
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: ActiveSupport::TestCase
+# ============================================================================
+#
+# ActiveSupport::TestCase (this file)
+#   PASSWORD
+#
+# SchedulingHelper
+#   daily_slots!(queue, *times)
+#   new_target(account: social_accounts(:studio_bluesky), body: "Queued post", occurrence: 1)
+#   queued_target(**options)
+#
+# PublishingHelper
+#   use_fake_addon!(entrypoint = "FakeSocialAddon")
+#
+# SignInHelper
+#   sign_in_as(user, password:)
+#
+# MediaHelper
+#   before_setup
+#   after_teardown
+#   original_asset(bytes = Random.bytes(3000), chunk: 1024, type: "image/png", state: "uploaded",
+#                  name: "photo.png")  An original with its file in the library; uploads still in progress
+#                             ("uploading") keep their bytes as chunks instead.
+#   library_file(name, bytes)  Writes bytes into the test library under `name` (or name_2, …); returns the
+#                             library path.
+#   stored_bytes(asset)
+#   start_ffmpeg!
+#   teardown
+#
+# AddonHttpHelper
+#   with_addon_http(http)
+#   loopback_http
+#   install_addon!(plugin_id)  Installs a first-party addon from plugins/ for this test.
+#
+# SettingsHelper
+#   with_settings(**overrides)
+#   use_provider_endpoints(map)  Points addons' endpoints at test servers for the rest of the test.
+#   after_teardown
+#
+# MetricsHelper
+#   poll_metrics!(target, http)
+#
+# RealEncoderTest
+#   real_encoder_directory    Where tests/automatic_publish.sh collects real conversions; skips without it.
+#   run_real_encoder!(request)  Runs a processing request through the local Compose FFmpeg service.

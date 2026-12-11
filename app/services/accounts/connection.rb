@@ -205,6 +205,7 @@ end
 #   PKCE
 #   strategy(plugin)
 #   interactive?(plugin)
+#   operator_app?(plugin)     True when the deployment's provider_app_credentials name a client for this addon.
 #   default_registration(plugin, instance_host = nil)  The registration for the server the user named (or the
 #                             manifest's first host), created on first use.
 #   addon_for(registration)

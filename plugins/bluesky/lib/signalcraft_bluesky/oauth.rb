@@ -156,9 +156,6 @@ end
 # SignalcraftBluesky::OAuth (this file)
 #   SP
 #   SCOPE
-#   PLC_DIRECTORY
-#   plc_directory (writers)
-#   self.plc_directory
 #   self.client_id(base_url)
 #   self.client_metadata(base_url)  The public client metadata document (served by the host).
 #   initialize(http)
@@ -167,7 +164,7 @@ end
 #   refresh(credentials)
 #   (private)
 #   credential_set(tokens, state)
-#   pds_for(did)              The PDS from the DID document (did:plc from the PLC directory, did:web from the
+#   pds_for(did, plc_directory)  The PDS from the DID document (did:plc from the PLC directory, did:web from the
 #                             domain).
 #   get_json(url)
 #   dpop_form(dpop, url, nonce, form)  A form POST with a DPoP proof; repeats once with the server's nonce when

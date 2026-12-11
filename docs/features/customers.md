@@ -13,8 +13,9 @@ the same email is one customer. A later mailing-list module builds on this
 Every store import fills it. Accounts → Customers (the button in the Stores
 section) lists buyers, newest first; search by email, name, store username or
 checkout answer, such as a Discord or VRChat name. Open a customer to see
-their stores, answers, orders and license keys. Owners can **Export CSV** and
-**Forget customer** (deletes their details and answers; orders stay).
+their stores, answers, orders and license keys. Members with the Export and
+forget customers permission can **Export CSV** and **Forget customer**
+(deletes their details and answers; orders stay).
 
 ## How it works
 
@@ -56,4 +57,4 @@ names and answers: they wrap inside their cards and are shown as text.
   20,000 customers per workspace.
 - The mailing-list module (11-12).
 
-Customer records require workspace financial reporting access. Export and removal require workspace ownership or server administrator access.
+Customer records require the Customers permission. Export and removal require Export and forget customers; members not in permission groups need workspace ownership (see [User management and permissions](user-management.md)).

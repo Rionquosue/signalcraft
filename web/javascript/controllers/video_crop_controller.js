@@ -98,3 +98,19 @@ export default class extends Controller {
     }
   }
 }
+
+//
+// ============================================================================
+// GLOSSARY: video_crop_controller.js
+// ============================================================================
+//
+// video_crop_controller.js (this file)
+//   ratios                    Crop presets as CSS aspect ratios.
+//   static targets
+//   static values
+//   connect()
+//   disconnect()
+//   opened()                  Loads the video when the crop panel opens and resumes polling a pending preview.
+//   scheduleStatus()
+//   readStatus()              Polls the preview render; a different saved framing (another tab) makes it stale.
+//   change()                  Shows the framing and enables Generate and Use this crop for the current state.

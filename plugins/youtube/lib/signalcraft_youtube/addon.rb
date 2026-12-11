@@ -278,9 +278,6 @@ end
 #
 # SignalcraftYoutube::Addon (this file)
 #   SP
-#   AUTH
-#   TOKEN
-#   API
 #   SCOPES
 #   QUANTUM
 #   CHUNK_BYTES
@@ -297,10 +294,9 @@ end
 #   prepare_media(context:, media:, checkpoint:)
 #   publish(context:, target:, media_handles:, idempotency_key:, checkpoint:)
 #   reconcile(context:, receipt:)  The channel's recent uploads, matched by title (02-3, Errors).
-#   ANALYTICS                 Analytics per video (02-3, Metrics); total watch time is minutes x 60.
-#   fetch_metrics(context:, published_posts:)
+#   fetch_metrics(context:, published_posts:)  Analytics per video (02-3, Metrics); total watch time is minutes
+#                             x 60.
 #   (private)
-#   origin(context, default)
 #   token(context, form, keep_refresh: nil)
 #   title_for(context, target)
 #   start_session(context, credentials, target, media, title)

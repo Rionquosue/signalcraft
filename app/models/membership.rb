@@ -46,7 +46,8 @@ end
 # ============================================================================
 #
 # Membership (this file)
-#   Associations              belongs_to :workspace, belongs_to :user
+#   Associations              belongs_to :workspace, belongs_to :user, has_many :access_group_assignments,
+#                             has_many :access_groups
 #   ROLES
 #   role (string_enum)
 #   can_publish?

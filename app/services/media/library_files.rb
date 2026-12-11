@@ -163,10 +163,11 @@ module Media
       MediaAsset.where(library_path: [asset.library_path, *paths]).order(:id).lock.to_a
     end
 
+    # The library is shared: every workspace indexing the file must allow the change.
     def authorize!(rows)
       workspace_ids = rows.map(&:workspace_id).uniq
-      unless @user.memberships.where(workspace_id: workspace_ids, role: "owner").count == workspace_ids.size
-        raise Error, "An owner of every workspace using this file must make the change."
+      unless workspace_ids.all? { |id| Access::WorkspacePolicy.new(@user, id).workspace_allowed?("manage_library_files") }
+        raise Error, "Every workspace using this file must give you the Library files permission."
       end
     end
 
@@ -236,7 +237,7 @@ end
 #   self.empty_folders(parent)
 #   change(asset, visibility:)
 #   affected_assets(asset, trashed:)
-#   authorize!(rows)
+#   authorize!(rows)          The library is shared: every workspace indexing the file must allow the change.
 #   protect_processing!(rows)
 #   protect_references!(rows)
 #   directory(path, create:, trash:)

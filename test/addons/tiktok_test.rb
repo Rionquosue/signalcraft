@@ -274,16 +274,20 @@ end
 # ============================================================================
 #
 # TiktokAddonTest (this file)
-#   with_tiktok(audited: false, &block)
-#   connect!(audited: false)
+#   with_tiktok(audited: false, id_name: "client_id", &block)
+#   connect!(audited: false, id_name: "client_id")
 #   video!(size)
-#   publish!(account, asset, caption:, rounds:)
+#   publish!(account, asset, caption: "Dance #fyp", rounds: 6)
+#   test "the operator's client ID is sent as TikTok's client key, and the older client_key name still works"
 #   test "chunking follows TikTok's rules at the boundaries"
 #   test "an unaudited app posts privately, uploading every chunk with its range"
 #   test "an expired upload URL starts a new upload"
 #   test "creator settings that forbid the post block it"
-#   photo!(name, width:, height:, type:)
+#   photo!(name, width: 1080, height: 1080, type: "image/jpeg")
 #   test "photo posts wait for the owner to confirm the media address is verified (11-10)"
 #   test "photo posts send signed URLs by PULL_FROM_URL and are polled until published (11-10)"
 #   test "a large photo gets a 1080-pixel JPEG copy first (11-10)"
+#   test "real_encoder uploads both an automatically converted video and the selected crop"
 #   test "video counts are mapped"
+#   verify_youtube_original!(post_record, asset, directory)  Publishes the same post to YouTube and checks it
+#                             receives the original video, not the TikTok crop.

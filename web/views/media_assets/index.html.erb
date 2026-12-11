@@ -8,7 +8,7 @@
       <p class="sub"><%= @workspace.name %><% if @usage %> · <%= storage_use(@usage, @workspace.media_quota_bytes) %><% end %></p>
     <% end %>
   </div>
-  <% if @workspace && @owner %>
+  <% if @workspace && @can_manage_files %>
     <%= button_to "Rescan now", media_rescan_path, params: { workspace_id: @workspace.id }, class: "button" %>
   <% end %>
 </div>
@@ -27,7 +27,7 @@
         <%= link_to (name.empty? ? "Library" : name), media_assets_path(request.query_parameters.merge("folder" => value).except("page", "trash")),
                     class: class_names("nav", active: folder == value), aria: { current: (folder == value ? "page" : nil) } %>
       <% end %>
-      <% if @owner %>
+      <% if @can_manage_files %>
         <%= link_to media_assets_path(workspace_id: @workspace.id, trash: "1"),
                     class: class_names("nav", active: @trash), aria: { current: ("page" if @trash) } do %>
           <span>Trash</span>
@@ -51,7 +51,7 @@
           </label>
           <p class="sub" data-upload-target="status" role="status" aria-live="polite"></p>
           <progress max="100" value="0" hidden data-upload-target="progress"></progress>
-          <% if @can_publish %>
+          <% if @can_manage %>
           <details class="menu folder-create">
             <summary class="button with-icon"><%= shell_icon("plus") %><span>New folder</span></summary>
             <%= form_with url: media_folders_path, class: "menu-panel" do %>

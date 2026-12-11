@@ -44,6 +44,8 @@ module Publishing
 end
 
 # GLOSSARY: Publishing::RepostReview
+#   APPROVAL                 Provider option key holding a destination's repost approval.
+#   POST_URL                 Links in post text, matched against the URLs of earlier publications.
 #   text_digest(text)        Canonical text fingerprint.
 #   hashes(asset)            Exact image or video digest.
 #   find_matches(target)     Most recent confirmed matches for the same workspace account.

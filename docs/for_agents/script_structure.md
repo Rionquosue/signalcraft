@@ -6,7 +6,7 @@ How code is laid out in SignalCraft. Folder rules are in `../filestructure.md`.
 
 - **Reused code goes into classes.** If two places need the same logic, it becomes a service or a `lib/signal_craft` class; don't copy it.
 - **UI is separate from logic.** Everything that draws UI lives in `web/` (see `../filestructure.md`). Controllers check the request, call models or services and render. Move logic into a service when it's reused or hard to test through a request (locking, multi-step workflows, provider calls). Views format; they don't decide.
-- **Services** live in `app/services/<area>/` (accounts, insights, links, media, metrics, publishing, scheduling, stores), one class per file, named for what it does (`Publishing::Dispatch`, `Media::Uploads`).
+- **Services** live in `app/services/<area>/` (access, accounts, customers, insights, links, media, metrics, publishing, scheduling, stores), one class per file, named for what it does (`Publishing::Dispatcher`, `Media::Uploads`).
 - **Models** enforce the database rules (validations matching constraints, `string_enum`, associations) and hold small queries. Workflows belong in services.
 - **Jobs** in `app/jobs/` only schedule and call a service; the work is in the service so it can be run and tested without the queue.
 - **Framework-independent code** (addon contract types, HTTP client, settings, plugin loading) lives in `lib/signal_craft/` and must load without Rails; it is tested by the plain-Ruby library tests.
@@ -15,7 +15,7 @@ How code is laid out in SignalCraft. Folder rules are in `../filestructure.md`.
 
 ## Names
 
-- Consistent area prefixes: a class's module is its area (`Insights::Revenue`, `Stores::Import`), and its file path matches (`app/services/insights/revenue.rb`).
+- Consistent area prefixes: a class's module is its area (`Insights::Revenue`, `Stores::Importer`), and its file path matches (`app/services/insights/revenue.rb`).
 - Human-readable names, with a short comment above each class saying what it does and which design specification sheet it implements.
 - Simple, descriptive method names that say what happens (`claim`, `reconcile`, `publish`), matching the wording in the design specifications.
 - Tests mirror the file they test (`app/services/media/uploads.rb` → `test/services/media/uploads_test.rb`).

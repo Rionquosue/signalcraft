@@ -21,7 +21,7 @@ isolated FFmpeg service before it's ever shown or published.
   versions, each with chips for the platforms it was made for, or "Added
   from the folder". Filter by kind, state (including Missing), platform and
   "Not used". Uploading while a folder is open stores the file in that folder.
-- **File management:** Create folders from the upload toolbar. Workspace owners can rename, move, download, or send available files and their versions to Trash. Open **Trash** to restore items to their original folders. Moving a shared file requires ownership in every workspace indexing it. Files in use or being processed cannot be trashed.
+- **File management:** Create folders from the upload toolbar (Organise media permission). Members with the Library files permission can rename, move, download, or send available files and their versions to Trash. Open **Trash** to restore items to their original folders. Changing a shared file requires Library files in every workspace indexing it. Files in use or being processed cannot be trashed.
 - **Thumbnails:** a validated video normally gets a frame up to 480 pixels wide (from about a second in) used as its poster, and an image wider than 480 pixels gets a
   480-pixel-wide copy (JPEG stays JPEG, anything else becomes PNG to keep
   transparency). The Media page and queue cards show it instead of the
@@ -35,8 +35,9 @@ isolated FFmpeg service before it's ever shown or published.
   (`Media.decodable?`); these are skipped without using up a scan's ten.
 - **Actions:** Use in new post (opens the composer with the file), Try again (a file whose check failed), Declare protected /
   Withdraw protection, Remove from this workspace (the file stays in the
-  folder; refused while a draft or scheduled post uses it), and Rescan now
-  for owners.
+  folder; refused while a draft or scheduled post uses it), and Rescan now.
+  Try again, protection and removal need the Organise media permission;
+  Rescan now needs Library files.
 - **Storage:** the Media page and (for owners) the queue page show use
   against the workspace's quota, as a warning from 90%.
 - **Protection:** an image declared protected against AI training is

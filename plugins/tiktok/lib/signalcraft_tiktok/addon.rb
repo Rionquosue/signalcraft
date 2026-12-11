@@ -325,7 +325,6 @@ end
 #
 # SignalcraftTiktok::Addon (this file)
 #   SP
-#   API
 #   SCOPES
 #   MB
 #   SINGLE_CHUNK_LIMIT        Files under 5 MB go in one chunk; otherwise 10 MB chunks, the last holding the
@@ -355,8 +354,8 @@ end
 #   reconcile(context:, receipt:)
 #   fetch_metrics(context:, published_posts:)  Video object counts (02-2, Metrics), up to 20 videos per query.
 #   (private)
-#   origin(context, default)
-#   base(host)
+#   client_id(client)         The operator's app client ID; TikTok calls it the client key, and older
+#                             configurations used that name.
 #   token(context, **form)
 #   photo_variant(media)
 #   publish_photos(context, target, media_handles, idempotency_key, checkpoint)  Photos are fetched by TikTok
@@ -368,7 +367,7 @@ end
 #   upload(context, media, state)  Sends the remaining chunks with Content-Range; a 403 means the upload URL
 #                             expired, so the next attempt starts a new upload.
 #   read_range(media, offset, length)
-#   call(http, credentials, verb, path, json:)
+#   call(context, credentials, verb, path, json:)
 #   request(http, api, token, verb, path, json:, form:)  TikTok answers { "data": ..., "error": { "code": "ok" |
 #                             ..., "message": ...
 #   error_for(status, code, message)

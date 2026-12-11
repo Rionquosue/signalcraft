@@ -96,8 +96,7 @@ end
 #
 # SignalcraftMastodon::Client (this file)
 #   SP
-#   self.origin(host_or_url)
-#   initialize(http, instance, token: nil)
+#   initialize(http, base_url, token: nil)
 #   get(path, params = {})
 #   put(path, json:)
 #   upload(path, multipart:)  Multipart upload (POST /api/v2/media); returns [status, data].

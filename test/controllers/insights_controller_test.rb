@@ -65,7 +65,6 @@ end
 # ============================================================================
 #
 # InsightsControllerTest (this file)
-#   test "shows the latest metric per key with the provider's names, not reported instead of zero, and tracked
-#      clicks"
+#   test "shows the latest metric per key with the provider's names, not reported instead of zero, and tracked clicks"
 #   test "revenue by source shows attributed revenue, costs and the not-enough-data mark"
 #   test "owners add monthly costs"

@@ -142,6 +142,35 @@
 .settings-section { margin-bottom: 16px; }
 .settings-section h2 { font-size: 16px; margin-bottom: 12px; }
 .settings-section h3 { font-size: 14px; margin: 16px 0 4px; }
+.group-picker { margin: 0 0 20px; }
+.group-picker label { font-weight: 600; }
+.group-picker .select { width: auto; min-width: 240px; }
+.group-editor .field { display: block; font-weight: 600; margin-bottom: 4px; }
+.group-editor .group-name { max-width: 360px; margin-bottom: 16px; }
+.permission-table th.level, .permission-table td.level { width: 96px; text-align: center; }
+.permission-table td.level { vertical-align: middle; }
+.permission-table td.level input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.permission-table tbody th[scope=row] { font-weight: 400; padding-left: 28px; }
+.permission-table tr.scope th {
+  background: var(--canvas); font-size: 13px; font-weight: 650; color: var(--text);
+  text-transform: none; letter-spacing: 0; padding-top: 10px; padding-bottom: 10px;
+}
+.permission-table tr.band th {
+  background: var(--surface); color: var(--text-secondary); font-size: 12px; text-transform: uppercase;
+  letter-spacing: 0.7px; padding-top: 20px; border-bottom: 2px solid var(--border);
+}
+.permission-table tbody tr:not(.scope):not(.band):hover { background: var(--neutral-surface); }
+.permission-table tr.locked th { color: var(--text-secondary); }
+.permission-table tbody th .sub { font-weight: 400; }
+.permission-table .covered-note { display: none; }
+.permission-table tr.covered .covered-note { display: inline; }
+@media (max-width: 599px) {
+  .permission-table th, .permission-table td { padding: 10px 6px; }
+  .permission-table th.level, .permission-table td.level { width: 52px; }
+  .permission-table thead th.level { letter-spacing: 0; font-size: 11px; overflow-wrap: normal; }
+  .permission-table tbody th[scope=row] { padding-left: 14px; overflow-wrap: normal; }
+  .group-picker .select { min-width: 0; flex: 1 1 160px; }
+}
 
 /* Filters and account rows in the sheet 06 style */
 .filters .select, .filters select { width: auto; flex: 0 1 auto; }

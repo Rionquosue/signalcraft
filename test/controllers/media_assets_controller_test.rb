@@ -156,7 +156,7 @@ class MediaAssetsControllerTest < ActionDispatch::IntegrationTest
 
   test "file actions reject editor access, escaping paths, collisions and trashing referenced media" do
     patch media_asset_file_path(@asset), params: { name: "renamed.png", folder: "" }
-    assert_match(/owner/, flash[:alert])
+    assert_match(/can't make that change/, flash[:alert])
     sign_in_as users(:alice)
 
     patch media_asset_file_path(@asset), params: { name: "renamed.png", folder: "../outside" }
@@ -202,4 +202,6 @@ end
 #   test "the library shows each original with its versions and the platforms they were made for (11-4)"
 #   test "folders come from library paths and filter the grid (11-4)"
 #   test "removing from the workspace keeps the file; a file in use can't be removed (11-4)"
+#   test "owners can create folders and rename, move, trash and restore an original with its version"
+#   test "file actions reject editor access, escaping paths, collisions and trashing referenced media"
 #   test "a file whose check failed can be tried again (11-5)"

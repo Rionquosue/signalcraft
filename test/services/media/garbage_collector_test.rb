@@ -86,4 +86,5 @@ end
 #   variant_of(source, name)
 #   test "unused entries are marked after 7 days and deleted 7 days later; versions' files go, originals' stay"
 #   test "using an entry clears its mark and keeps it"
+#   test "an approved crop survives cleanup until the destination clears its approval"
 #   test "recent uploads are never marked"

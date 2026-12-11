@@ -214,6 +214,8 @@ end
 #   THUMBNAIL_KEY             The small picture shown for a video or a large image on the Media page and on
 #                             queue cards (11-4; 05, Queue card anatomy).
 #   THUMBNAIL_WIDTH
+#   MIN_THUMBNAIL_SIDE, MAX_THUMBNAIL_SIDE  Encoder limits a small picture's sides are kept within.
+#   THUMBNAIL_GEOMETRY_ERRORS  Error codes of a thumbnail refused for its size; retried only with corrected sizes.
 #   MAX_DECODED_FRAME_BYTES   The largest frame the FFmpeg service can decode (its `-max_alloc`, 64 MiB).
 #   PNG_CHANNELS              Bytes per pixel FFmpeg decodes a PNG to, by IHDR colour type.
 #   self.thumbnail?(asset)
@@ -226,6 +228,8 @@ end
 #   self.thumbnail_size(meta)  Even dimensions in the permitted range, preserving aspect ratio when possible.
 #   self.client               The configured client, or nil when FFMPEG_API_KEY_FILE is not set (media work then
 #                             waits; text-only publishing is unaffected).
+#   self.variant_metadata(request)  What a modified version is known to be without probing it: requested or
+#                             source size, and the source's duration for video.
 #   self.validate!(asset)     Queues validation of an uploaded original: a `metadata` request whose result sets
 #                             the asset's verified type, kind and probe data.
 #   self.request!(source, operation:, output_format:, variant_key:, parameters:)  Queues one variant of a ready

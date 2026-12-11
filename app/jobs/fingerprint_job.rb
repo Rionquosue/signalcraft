@@ -51,6 +51,7 @@ class FingerprintJob < ApplicationJob
 end
 
 # GLOSSARY: FingerprintJob
+#   ALGORITHM         Version of the descriptors stored with each fingerprint.
 #   perform           Backfills confirmed publications and a bounded batch of visual fingerprints.
 #   index_asset(asset)  Records one asset's descriptors and matches.
 #   request(path, payload)  Calls the isolated local fingerprint service.

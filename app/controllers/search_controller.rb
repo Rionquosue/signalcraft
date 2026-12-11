@@ -8,6 +8,7 @@ class SearchController < ApplicationController
   def show
     @workspace = selected_workspace(params[:workspace_id])
     return unless @workspace
+    require_page!(@workspace.id, "search")
 
     @query = params[:q].to_s.strip
     @search = Search.new(@workspace, @query, policy: access_policy(@workspace.id))

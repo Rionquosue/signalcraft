@@ -94,6 +94,9 @@ end
 #   slot_label(time, zone)    "Sat 24 Oct, 09:00"
 #   account_initial(account)  The letter shown in an account's avatar.
 #   account_summary(account, targets)  "Bluesky · @studio · 2 queued · 1 scheduled"
+#   breakable_handle(handle)  "@name@server.example" with line-break opportunities after each "@" and ".".
+#   queue_thumbnail(asset)    A small square preview for a queue card: the image, a video's poster frame, or a
+#                             placeholder.
 #   content_origin(target)    "Shared post", plus what this platform's copy changed (the badge says "Edited for
 #                             {platform}", sheet 05).
 #   media_summary(media)      "1 image", "2 videos", "1 image and 1 video", from a target's media items.

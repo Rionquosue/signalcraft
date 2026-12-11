@@ -195,14 +195,18 @@ end
 # Publishing::MediaPreparation (this file)
 #   SP
 #   VARIANT_POLL
+#   VARIANT_ROUNDS            How many further copies are made for a copy that still misses a limit.
 #   Result (status, handles, wait_until, reason, message)
 #   ready?
 #   waiting?
 #   initialize(attempt, addon:, context:, now:)
 #   run
 #   self.input(asset, alt_text: nil)  The MediaInput for an asset, streaming from its library file.
+#   self.recorded_size(asset) A copy made before copies recorded their size: worked out from the request that
+#                             made it.
 #   (private)
 #   sendable_asset(asset, item)  The asset to send: the original, or the adjusted copy the addon asks for.
+#   variant_of(source, spec)  The finished copy `spec` describes, or a Result to wait or block with.
 #   remote_handle(asset, item)  A usable handle (Hash), or the Time to look again.
 #   blocked(reason, message)
 #   missing(asset)

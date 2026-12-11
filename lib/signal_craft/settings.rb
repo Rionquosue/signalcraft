@@ -413,6 +413,8 @@ end
 #   coerce(definition, raw, source)
 #   coerce_url(key, value, opts, source)
 #   coerce_budget_map(key, raw, source)
+#   coerce_endpoint_map(key, raw, source)  { plugin_id => { endpoint name => http(s) base URL } }, from YAML or
+#                             JSON.
 #   check_min_length(key, value, opts)
 #   hint_for(definition)
 #   blank?(value)

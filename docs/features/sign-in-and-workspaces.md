@@ -16,7 +16,7 @@ workspace are created from the console (see DEVELOPMENT.md, Local setup).
 - **Accepting** (`/invitations/{token}`): signed in with the invited
   address, "Join"; not signed in, sign in or create the account with that
   address.
-- **Settings → Workspace** (owners): name, default timezone, reporting
+- **Settings → Workspace** (Workspace settings permission): name, default timezone, reporting
   currency, attribution window and click half-life.
 - **Preferences** (everyone, from the menu with your name): display
   timezone and 12- or 24-hour time, used by the queue, calendar, history,
@@ -29,7 +29,7 @@ workspace are created from the console (see DEVELOPMENT.md, Local setup).
   rejects anything that isn't a recognized hash.
 - Session tokens are stored only as digests. Sign-in attempts are rate
   limited per address and IP (`LoginThrottle`) and audited.
-- Workspace and account IDs are checked against the signed-in user’s effective access. Settings → Plugins and tracked-link domains are reserved for workspace owners and server administrators.
+- Workspace and account IDs are checked against the signed-in user’s effective access. Each page and Settings tab needs its own permission; members not in permission groups keep their role's access, and Settings stays with owners and server administrators for them.
 
 ## Code
 

@@ -80,8 +80,7 @@ end
 #
 # SignalcraftX::Client (this file)
 #   SP
-#   self.origin(host_or_url)
-#   initialize(http, api_host, token: nil)
+#   initialize(http, base_url, token: nil)
 #   get(path, params = {})
 #   post(path, json:, form:, multipart:, headers:, creates:)
 #   (private)

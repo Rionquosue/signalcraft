@@ -21,5 +21,6 @@ class MediaFingerprint < ApplicationRecord
 end
 
 # GLOSSARY: MediaFingerprint
+#   Associations                     belongs_to :workspace
 #   expand(workspace_id, hashes)     Adds bounded similarity matches to the source hashes.
 #   neighbors(workspace_id, hashes)  Resolves both directions of a stored match.

@@ -2,7 +2,7 @@
 
 module Settings
   # Settings → Plugins (design specifications/05, Plugin-driven UI; 04,
-  # lifecycle): owner-only. Shows each installed addon's version,
+  # lifecycle): needs the Plugins permission. Shows each installed addon's version,
   # compatibility and load problems, the accounts and pending publications it
   # affects, enable/disable with impact, and the addon's declarative settings.
   class PluginsController < ApplicationController
@@ -13,7 +13,7 @@ module Settings
     before_action :set_workspace
     before_action :set_plugin, except: :index
     rescue_from WorkspaceAccess::Forbidden do
-      redirect_to root_path, alert: "Only workspace owners can manage plugins."
+      redirect_to root_path, alert: "Your permission groups don't include Plugins."
     end
 
     def index
@@ -57,7 +57,7 @@ module Settings
     def set_workspace
       @workspace = selected_workspace(params[:workspace_id])
       raise ActiveRecord::RecordNotFound unless @workspace
-      raise WorkspaceAccess::Forbidden unless membership_for(@workspace.id).owner?
+      require_workspace_permission!(@workspace.id, "manage_plugins")
     end
 
     def set_plugin

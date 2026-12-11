@@ -350,12 +350,9 @@ end
 #   MAX_IMAGE_SIDE
 #   IMAGE_TYPES
 #   BLOB_LIFETIME             Blobs not referenced by a record are garbage-collected after about an hour.
-#   VIDEO_SERVICE             Video (02-5, 11-9): one per post; verify the limits at implementation.
-#   MAX_VIDEO_BYTES
+#   MAX_VIDEO_BYTES           Video (02-5, 11-9): one per post; verify the limits at implementation.
 #   MAX_VIDEO_SECONDS
 #   VIDEO_POLL
-#   video_service (writers)
-#   self.video_service
 #   credential_form(context:)
 #   oauth_available?          Offered when the server is publicly reachable (its client metadata must be
 #                             fetchable by Bluesky); otherwise only the app-password form.
@@ -386,8 +383,10 @@ end
 #   did_web(origin)
 #   video_embed(item)
 #   image(item)
+#   within_bytes(media, width, height)  A JPEG still over the byte limit is shrunk in proportion to its bytes per
+#                             pixel, with a 10% margin.
 #   scaled(width, height)     The largest size within the side limit with the same aspect ratio, never larger
 #                             than the source.
 #   published(uri, credentials, receipt, as:)
-#   credential_set(session, identifier:, app_password:, entryway:)
+#   credential_set(session, identifier:, app_password:, server:)
 #   token_expiry(jwt)         The access token's exp claim; JWTs are not verified here, only read.

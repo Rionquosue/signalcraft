@@ -80,18 +80,22 @@
   <% end %>
 </section>
 
-<section class="card settings-section" aria-labelledby="groups-heading">
+<section class="card settings-section" id="permission-groups" aria-labelledby="groups-heading">
   <h2 id="groups-heading">Permission groups</h2>
-  <% @groups.each do |group| %>
-    <details>
-      <summary><%= group.name %></summary>
-      <%= render "access_group_form", group: group %>
-      <%= button_to "Delete group", settings_access_group_path(group, workspace_id: @workspace.id), method: :delete,
-                    class: "button", form: { data: { turbo_confirm: "Remove this group and its access grants?" } } %>
-    </details>
+  <%= form_with url: settings_members_path(anchor: "permission-groups"), method: :get, class: "inline-form group-picker",
+                data: { controller: "submit-on-change" } do %>
+    <%= hidden_field_tag :workspace_id, @workspace.id, id: nil %>
+    <%= label_tag :group, "Group" %>
+    <%= select_tag :group, options_for_select(@groups.map { |g| [g.name, g.id] } + [["New group…", "new"]],
+                                              @selected_group.new_record? ? "new" : @selected_group.id),
+                   class: "select", data: { action: "change->submit-on-change#submit" } %>
+    <noscript><%= submit_tag "Show", class: "button", name: nil %></noscript>
   <% end %>
-  <details>
-    <summary>New permission group</summary>
-    <%= render "access_group_form", group: @workspace.access_groups.new %>
-  </details>
+  <% if @policy.owner? && (missing = Access::DefaultGroups.missing(@workspace)).any? %>
+    <div class="banner">
+      <p>Default groups not in this workspace: <%= missing.to_sentence %>.</p>
+      <%= button_to "Add default groups", defaults_settings_access_groups_path(workspace_id: @workspace.id), class: "button" %>
+    </div>
+  <% end %>
+  <%= render "access_group_form", group: @selected_group %>
 </section>

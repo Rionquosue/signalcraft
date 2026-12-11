@@ -236,11 +236,14 @@ end
 #   test "publishes with the workspace's visibility and the target's idempotency key"
 #   test "a post's own visibility and content warning win over the workspace's (11-2)"
 #   test "a lost response is reconciled from recent statuses"
+#   test "a server error after posting is reconciled, not posted twice"
 #   test "the server's character limit is enforced, counting links as 23 characters"
 #   test "a revoked token asks for reconnection"
-#   image!(bytes:, type:, width:, height:)
+#   image!(bytes:, type: "image/png", width: 800, height: 600)
 #   publish_media!(account, assets, alt:)
+#   dispatch_media_target!(target)  Publishes now and runs the dispatcher until the target settles.
 #   test "media is uploaded with its description; large files are polled until processed"
+#   test "audio posts publish each verified attachment through Mastodon's media API"
 #   test "a reused upload gets this post's alt text"
 #   test "an image over the server's limit is sent as an adjusted copy"
 #   test "metrics come from the status, with Mastodon's names"

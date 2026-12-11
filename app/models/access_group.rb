@@ -20,7 +20,7 @@ class AccessGroup < ApplicationRecord
     rules.each do |rule|
       valid = rule.is_a?(Hash) && %w[allow deny].include?(rule["effect"]) &&
               if Access::WorkspacePolicy::ACCOUNT.key?(rule["permission"])
-                account_ids.include?(rule["account_id"])
+                rule["account_id"].nil? || account_ids.include?(rule["account_id"])
               else
                 Access::WorkspacePolicy::WORKSPACE.key?(rule["permission"]) && rule["account_id"].nil?
               end
@@ -30,4 +30,6 @@ class AccessGroup < ApplicationRecord
 end
 
 # GLOSSARY: AccessGroup
-#   validate_rules  Validates the permission registry, scope and effect.
+#   Associations    belongs_to :workspace, has_many :access_group_assignments, has_many :memberships
+#   validate_rules  Validates the permission registry, scope and effect. Account permissions
+#                   without an account apply to every account.

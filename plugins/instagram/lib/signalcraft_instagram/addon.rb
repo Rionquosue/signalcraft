@@ -239,7 +239,6 @@ end
 #
 # SignalcraftInstagram::Addon (this file)
 #   SP
-#   GRAPH
 #   VERSION
 #   SCOPES
 #   MAX_CAROUSEL
@@ -262,8 +261,6 @@ end
 #   REELS
 #   fetch_metrics(context:, published_posts:)
 #   (private)
-#   origin(context, default)
-#   graph(context)
 #   client(context)
 #   user_id(context)
 #   credential_set(context, data)

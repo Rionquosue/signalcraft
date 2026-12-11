@@ -41,3 +41,15 @@ module Insights
     end
   end
 end
+
+#
+# ============================================================================
+# GLOSSARY: Insights::Conversions
+# ============================================================================
+#
+# Insights::Conversions (this file)
+#   MIN_CLICKS, MIN_ORDERS    Below these counts an account's rate is not shown.
+#   Row (name, rate)
+#   initialize(policy, accounts, from:, to: Time.current)
+#   rows                      Each account's conversion rate as a whole percentage: attributed orders per human
+#                             click, counting only links on posts whose destinations all allow conversions.

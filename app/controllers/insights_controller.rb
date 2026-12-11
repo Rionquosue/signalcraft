@@ -13,6 +13,7 @@ class InsightsController < ApplicationController
     @workspace = selected_workspace(params[:workspace_id])
     return unless @workspace
 
+    require_page!(@workspace.id, "view_insights")
     @days = PERIODS.fetch(params[:days].to_s, 30)
     policy = access_policy(@workspace.id)
     @finance = policy.workspace_allowed?("view_finance")
@@ -38,13 +39,13 @@ class InsightsController < ApplicationController
       @revenue = Insights::Revenue.new(@workspace, from: @days.days.ago, min_posts: SignalCraft.settings.insights_min_posts,
                                                    min_orders: SignalCraft.settings.insights_min_orders, accounts: policy.accounts)
     end
-    @owner = membership_for(@workspace.id).owner?
+    @can_record_costs = policy.workspace_allowed?("manage_costs")
   end
 
-  # A manual monthly cost (09, Costs per source); owners only.
+  # A manual monthly cost (09, Costs per source); needs Record monthly costs.
   def create_cost
     workspace = selectable_workspaces.find(params.require(:workspace_id))
-    raise WorkspaceAccess::Forbidden unless membership_for(workspace.id).owner?
+    require_workspace_permission!(workspace.id, "manage_costs")
 
     scope = params[:scope].to_s
     account = workspace.social_accounts.find_by(id: scope.delete_prefix("account:")) if scope.start_with?("account:")
@@ -84,7 +85,7 @@ end
 # InsightsController (this file)
 #   PERIODS
 #   show
-#   create_cost               A manual monthly cost (09, Costs per source); owners only.
+#   create_cost               A manual monthly cost (09, Costs per source); needs Record monthly costs.
 #   (private)
 #   latest_metrics(ids)       target id => { metric_key => [value, provider_name] } from each target's newest
 #                             snapshot per metric.

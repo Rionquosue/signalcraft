@@ -10,6 +10,7 @@ class CalendarController < ApplicationController
   def show
     @workspace = selected_workspace(params[:workspace_id])
     return unless @workspace
+    require_page!(@workspace.id, "view_calendar")
     @can_publish = publisher?(@workspace.id)
 
     @zone = ActiveSupport::TimeZone[current_user.timezone.presence || @workspace.default_timezone] || Time.zone
@@ -44,3 +45,5 @@ end
 # CalendarController (this file)
 #   STATES
 #   show
+#   (private)
+#   parse_date(value)

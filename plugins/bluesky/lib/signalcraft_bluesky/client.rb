@@ -144,6 +144,8 @@ end
 #   initialize(http, pds, dpop: nil)
 #   self.for(http, credentials, base)  A client for the account's PDS that signs requests with DPoP when the
 #                             account signed in with atproto OAuth (11-9).
+#   self.access_token(credentials), self.refresh_token(credentials)  The session tokens under the names every
+#                             addon uses; accounts saved before the rename kept them as access_jwt and refresh_jwt.
 #   self.origin(host_or_url)  An https origin for a host name; a full origin is kept as given.
 #   get(method, params = {}, token: nil)  Queries (GET).
 #   post(method, body, token:, creates:)  Procedures (POST).

@@ -40,7 +40,8 @@ end
 #
 # StoreAccount (this file)
 #   Associations              belongs_to :workspace, belongs_to :plugin, belongs_to :connector, has_many
-#                             :store_products, has_many :store_orders, has_many :attribution_codes
+#                             :store_products, has_many :store_orders, has_many :store_customers,
+#                             has_many :attribution_codes
 #   connection_status (string_enum)
 #   display_platform
 #   fee_descriptors

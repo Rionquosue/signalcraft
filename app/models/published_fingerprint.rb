@@ -24,5 +24,6 @@ class PublishedFingerprint < ApplicationRecord
 end
 
 # GLOSSARY: PublishedFingerprint
+#   Associations             belongs_to :publish_attempt, belongs_to :workspace, belongs_to :social_account
 #   confirmed                Index entries backed by a confirmed publication.
 #   record!(attempt, additional_hashes:)  Indexes original and prepared media.

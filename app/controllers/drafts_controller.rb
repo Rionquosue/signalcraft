@@ -8,6 +8,7 @@ class DraftsController < ApplicationController
   def index
     @workspace = selected_workspace(params[:workspace_id])
     return unless @workspace
+    require_page!(@workspace.id, "view_drafts")
 
     # Shared posts with an unscheduled target, or none chosen yet (an autosaved new post).
     without_targets = access_policy(@workspace.id).posts.active.where.missing(:post_targets)

@@ -359,6 +359,7 @@ end
 #   LEASE
 #   MAX_ATTEMPTS
 #   POLL_INTERVAL
+#   BUSY_WAIT                 Shortest wait, in seconds, after the service reports it is busy.
 #   METADATA_LIMIT
 #   REJECTING_ERRORS          Media problems found while validating an original reject it for good.
 #   client, now (readers)
@@ -389,6 +390,8 @@ end
 #   verify!(expected, size, sha256)
 #   delete_remote             Best effort: the periodic cleanup retries anything left behind.
 #   handle_http_error(error)
+#   busy?(error)              429 and 503 capacity_exhausted are back-pressure, not failures.
+#   busy_until(retry_after)   Retry-After, at least BUSY_WAIT, with jitter so waiting requests spread out.
 #   fail!(code, retryable: false)
 #   reject_source(code)
 #   poll_at(retry_after = nil)

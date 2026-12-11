@@ -65,7 +65,7 @@
   </ul>
 </div>
 
-<% if @owner %>
+<% if @can_manage_customers %>
   <div class="card narrow">
     <h2>Forget this customer</h2>
     <p class="sub">Deletes their email, name, usernames, checkout answers and license keys. Their orders stay for Insights, without buyer details. If the store sends the order again, it comes back as a new customer.</p>

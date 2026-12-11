@@ -97,7 +97,6 @@ end
 #   click!(link, at, bot: false)
 #   allocate(order)
 #   test "an order with a linked code goes 100% to its account"
-#   test "clicks share the line by age with the half-life; bot clicks and clicks outside the window do not
-#      count"
+#   test "clicks share the line by age with the half-life; bot clicks and clicks outside the window do not count"
 #   test "no clicks means unattributed; a recompute after a refund replaces the allocation"
 #   test "exchange rates come from the ECB feed and convert through EUR, up to 7 days stale"
