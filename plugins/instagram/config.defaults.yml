@@ -1,0 +1,23 @@
+# Shipped API defaults for this addon (docs/plugins/configuration.md). The
+# deployment copy is generated as config/plugins/instagram.yml by
+# signalcraft:plugins:config; change values there, not here. No secrets here.
+schema_version: 1
+endpoints:
+  api: https://graph.instagram.com
+  token: https://api.instagram.com
+  authorize: https://www.instagram.com
+# The deployment's Meta app (developers.facebook.com).
+credentials:
+  client_id: null
+  client_secret: null
+rate_limits:
+  # developers.facebook.com content publishing: API-published posts per
+  # account per rolling 24 hours (Meta documents 100 and, on older pages, 50;
+  # the lower figure is used). A carousel counts as one.
+  - { name: publishes, limit: 50, per_seconds: 86400, scope: account, method: POST, path: "*/media_publish" }
+  # Graph API calls per account per hour (conservative; Meta's limit depends
+  # on the account's reach).
+  - { name: requests, limit: 200, per_seconds: 3600, scope: account }
+# Metrics polls, in seconds after publishing: 1 h, 6 h, 24 h, 3 d, 7 d, 30 d.
+metrics_poll_after: [3600, 21600, 86400, 259200, 604800, 2592000]
+monthly_budget_usd: null

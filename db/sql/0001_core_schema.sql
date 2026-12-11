@@ -315,6 +315,19 @@ CREATE TABLE provider_usage (
   PRIMARY KEY (plugin_id, period_start)
 );
 
+-- Requests counted against each rate-limit rule in an addon's config
+-- (config/plugins/<id>.yml rate_limits), before they are sent.
+CREATE TABLE provider_request_windows (
+  plugin_id     text NOT NULL,
+  rule          text NOT NULL,
+  scope_key     text NOT NULL,   -- account id for scope account; registration id or '' for scope app
+  window_start  timestamptz NOT NULL,
+  requests      integer NOT NULL DEFAULT 0 CHECK (requests >= 0),
+  expires_at    timestamptz NOT NULL,
+  PRIMARY KEY (plugin_id, rule, scope_key, window_start)
+);
+CREATE INDEX provider_request_windows_expiry ON provider_request_windows (expires_at);
+
 -- ---------------------------------------------------------------------------
 -- Media
 -- ---------------------------------------------------------------------------

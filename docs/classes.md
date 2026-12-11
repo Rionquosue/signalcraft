@@ -113,6 +113,7 @@ is added, renamed or removed.
 | `PostTargetMedia` | `app/models/post_target_media.rb` | Active Record model (design specifications/08). |
 | `ProcessHeartbeat` | `app/models/process_heartbeat.rb` | Active Record model (design specifications/08). |
 | `ProcessingRequest` | `app/models/processing_request.rb` | One FFmpeg service job for a media asset (design specifications/08, processing_requests; 03 for the remote contract). |
+| `ProviderRequestWindow` | `app/models/provider_request_window.rb` | Requests counted against one rate-limit rule of an addon's config, per scope and window (ProviderRateLimit). |
 | `ProviderThrottle` | `app/models/provider_throttle.rb` | A rate limit an addon reported, persisted at the scope it applies to (design specifications/04, Independent schedules and provider limits): one account, the whole provider, or this deployment's API client (provider_app, keyed by plugin_app_registration id). |
 | `ProviderUsage` | `app/models/provider_usage.rb` | Paid-API spending per addon per calendar month (design specifications/08, provider_usage), in micro-dollars. |
 | `PublishAttempt` | `app/models/publish_attempt.rb` | One claim and send. |
@@ -158,6 +159,7 @@ is added, renamed or removed.
 | `Customers::Forget` | `app/services/customers/forget.rb` | Forget customer (design specifications/11-12): deletes the customer and their store identities, and clears the responses and license keys on their orders, in one transaction. |
 | `Media` | `app/services/media.rb` | Media validation and variants through the FFmpeg service (design specifications/02, Media library and Validation, previews and processing; 03). |
 | `PluginRegistrySync` | `app/services/plugin_registry_sync.rb` | Records the addons found in the plugins directory in the `plugins` table (design specifications/04, Manifest and discovery; 08, plugins). |
+| `ProviderRateLimit` | `app/services/provider_rate_limit.rb` | Keeps addons under their providers' rate limits before a request is sent, from the rate_limits in each addon's config (sliding window per account or provider app). |
 | `Search` | `app/services/search.rb` | Top-bar search (design specifications/11-7): posts, media, accounts and store products of one workspace, matched case-insensitively anywhere in the field (and accent-insensitively where the unaccent extension is installed). |
 
 ## `app/services/access/`
@@ -290,9 +292,11 @@ is added, renamed or removed.
 
 | Class or module | File | Purpose |
 |---|---|---|
+| `SignalCraft::Plugins::Config` | `lib/signal_craft/plugins/config.rb` | Each addon's API settings: shipped defaults (plugins/<id>/config.defaults.yml) generated per deployment into config/plugins/<id>.yml, validated against the manifest's hosts (docs/plugins/configuration.md). |
 | `SignalCraft::Plugins::Lock` | `lib/signal_craft/plugins/lock.rb` | Fingerprint of the plugins directory, written when the image is built (bin/plugin-lock) and checked at container start (bin/docker-entrypoint). |
 | `SignalCraft::Plugins::Manifest` | `lib/signal_craft/plugins/manifest.rb` | A validated addon manifest (design specifications/04, Manifest and discovery). |
 | `SignalCraft::Plugins::Registry` | `lib/signal_craft/plugins/registry.rb` | Discovers addons in the plugins directory (/var/www/signalcraft/plugins in a deployment). |
+| `SignalCraft::Plugins::SecretBox` | `lib/signal_craft/plugins/secret_box.rb` | Encrypts credential values in addon config files: AES-256-GCM, a random salt per value, key derived from encryption_primary_keys. |
 
 ## `plugins/bluesky/`
 

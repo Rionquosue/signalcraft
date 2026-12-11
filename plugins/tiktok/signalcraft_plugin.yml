@@ -40,6 +40,3 @@ settings:
 hosts:
   - open.tiktokapis.com
   - www.tiktok.com
-endpoints:
-  api: https://open.tiktokapis.com
-  authorize: https://www.tiktok.com

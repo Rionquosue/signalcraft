@@ -25,10 +25,12 @@ module Accounts
 
     def redirect_uri = app_registration.redirect_uri
 
-    # The provider app's client credentials, decrypted only for this call.
+    # The provider app's client credentials, decrypted only for this call:
+    # the deployment's app from config/plugins/<id>.yml, or the app this
+    # deployment registered on the server (Mastodon).
     def client_credentials
       if app_registration.operator_config?
-        JSON.parse(SignalCraft.settings.provider_app_credentials.to_s.presence || "{}").fetch(app_registration.plugin_id, {})
+        SignalCraft::Plugins::Config.for(app_registration.plugin_id)&.credentials || {}
       else
         JSON.parse(app_registration.client_credentials.to_s)
       end
@@ -44,7 +46,9 @@ module Accounts
     end
 
     def http
-      @http ||= SignalCraft::HttpClient.for_addons
+      # With the addon's rate limits (ProviderRateLimit); account rules apply once there is an account.
+      @http ||= ProviderRateLimit.client(app_registration.plugin_id, account_id: social_account&.id,
+                                                                     app_id: app_registration.id)
     end
   end
 end
@@ -63,6 +67,7 @@ end
 #   endpoint_plugin_id, endpoint_instance_host  Which addon and server `endpoint(name)` resolves for
 #                             (AddonEndpoints::Access).
 #   redirect_uri
-#   client_credentials        The provider app's client credentials, decrypted only for this call.
+#   client_credentials        The provider app's client credentials (config/plugins/<id>.yml or the stored
+#                             registration), decrypted only for this call.
 #   credentials               The account's current credentials (refresh only).
-#   http
+#   http                      The addon HTTP client with its rate limits (ProviderRateLimit).

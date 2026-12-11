@@ -1,14 +1,16 @@
 # Plugin interface and settings standard
 
-How every addon in `plugins/` presents itself to the host: its manifest, the
-URLs it calls, the keys it stores, the clients it builds and the settings it
-asks for. Design specification 04 is authoritative for *what* the contract is;
+How every addon in `plugins/` presents itself to the host: its manifest, its
+API config (the URLs it calls, its app credentials and rate limits), the keys
+it stores, the clients it builds and the settings it asks for. The
+step-by-step guide for authors is `docs/plugins/writing-a-plugin.md`; the
+config file format is `docs/plugins/configuration.md`. Design specification 04 is authoritative for *what* the contract is;
 this standard fixes the *names and formats* the spec leaves open, so that
 every addon reads the same way. When the two disagree, the spec wins and this
 document is corrected.
 
-`test/lib/plugin_standard_test.rb` checks the manifest rules below against
-every addon in `plugins/`. The rules it cannot check (code shape, wording)
+`test/lib/plugin_standard_test.rb` checks the manifest and config rules below
+against every addon in `plugins/`. The rules it cannot check (code shape, wording)
 are for review.
 
 ## 1. Manifest
@@ -35,25 +37,51 @@ target_options:
   ...
 hosts:
   - api.example.com
-endpoints:
-  api: https://api.example.com
-  authorize: https://example.com
+  - example.com
 ```
 
-- **`id`** is the gem's directory name and the key under every deployment
-  setting that is keyed by addon (`provider_app_credentials`,
-  `provider_endpoints`, `provider_budgets`).
+- **`id`** is the gem's directory name and names the addon's config files
+  (`plugins/<id>/config.defaults.yml`, `config/plugins/<id>.yml`).
 - **`entrypoint`** is `Signalcraft<CamelId>::Addon` in
   `lib/signalcraft_<id>/addon.rb`. Relay addons that only declare settings
   for the relay protocol (10) may use a single `lib/<id>.rb`.
 - **`hosts`** lists every host the addon calls, exactly; wildcards only when
   the provider really serves from many subdomains. A host appears here only if
   an endpoint, or account data such as a Bluesky PDS, sends requests to it.
-- **`endpoints`** is required for any addon that makes HTTP calls (section 2).
+  It is the security allowlist: every endpoint in the addon's config must be
+  on one of these hosts (or on a host the operator allowlisted in
+  `outbound_private_hosts`).
+- **No `endpoints` key.** Endpoints moved to the addon's config (section 2);
+  a manifest that still has them fails to load with a pointer to the guide.
 
-## 2. Endpoints
+## 2. API config and endpoints
 
-Every provider base URL comes from the manifest and is read with
+Everything about how an addon talks to its provider lives in
+`plugins/<id>/config.defaults.yml`, shipped with the addon and free of
+secrets, and is copied per deployment to the gitignored
+`config/plugins/<id>.yml` by `bin/rails signalcraft:plugins:config` (the
+migrate role runs it). The full format is in `docs/plugins/configuration.md`:
+
+```yaml
+schema_version: 1
+endpoints:
+  api: https://api.example.com
+  authorize: https://example.com
+credentials:          # names only; values are set per deployment, encrypted
+  client_id: null
+  client_secret: null
+rate_limits:
+  - { name: posts, limit: 100, per_seconds: 900, scope: account, method: POST, path: "/v2/posts" }
+metrics_poll_after: [3600, 21600, 86400, 259200, 604800, 2592000]
+monthly_budget_usd: null
+```
+
+Every addon that makes HTTP requests ships one, with an `api` endpoint and at
+least one rate limit taken from the provider's documentation (a comment cites
+it; where the provider documents none, a conservative cap says so). Relay
+addons ship none.
+
+Every provider base URL comes from this config and is read with
 `context.endpoint(:name)` (`app/services/addon_endpoints.rb`). Addon code has
 no URL constants, no class-level URL overrides, and never stores a base URL in
 credentials or state.
@@ -75,21 +103,29 @@ credentials or state.
 - URLs that come from the provider for one account (a Bluesky PDS from the DID
   document, an upload URL returned by an init call) are data, not endpoints:
   store them with the account or checkpoint and use them as given.
-- Deployments replace any endpoint with the `provider_endpoints` setting. Tests
-  do the same with `use_provider_endpoints("<id>" => { "api" => server.origin })`.
+- Deployments change any endpoint in `config/plugins/<id>.yml`. Tests do the
+  same with `use_provider_endpoints("<id>" => { "api" => server.origin })`, or
+  `use_plugin_config` for any other part of the config.
 
 ## 3. Credentials and keys
 
-### Operator apps (`provider_app_credentials`)
+### Operator apps (`credentials` in the addon's config)
 
-```json
-{ "<id>": { "client_id": "...", "client_secret": "...", "<flag>": true } }
+```yaml
+credentials:
+  client_id: null
+  client_secret: null
+  audited: false        # a true/false flag about the app
 ```
 
 Always `client_id` and `client_secret`, whatever the provider calls them
 (TikTok's `client_key` is sent as `client_key` but configured as
-`client_id`). Extra entries are flags about the app, such as TikTok's
-`audited`. Addons read them from `context.client_credentials`.
+`client_id`). Extra entries are true/false flags about the app, such as
+TikTok's `audited`. The defaults name them with empty values; the deployment
+sets them with `bin/rails "signalcraft:plugins:credential[<id>,client_secret]"`,
+which stores each value encrypted (AES-256-GCM, a random salt per value, the
+key derived from `encryption_primary_keys`). Addons read them, decrypted,
+from `context.client_credentials`.
 
 ### Account credentials (`CredentialSet.credentials`)
 
@@ -205,30 +241,33 @@ Covers manifest `settings` (per workspace, Settings → Plugins) and
 
 ## 7. Deployment settings for addons
 
-Host settings that configure addons (`lib/signal_craft/settings.rb`,
-listed in `docs/variables.md`):
+Anything that varies by addon (endpoints, app credentials, rate limits,
+metrics polling, budgets) is in the addon's config (section 2), never in a
+host setting keyed by addon. The older `provider_endpoints`,
+`provider_app_credentials` and `provider_budgets` settings are read only
+once, to fill a config file created for the first time.
 
-- are named `provider_*` and, when they vary by addon, are maps keyed by addon
-  `id` (`provider_endpoints`, `provider_budgets`, `provider_app_credentials`);
-- accept JSON in the environment and a mapping in `signalcraft.yml`;
-- are secret files (`*_file`) when they contain credentials.
+Host settings that apply to every addon (`outbound_private_hosts`) stay in
+`lib/signal_craft/settings.rb` and `docs/variables.md`.
 
-An addon never reads `SignalCraft.settings` for values that belong in a
-context. The exception is server-wide facts the contract has no context for
+An addon never reads `SignalCraft.settings` or its config file for values
+that belong in a context. The exception is server-wide facts the contract has no context for
 (`public_base_url`, `tracked_links`).
 
 ## 8. Checklist for a new or changed addon
 
-1. Manifest keys in the order above; every host in `hosts`, and every base
-   URL in `endpoints` with an `api`.
-2. No URL constants or `attr_writer` overrides; `context.endpoint` everywhere.
-3. Credential keys from section 3; no URLs, expiry or scopes inside them.
-4. `Client.new(http, base_url, token:)`, or a request method taking the
-   context.
-5. Every setting labelled, with a default where section 6 requires one and
+1. Manifest keys in the order above; every host in `hosts`.
+2. `config.defaults.yml` with every base URL in `endpoints` (an `api`
+   included), credential names without values, and rate limits from the
+   provider's documentation, cited in a comment.
+3. No URL constants or `attr_writer` overrides; `context.endpoint` everywhere.
+4. Credential keys from section 3; no URLs, expiry or scopes inside them.
+5. `Client.new(http, base_url, token:)`, or a request method taking the
+   context; a provider's 429 becomes `RateLimited` with its `retry_at`.
+6. Every setting labelled, with a default where section 6 requires one and
    units in its name.
-6. Tests point endpoints at fakes with `use_provider_endpoints`.
-7. `docs/features/` and, for deployment settings, `docs/variables.md` updated
+7. Tests point endpoints at fakes with `use_provider_endpoints`.
+8. `docs/features/` and, for deployment settings, `docs/variables.md` updated
    in the same commit.
 
 ## 9. Known deviations

@@ -1,5 +1,6 @@
 # X addon (design specifications/02-4). Paid API: each post reserves its
-# estimated cost against PROVIDER_BUDGETS before it is sent.
+# estimated cost against monthly_budget_usd (config/plugins/x.yml) before it
+# is sent.
 id: x
 kind: social
 name: X
@@ -25,6 +26,3 @@ capabilities:
 hosts:
   - api.x.com
   - x.com
-endpoints:
-  api: https://api.x.com
-  authorize: https://x.com

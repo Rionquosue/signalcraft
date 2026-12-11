@@ -1,0 +1,21 @@
+# Shipped API defaults for this addon (docs/plugins/configuration.md). The
+# deployment copy is generated as config/plugins/x.yml by
+# signalcraft:plugins:config; change values there, not here. No secrets here.
+schema_version: 1
+endpoints:
+  api: https://api.x.com
+  authorize: https://x.com
+# The deployment's X app (developer.x.com). Set with
+# bin/rails "signalcraft:plugins:credential[x,client_id]".
+credentials:
+  client_id: null
+  client_secret: null
+rate_limits:
+  # docs.x.com rate limits: POST /2/tweets, 100 per 15 minutes per user and
+  # 10,000 per 24 hours per app.
+  - { name: posts, limit: 100, per_seconds: 900, scope: account, method: POST, path: "/2/tweets" }
+  - { name: posts_app, limit: 10000, per_seconds: 86400, scope: app, method: POST, path: "/2/tweets" }
+# Reads are paid per request: metrics are fetched at 24 hours and 7 days only.
+metrics_poll_after: [86400, 604800]
+# Monthly spend limit in US dollars. Posts are not sent until this is set.
+monthly_budget_usd: null

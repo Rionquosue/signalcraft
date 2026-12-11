@@ -4,7 +4,8 @@ module Publishing
   # Paid-API budgets per addon and calendar month (design specifications/02,
   # Retries and rate limits; 08, provider_usage). Before submission the
   # estimate is reserved under a lock on the month's row, only if committed +
-  # reserved + estimate stays within PROVIDER_BUDGETS; after the provider
+  # reserved + estimate stays within the addon's monthly_budget_usd
+  # (config/plugins/<id>.yml); after the provider
   # answers it moves to committed, and an attempt that sent nothing releases
   # it. An addon is paid when it implements `estimate_cost`; with no budget
   # set for it, it does not publish.
@@ -13,7 +14,7 @@ module Publishing
 
     def paid?(addon) = addon.respond_to?(:estimate_cost)
 
-    def limit_micros(plugin_id) = SignalCraft.settings.provider_budgets[plugin_id.to_s]
+    def limit_micros(plugin_id) = SignalCraft::Plugins::Config.for(plugin_id)&.monthly_budget_micros
 
     def period_start(now) = now.utc.to_date.beginning_of_month
 

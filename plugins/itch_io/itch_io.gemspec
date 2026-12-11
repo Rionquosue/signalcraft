@@ -6,7 +6,7 @@ Gem::Specification.new do |spec|
   spec.summary = "itch.io store addon for SignalCraft"
   spec.authors = ["SignalCraft"]
   spec.license = "Nonstandard"
-  spec.files = Dir["lib/**/*.rb", "signalcraft_plugin.yml"]
+  spec.files = Dir["lib/**/*.rb", "signalcraft_plugin.yml", "config.defaults.yml"]
   spec.require_paths = ["lib"]
   spec.required_ruby_version = ">= 3.3"
 end

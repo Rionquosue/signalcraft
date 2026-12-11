@@ -64,10 +64,27 @@ class Settings::PluginsControllerTest < ActionDispatch::IntegrationTest
     refute_includes response.body, "s3cret"
   end
 
+  test "the deployment's API settings are shown read-only, credentials only as set or not set" do
+    with_plugin_config("bluesky", credentials: { "client_id" => "visible-nowhere", "client_secret" => nil },
+                                  rate_limits: [{ "name" => "posts", "limit" => 1666, "per_seconds" => 3600, "scope" => "account" }]) do
+      get edit_settings_plugin_path("bluesky")
+    end
+    assert_response :success
+    assert_includes response.body, "Deployment API settings"
+    assert_includes response.body, "https://video.bsky.app"
+    assert_includes response.body, "1,666 requests per hour"
+    assert_match(/client_id.*Set/m, response.body)
+    assert_match(/client_secret.*Not set/m, response.body)
+    refute_includes response.body, "visible-nowhere"
+    assert_select "form input[name^='deployment']", 0, "nothing here edits the deployment's config"
+  end
+
   test "only owners can manage plugins" do
     sign_in_as users(:bob)
     get settings_plugins_path
     assert_redirected_to root_path
+    get edit_settings_plugin_path("bluesky")
+    assert_redirected_to root_path, "the deployment's API settings need the Plugins permission too"
     post disable_settings_plugin_path("bluesky"), params: { workspace_id: workspaces(:studio).id }
     assert_redirected_to root_path
   end
@@ -83,4 +100,5 @@ end
 #   test "owners see each addon with its impact and can disable and enable it"
 #   test "addons that failed to load are shown with the problem and cannot be enabled"
 #   test "declarative settings are validated, and secrets are encrypted and never shown"
+#   test "the deployment's API settings are shown read-only, credentials only as set or not set"
 #   test "only owners can manage plugins"

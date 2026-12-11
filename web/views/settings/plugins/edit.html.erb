@@ -37,3 +37,42 @@
     <%= link_to "Cancel", settings_plugins_path(workspace_id: @workspace.id), class: "button" %>
   <% end %>
 </div>
+
+<div class="card narrow">
+  <h2>Deployment API settings</h2>
+  <p class="sub">Set for the whole deployment by its operator in config/plugins/<%= @plugin.plugin_id %>.yml. Read-only here.</p>
+  <% if @deployment_config_problems %>
+    <p>This addon's config file has problems, so it can't reach its provider until the operator fixes them:</p>
+    <ul>
+      <% @deployment_config_problems.each do |problem| %><li><%= problem %></li><% end %>
+    </ul>
+  <% elsif @deployment_config.nil? %>
+    <p class="sub">This addon makes no requests of its own, so it has no API settings.</p>
+  <% else %>
+    <% config = @deployment_config %>
+    <dl class="details">
+      <% config.endpoints.each do |name, url| %>
+        <dt>Endpoint: <%= name %></dt>
+        <dd><%= url == SignalCraft::Plugins::Config::INSTANCE ? "The server each account signs in to" : url %></dd>
+      <% end %>
+      <% config.credential_status.each do |key, status| %>
+        <dt>App credential: <%= key %></dt>
+        <dd><%= status == true ? "Set" : (status == false ? "Not set" : status) %></dd>
+      <% end %>
+      <% config.rate_limits.each do |rule| %>
+        <dt>Rate limit: <%= rule["name"] %></dt>
+        <dd>
+          <%= number_with_delimiter(rule["limit"]) %> requests per <%= plugin_duration(rule["per_seconds"], per: true) %>,
+          <%= rule["scope"] == "app" ? "for the whole deployment" : "per account" %><% if rule["method"] || rule["path"] %>
+            (<%= [rule["method"], rule["path"]].compact.join(" ") %>)<% end %>
+        </dd>
+      <% end %>
+      <% if config.metrics_poll_after %>
+        <dt>Metrics polled</dt>
+        <dd><%= config.metrics_poll_after.map { |age| plugin_duration(age) }.to_sentence %> after publishing</dd>
+      <% end %>
+      <dt>Monthly budget</dt>
+      <dd><%= config.monthly_budget_micros ? number_to_currency(config.monthly_budget_micros / 1_000_000.0) : "None set" %></dd>
+    </dl>
+  <% end %>
+</div>

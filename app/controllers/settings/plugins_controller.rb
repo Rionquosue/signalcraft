@@ -26,10 +26,12 @@ module Settings
 
     def edit
       @enablement = WorkspacePlugin.for(@workspace, @plugin)
+      load_deployment_config
     end
 
     def update
       @enablement = WorkspacePlugin.for(@workspace, @plugin)
+      load_deployment_config
       @enablement.save! if @enablement.new_record?
       @enablement.update_settings!(settings_params, by: current_user)
       redirect_to settings_plugins_path(workspace_id: @workspace.id), notice: "#{plugin_name} settings saved."
@@ -66,6 +68,14 @@ module Settings
 
     def plugin_name = @plugin.manifest["name"] || @plugin.plugin_id
 
+    # The deployment's API settings for the addon (config/plugins/<id>.yml),
+    # shown read-only: credentials only as set or not set, never decrypted.
+    def load_deployment_config
+      @deployment_config = SignalCraft::Plugins::Config.for(@plugin.plugin_id)
+    rescue SignalCraft::Plugins::Config::Invalid => e
+      @deployment_config_problems = e.errors
+    end
+
     def toggle!(enabled)
       enablement = WorkspacePlugin.for(@workspace, @plugin)
       enablement.update!(enabled: enabled, enabler: (current_user if enabled), enabled_at: (Time.current if enabled),
@@ -97,5 +107,6 @@ end
 #   set_workspace
 #   set_plugin
 #   plugin_name
+#   load_deployment_config    The addon's config/plugins/<id>.yml, read-only; credentials as set or not set.
 #   toggle!(enabled)
 #   settings_params

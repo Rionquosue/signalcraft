@@ -1,0 +1,16 @@
+# Shipped API defaults for this addon (docs/plugins/configuration.md). The
+# deployment copy is generated as config/plugins/mastodon.yml by
+# signalcraft:plugins:config; change values there, not here. No secrets here.
+schema_version: 1
+endpoints:
+  api: instance            # the server the account signs in to
+# Mastodon apps are registered per server when someone connects, so the
+# deployment keeps no app credentials here.
+rate_limits:
+  # docs.joinmastodon.org/api/rate-limits: 300 requests per 5 minutes per account.
+  - { name: requests, limit: 300, per_seconds: 300, scope: account }
+  # Media uploads: 30 per 30 minutes per account.
+  - { name: media_uploads, limit: 30, per_seconds: 1800, scope: account, method: POST, path: "/api/v*/media" }
+# Metrics polls, in seconds after publishing: 1 h, 6 h, 24 h, 3 d, 7 d, 30 d.
+metrics_poll_after: [3600, 21600, 86400, 259200, 604800, 2592000]
+monthly_budget_usd: null

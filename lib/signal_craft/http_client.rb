@@ -38,8 +38,11 @@ module SignalCraft
     REDIRECTS = [301, 302, 303, 307, 308].freeze
 
     # The client every addon context gets, with the operator's allowlist.
-    def self.for_addons
-      new(allowed_private_hosts: Array(SignalCraft.settings.outbound_private_hosts))
+    # `before_request` is called as (method, uri) before each request,
+    # redirects included; raising stops the request before anything is sent
+    # (ProviderRateLimit).
+    def self.for_addons(before_request: nil)
+      new(allowed_private_hosts: Array(SignalCraft.settings.outbound_private_hosts), before_request: before_request)
     end
     # Ranges never reachable from addons unless the host is allowlisted.
     BLOCKED_RANGES = %w[
@@ -49,7 +52,7 @@ module SignalCraft
     ].map { |range| IPAddr.new(range) }.freeze
 
     def initialize(allowed_private_hosts: [], connect_timeout: 5, read_timeout: 30, overall_timeout: 120,
-                   max_body_bytes: 10 * 1024 * 1024, max_redirects: 5, resolver: Resolv)
+                   max_body_bytes: 10 * 1024 * 1024, max_redirects: 5, resolver: Resolv, before_request: nil)
       @allowed = allowed_private_hosts.map { |host| host.to_s.downcase }.to_set
       @connect_timeout = connect_timeout
       @read_timeout = read_timeout
@@ -57,6 +60,7 @@ module SignalCraft
       @max_body_bytes = max_body_bytes
       @max_redirects = max_redirects
       @resolver = resolver
+      @before_request = before_request
     end
 
     %w[get post put patch delete head].each do |verb|
@@ -90,6 +94,7 @@ module SignalCraft
       uri = URI(url.to_s)
 
       (@max_redirects + 1).times do
+        @before_request&.call(method, uri)
         response = perform(method, uri, headers, body, max_body_bytes, deadline, &block)
         location = response.headers["location"]
         return response unless REDIRECTS.include?(response.status) && location
@@ -282,7 +287,8 @@ end
 #   success?
 #   json
 #   REDIRECTS
-#   self.for_addons           The client every addon context gets, with the operator's allowlist.
+#   self.for_addons(before_request:)  The client every addon context gets, with the operator's allowlist;
+#                             `before_request` runs before each request (ProviderRateLimit).
 #   BLOCKED_RANGES            Ranges never reachable from addons unless the host is allowlisted.
 #   initialize
 #   request                   Performs a request, following redirects.

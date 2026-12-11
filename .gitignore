@@ -25,6 +25,7 @@
 # Operator configuration and secrets are deployment-specific.
 /config/signalcraft.yml
 /config/secrets/*
+/config/plugins/
 !/config/secrets/README.md
 
 # First-party addons are tracked; the build-time fingerprint is not.

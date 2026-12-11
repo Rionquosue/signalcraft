@@ -3,7 +3,8 @@
 #
 # 1. Refuse to start if the plugins directory differs from the image build.
 # 2. Validate operator configuration; every problem is printed at once.
-# 3. For the migrate role, run migrations and sync addon records.
+# 3. For the migrate role, run migrations, write each addon's config file
+#    (config/plugins/<id>.yml) and sync addon records.
 
 cd /var/www/signalcraft
 
@@ -30,6 +31,7 @@ ruby -e '
 
 if [ "$1" = "migrate" ]; then
   ./bin/rails db:migrate
+  ./bin/rails signalcraft:plugins:config
   exec ./bin/rails signalcraft:plugins:sync
 fi
 

@@ -48,8 +48,3 @@ hosts:
   - oauth2.googleapis.com
   - www.googleapis.com
   - youtubeanalytics.googleapis.com
-endpoints:
-  api: https://www.googleapis.com
-  analytics: https://youtubeanalytics.googleapis.com
-  token: https://oauth2.googleapis.com
-  authorize: https://accounts.google.com

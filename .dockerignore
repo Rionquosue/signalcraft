@@ -22,4 +22,5 @@
 # Operator configuration and secrets are mounted at runtime, never baked in.
 /config/signalcraft.yml
 /config/secrets/*
+/config/plugins/
 !/config/secrets/README.md

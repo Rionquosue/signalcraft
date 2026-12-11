@@ -25,5 +25,3 @@ settings:
     default: 0
 hosts:
   - api.creators.jinxxy.com
-endpoints:
-  api: https://api.creators.jinxxy.com/v1

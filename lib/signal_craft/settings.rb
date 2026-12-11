@@ -115,13 +115,16 @@ module SignalCraft
                                                Applebot SkypeUriPreview Iframely curl python-requests].freeze
 
     # --- Providers ------------------------------------------------------------------------
+    # The next three are superseded by each addon's config/plugins/<id>.yml
+    # (SignalCraft::Plugins::Config). signalcraft:plugins:config reads them
+    # once, to fill a file it creates for the first time; nothing else does.
+    #
     # Monthly spend limit in US dollars per paid provider, e.g. { "x" => 25 }.
     define :provider_budgets, :budget_map, default: {}
     # Operator-registered provider apps (credentials_source operator_config),
     # as JSON: { "x": { "client_id": "...", "client_secret": "..." }, ... }.
     define :provider_app_credentials, :string, secret: true
-    # Replacements for addon endpoints (04, Manifest: endpoints), e.g. to go
-    # through a proxy or reach a test server: { "x": { "api": "https://..." } }.
+    # Replacement addon endpoints: { "x": { "api": "https://..." } }.
     define :provider_endpoints, :endpoint_map, default: {}
     # Private hosts addons may reach, such as a LAN-only Mastodon instance
     # (02, Security and operations). Everything private is blocked otherwise.

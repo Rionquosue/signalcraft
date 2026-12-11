@@ -4,12 +4,17 @@ module Metrics
   # Fetches metrics for published targets that are due (design
   # specifications/09, Polling schedule): up to 100 posts per account per
   # call, one snapshot row per reported metric, the poll's cost recorded and
-  # counted against a paid provider's budget. A failed poll delays that
-  # post's next poll by an hour; it never changes the publish state.
+  # counted against a paid provider's budget. A failed poll is retried after
+  # 1, 2 and then 4 hours; after MAX_ERRORS failures at one stage the post
+  # moves on to its next scheduled poll, so a provider that keeps failing is
+  # not called every hour forever. Accounts the provider throttled
+  # (ProviderThrottle) are not polled until the throttle ends. Polling never
+  # changes the publish state.
   class Poller
     SP = SignalCraft::SocialPublisher
     BATCH = 100
     RETRY_DELAY = 1.hour
+    MAX_ERRORS = 3
 
     def initialize(now: Time.current)
       @now = now
@@ -30,9 +35,18 @@ module Metrics
       addon = Publishing::Addons.publisher_for(account.plugin)
       return 0 unless addon.respond_to?(:fetch_metrics) && account.connected?
 
+      # The provider asked to wait: poll again when the throttle ends.
+      if (retry_at = ProviderThrottle.blocking_until(account, now: @now))
+        PostTarget.where(id: targets.map(&:id)).update_all(metrics_next_poll_at: retry_at)
+        return 0
+      end
+
       posts = targets.map { |t| SP::PublishedPost.new(remote_post_id: t.remote_post_id, published_at: t.published_at, target_id: t.id) }
       begin
         result = addon.fetch_metrics(context: Context.new(account), published_posts: posts)
+      rescue SP::RateLimited => e
+        rate_limited(account, targets, e)
+        return 0
       rescue SP::Error, SignalCraft::HttpClient::Error => e
         targets.each { |target| record_error(target, e) }
         return targets.size
@@ -67,7 +81,23 @@ module Metrics
       code = (error.respond_to?(:provider_code) && error.provider_code.presence) || error.class.name.demodulize
       PostMetricPoll.create!(post_target: target, stage: target.metrics_stage, polled_at: @now, outcome: "error",
                              error_code: code.to_s[0, 64])
-      target.update_columns(metrics_next_poll_at: @now + RETRY_DELAY)
+      errors = PostMetricPoll.where(post_target: target, stage: target.metrics_stage, outcome: "error").count
+      if errors >= MAX_ERRORS
+        # Give up on this stage; the next scheduled poll still happens.
+        next_stage = target.metrics_stage + 1
+        target.update_columns(metrics_stage: next_stage,
+                              metrics_next_poll_at: Schedule.poll_at(target.social_account.plugin, target.published_at, next_stage))
+      else
+        target.update_columns(metrics_next_poll_at: @now + (RETRY_DELAY * (2**(errors - 1))))
+      end
+    end
+
+    # A rate limit (the provider's, or SignalCraft's own from the addon's
+    # config) is not a failure: record it for the account and wait.
+    def rate_limited(account, targets, error)
+      retry_at = [error.retry_at || (@now + RETRY_DELAY), @now + 1.minute].max
+      ProviderThrottle.record!(account, scope: error.scope, retry_at: retry_at, now: @now)
+      PostTarget.where(id: targets.map(&:id)).update_all(metrics_next_poll_at: retry_at)
     end
 
     # Paid reads count toward the provider's monthly usage (02-4, 09).
@@ -87,11 +117,13 @@ end
 # Metrics::Poller (this file)
 #   SP
 #   BATCH
-#   RETRY_DELAY
+#   RETRY_DELAY               The first retry after a failed poll; doubled after each further failure.
+#   MAX_ERRORS                Failed polls at one stage before the post moves on to its next stage.
 #   initialize(now: Time.current)
 #   run(limit: 500)           Returns how many posts were polled.
 #   (private)
 #   poll(account, targets)
 #   store(target, result, cost)
-#   record_error(target, error)
+#   record_error(target, error)  Retries after 1, 2, 4 hours; after MAX_ERRORS moves on to the next stage.
+#   rate_limited(account, targets, error)  Records the throttle and waits until it ends.
 #   record_cost(account, micros)  Paid reads count toward the provider's monthly usage (02-4, 09).

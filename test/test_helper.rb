@@ -1,6 +1,7 @@
 ENV["RAILS_ENV"] ||= "test"
 require_relative "../config/environment"
 require "rails/test_help"
+require "tmpdir"
 
 Dir[File.expand_path("support/**/*.rb", __dir__)].each { |file| require file }
 
@@ -118,7 +119,7 @@ end
 module AddonHttpHelper
   def with_addon_http(http)
     original = SignalCraft::HttpClient.method(:for_addons)
-    SignalCraft::HttpClient.define_singleton_method(:for_addons) { http }
+    SignalCraft::HttpClient.define_singleton_method(:for_addons) { |**| http }
     yield
   ensure
     SignalCraft::HttpClient.define_singleton_method(:for_addons, original)
@@ -152,21 +153,50 @@ module SettingsHelper
     settings.instance_variable_set(:@values, original)
   end
 
-  # Points addons' endpoints at test servers for the rest of the test
-  # (provider_endpoints), e.g. { "x" => { "api" => server.origin } }.
+  # Replaces parts of an addon's config (config/plugins/<id>.yml) for the
+  # rest of the test, starting from its shipped defaults, e.g.
+  # use_plugin_config("x", credentials: { "client_id" => "id" }, monthly_budget_usd: 25).
+  # Values are used as given: nothing is validated or encrypted.
+  def use_plugin_config(plugin_id, **changes)
+    config = SignalCraft::Plugins::Config
+    plugin_id = plugin_id.to_s
+    @plugin_configs ||= {}
+    base = @plugin_configs[plugin_id] || config.read_yaml(config.defaults_path(plugin_id)) || {}
+    data = base.merge(changes.transform_keys(&:to_s)) do |_key, old, new|
+      old.is_a?(Hash) && new.is_a?(Hash) ? old.merge(new.transform_keys(&:to_s)) : new
+    end
+    @plugin_configs[plugin_id] = data
+    config.override!(plugin_id, config.new(plugin_id, data))
+  end
+
+  # The same for the block only.
+  def with_plugin_config(plugin_id, **changes)
+    before = @plugin_configs&.dup
+    use_plugin_config(plugin_id, **changes)
+    yield
+  ensure
+    @plugin_configs = before
+    config = SignalCraft::Plugins::Config
+    previous = before&.dig(plugin_id.to_s)
+    previous ? config.override!(plugin_id, config.new(plugin_id.to_s, previous)) : config.clear_override!(plugin_id)
+  end
+
+  # Points addons' endpoints at test servers for the rest of the test, e.g.
+  # { "x" => { "api" => server.origin } }.
   def use_provider_endpoints(map)
-    settings = SignalCraft.settings
-    current = settings.instance_variable_get(:@values)
-    @settings_before_endpoints ||= current
-    merged = current[:provider_endpoints].merge(map) { |_id, old, new| old.merge(new) }
-    settings.instance_variable_set(:@values, current.merge(provider_endpoints: merged).freeze)
+    map.each { |plugin_id, endpoints| use_plugin_config(plugin_id, endpoints: endpoints) }
   end
 
   def after_teardown
-    SignalCraft.settings.instance_variable_set(:@values, @settings_before_endpoints) if @settings_before_endpoints
+    SignalCraft::Plugins::Config.clear_overrides!
+    @plugin_configs = nil
     super
   end
 end
+
+# Tests read each addon's shipped defaults, never a config/plugins/<id>.yml
+# generated in this checkout for development.
+SignalCraft::Plugins::Config.directory = Pathname(Dir.mktmpdir("signalcraft-plugin-config"))
 
 class ActiveSupport::TestCase
   include SettingsHelper
@@ -245,6 +275,8 @@ end
 #
 # SettingsHelper
 #   with_settings(**overrides)
+#   use_plugin_config(plugin_id, **changes)  Replaces parts of an addon's config for the rest of the test.
+#   with_plugin_config(plugin_id, **changes)  The same for the block only.
 #   use_provider_endpoints(map)  Points addons' endpoints at test servers for the rest of the test.
 #   after_teardown
 #

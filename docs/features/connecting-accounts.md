@@ -25,9 +25,10 @@ posts to that account wait until it's reconnected.
   (`oauth_states.addon_state`, schema 1.6).
 - **Provider apps:** the first Connect for a server creates its app
   registration. Mastodon registers an app on each server (`register_app`);
-  X, YouTube, TikTok and Instagram use the operator's app from
-  `provider_app_credentials`, and without an entry there the page says the
-  server isn't set up for that provider.
+  X, YouTube, TikTok and Instagram use the operator's app from the
+  `credentials` in `config/plugins/<id>.yml` (encrypted; set with
+  `signalcraft:plugins:credential`), and without a `client_id` there the page
+  says the server isn't set up for that provider.
 - **Leaving for the provider:** browsers check the page's `form-action`
   policy against the redirect after Connect, so the Accounts page allows
   any HTTPS origin there; other pages keep `'self'`.
@@ -54,7 +55,8 @@ posts to that account wait until it's reconnected.
 ## Settings
 
 `encryption_primary_keys` (several during rotation),
-`encryption_key_derivation_salt`, `provider_app_credentials`.
+`encryption_key_derivation_salt`; app credentials per addon in
+`config/plugins/<id>.yml` (`docs/plugins/configuration.md`).
 
 ## Tests
 

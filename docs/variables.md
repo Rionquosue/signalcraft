@@ -39,11 +39,11 @@ YAML or `<KEY>_FILE` in the environment.
 | `media_library_path` / `MEDIA_LIBRARY_PATH` | string | The pooled media library (02, Media library); a relative path is taken from the app root. Default `/var/www/signalcraft/medialibrary`. | `app/services/media/library.rb`, `bin/dev-config` |
 | `media_processing_deadline_minutes` / `MEDIA_PROCESSING_DEADLINE_MINUTES` | integer | Processing requests active longer than this are abandoned (11-5). Default `60`. | `app/services/media/processor.rb` |
 | `missed_schedule_grace_seconds` / `MISSED_SCHEDULE_GRACE_SECONDS` | integer | Default `900`. | `app/services/scheduling/lateness.rb`, `app/models/channel_queue.rb` |
-| `outbound_private_hosts` / `OUTBOUND_PRIVATE_HOSTS` | list | Private hosts addons may reach, such as a LAN-only Mastodon instance (02, Security and operations). Everything private is blocked otherwise. | `lib/signal_craft/http_client.rb` |
+| `outbound_private_hosts` / `OUTBOUND_PRIVATE_HOSTS` | list | Private hosts addons may reach, such as a LAN-only Mastodon instance (02, Security and operations), and the only hosts outside a manifest's `hosts` that an addon config's endpoints may name (a proxy, a test server). Everything private is blocked otherwise. | `lib/signal_craft/http_client.rb`, `lib/signal_craft/plugins/config.rb` |
 | `password_hash_algorithm` / `PASSWORD_HASH_ALGORITHM` | enum | Default `"bcrypt"`. | `config/initializers/passwords.rb` |
-| `provider_app_credentials` / `PROVIDER_APP_CREDENTIALS` | string | Operator-registered provider apps (credentials_source operator_config), as JSON: { "x": { "client_id": "...", "client_secret": "..." }, ... }; every addon uses these names (an older TikTok `client_key` is still read). Secret: read only from `provider_app_credentials_file` / `PROVIDER_APP_CREDENTIALS_FILE`. | `app/services/accounts/auth_context.rb` |
-| `provider_budgets` / `PROVIDER_BUDGETS` | budget_map | Monthly spend limit in US dollars per paid provider, e.g. { "x" => 25 }. Default `{}`. | `app/services/publishing/budget.rb` |
-| `provider_endpoints` / `PROVIDER_ENDPOINTS` | endpoint_map | Replacement base URLs for addon endpoints, per addon and endpoint name (the names in each manifest's `endpoints`), as JSON or YAML: { "x": { "api": "https://proxy.example.org/x" } }. For proxies and test servers; unset endpoints keep the manifest's URL. Default `{}`. | `app/services/addon_endpoints.rb` |
+| `provider_app_credentials` / `PROVIDER_APP_CREDENTIALS` | string | **Superseded** by `credentials` in `config/plugins/<id>.yml`. Read once by `signalcraft:plugins:config` to fill a config file it creates for the first time (an older TikTok `client_key` becomes `client_id`), then encrypted there; nothing else reads it. JSON: { "x": { "client_id": "...", "client_secret": "..." } }. Secret: read only from `provider_app_credentials_file` / `PROVIDER_APP_CREDENTIALS_FILE`. | `lib/signal_craft/plugins/config.rb` |
+| `provider_budgets` / `PROVIDER_BUDGETS` | budget_map | **Superseded** by `monthly_budget_usd` in `config/plugins/<id>.yml`; read once, the same way. US dollars per addon, e.g. { "x" => 25 }. Default `{}`. | `lib/signal_craft/plugins/config.rb` |
+| `provider_endpoints` / `PROVIDER_ENDPOINTS` | endpoint_map | **Superseded** by `endpoints` in `config/plugins/<id>.yml`; read once, the same way. { "x": { "api": "https://proxy.example.org/x" } }. Default `{}`. | `lib/signal_craft/plugins/config.rb` |
 | `provider_pending_timeout_seconds` / `PROVIDER_PENDING_TIMEOUT_SECONDS` | integer | Default `3600`. | `app/services/publishing/claimer.rb` |
 | `public_base_url` / `PUBLIC_BASE_URL` | url | Required. | `app/controllers/relay_pull_controller.rb`, `app/controllers/integrations_controller.rb`, `app/services/accounts/connection.rb`, `app/models/tracked_link.rb`, `app/models/relay_media_grant.rb`, `config/application.rb`, `config/environments/production.rb` |
 | `public_media_base_url` / `PUBLIC_MEDIA_BASE_URL` | url | — | `app/models/signed_media_url.rb` |
@@ -93,9 +93,21 @@ deployment secrets by `bin/setup-deploy`. None are committed.
 | `config/secrets/encryption_key_derivation_salt` | `encryption_key_derivation_salt` setting. | `bin/dev-config`, `bin/setup-deploy` |
 | `config/secrets/encryption_primary_keys` | `encryption_primary_keys` setting (one key per line during rotation). | `bin/dev-config`, `bin/setup-deploy` |
 | `config/secrets/ffmpeg_api_key` | `ffmpeg_api_key` setting: this app's key for the FFmpeg service. | `bin/setup-deploy` |
-| `config/secrets/provider_app_credentials` | `provider_app_credentials` setting (JSON). | Operator-supplied |
+| `config/secrets/provider_app_credentials` | `provider_app_credentials` setting (JSON); superseded, read once to fill new addon config files. Delete it once `config/plugins/` holds the credentials. | Operator-supplied |
 | `config/secrets/secret_key_base` | `secret_key_base` setting. | `bin/dev-config`, `bin/setup-deploy` |
 | `deploy/secrets/ffmpeg_api_keys.json` | The FFmpeg service's accepted consumer keys. | `deploy/compose.yaml`, `bin/setup-deploy` |
+
+## Addon config files
+
+One per addon that makes HTTP requests, in `config/plugins/` (development) or
+`deploy/config/plugins/` (Compose, mounted at `/var/www/signalcraft/config/plugins`,
+writable only by the migrate role). Gitignored. Format and every key:
+`docs/plugins/configuration.md`.
+
+| File | Use | Written by |
+|---|---|---|
+| `plugins/<id>/config.defaults.yml` | The addon's shipped defaults: `endpoints`, credential names, `rate_limits`, `metrics_poll_after`, `monthly_budget_usd`. No secrets. Committed with the addon. | The addon's author |
+| `config/plugins/<id>.yml` | The deployment's copy, mode 0600. Values set here are kept when it is regenerated; `credentials` values are encrypted (`enc:v1:`, AES-256-GCM, a random salt per value, key derived from `encryption_primary_keys`). | `bin/rails signalcraft:plugins:config` (migrate role), `bin/rails "signalcraft:plugins:credential[<id>,<key>]"` |
 
 ## Recurring jobs
 

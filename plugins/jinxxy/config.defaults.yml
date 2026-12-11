@@ -1,0 +1,11 @@
+# Shipped API defaults for this addon (docs/plugins/configuration.md). The
+# deployment copy is generated as config/plugins/jinxxy.yml by
+# signalcraft:plugins:config; change values there, not here. No secrets here.
+schema_version: 1
+endpoints:
+  api: https://api.creators.jinxxy.com/v1
+rate_limits:
+  # api.creators.jinxxy.com/v1/docs documents no limit; a conservative cap
+  # per connected store.
+  - { name: requests, limit: 60, per_seconds: 60, scope: account }
+monthly_budget_usd: null

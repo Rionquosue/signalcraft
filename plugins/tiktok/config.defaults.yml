@@ -1,0 +1,21 @@
+# Shipped API defaults for this addon (docs/plugins/configuration.md). The
+# deployment copy is generated as config/plugins/tiktok.yml by
+# signalcraft:plugins:config; change values there, not here. No secrets here.
+schema_version: 1
+endpoints:
+  api: https://open.tiktokapis.com
+  authorize: https://www.tiktok.com
+# The deployment's TikTok app (developers.tiktok.com). `audited` is true once
+# TikTok has audited the app; unaudited apps can only post privately.
+credentials:
+  client_id: null
+  client_secret: null
+  audited: false
+rate_limits:
+  # developers.tiktok.com Content Posting API: publish requests per user token
+  # per minute. (The 5-per-day pending-share limit applies to inbox uploads,
+  # which this addon does not use.)
+  - { name: publish_init, limit: 6, per_seconds: 60, scope: account, method: POST, path: "/v2/post/publish/*/init/" }
+# Metrics polls, in seconds after publishing: 1 h, 6 h, 24 h, 3 d, 7 d, 30 d.
+metrics_poll_after: [3600, 21600, 86400, 259200, 604800, 2592000]
+monthly_budget_usd: null

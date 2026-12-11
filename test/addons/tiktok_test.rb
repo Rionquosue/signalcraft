@@ -25,13 +25,13 @@ class TiktokAddonTest < ActionDispatch::IntegrationTest
     SignalcraftTiktok::Addon.single_chunk_limit = nil
   end
 
-  def with_tiktok(audited: false, id_name: "client_id", &block)
-    client = { "tiktok" => { id_name => "tt-key", "client_secret" => "tt-secret", "audited" => audited } }.to_json
-    with_settings(provider_app_credentials: client) { with_addon_http(@http, &block) }
+  def with_tiktok(audited: false, &block)
+    client = { "client_id" => "tt-key", "client_secret" => "tt-secret", "audited" => audited }
+    with_plugin_config("tiktok", credentials: client) { with_addon_http(@http, &block) }
   end
 
-  def connect!(audited: false, id_name: "client_id")
-    with_tiktok(audited: audited, id_name: id_name) do
+  def connect!(audited: false)
+    with_tiktok(audited: audited) do
       post integration_connect_path("tiktok"), params: { workspace_id: workspaces(:studio).id }
       state = URI.decode_www_form(URI(response.location).query).to_h["state"]
       get integration_callback_path("tiktok"), params: { state: state, code: "any" }
@@ -60,11 +60,10 @@ class TiktokAddonTest < ActionDispatch::IntegrationTest
     target.reload
   end
 
-  test "the operator's client ID is sent as TikTok's client key, and the older client_key name still works" do
-    %w[client_id client_key].each do |id_name|
-      connect!(id_name: id_name)
-      assert_equal ["tt-key", "tt-secret"], @api.token_forms.last.values_at("client_key", "client_secret"), id_name
-    end
+  # An older client_key name is renamed when the config file is first generated (Plugins::ConfigTest).
+  test "the operator's client ID is sent as TikTok's client key" do
+    connect!
+    assert_equal ["tt-key", "tt-secret"], @api.token_forms.last.values_at("client_key", "client_secret")
   end
 
   test "chunking follows TikTok's rules at the boundaries" do
@@ -234,8 +233,7 @@ class TiktokAddonTest < ActionDispatch::IntegrationTest
     registration = PluginAppRegistration.create!(plugin_id: "youtube", instance_host: api.origin,
                                                   credentials_source: "operator_config",
                                                   redirect_uri: "https://localhost/integrations/youtube/callback")
-    settings = { "youtube" => { "client_id" => "google-client", "client_secret" => "google-secret" } }.to_json
-    with_settings(provider_app_credentials: settings) do
+    with_plugin_config("youtube", credentials: { "client_id" => "google-client", "client_secret" => "google-secret" }) do
       with_addon_http(@http) do
         post integration_connect_path("youtube"), params: { workspace_id: workspaces(:studio).id }
         oauth_state = URI.decode_www_form(URI(response.location).query).to_h.fetch("state")
@@ -274,11 +272,11 @@ end
 # ============================================================================
 #
 # TiktokAddonTest (this file)
-#   with_tiktok(audited: false, id_name: "client_id", &block)
-#   connect!(audited: false, id_name: "client_id")
+#   with_tiktok(audited: false, &block)
+#   connect!(audited: false)
 #   video!(size)
 #   publish!(account, asset, caption: "Dance #fyp", rounds: 6)
-#   test "the operator's client ID is sent as TikTok's client key, and the older client_key name still works"
+#   test "the operator's client ID is sent as TikTok's client key"
 #   test "chunking follows TikTok's rules at the boundaries"
 #   test "an unaudited app posts privately, uploading every chunk with its range"
 #   test "an expired upload URL starts a new upload"

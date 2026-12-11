@@ -855,6 +855,21 @@ CREATE TABLE public.processing_requests (
 
 
 --
+-- Name: provider_request_windows; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.provider_request_windows (
+    plugin_id text NOT NULL,
+    rule text NOT NULL,
+    scope_key text NOT NULL,
+    window_start timestamp with time zone NOT NULL,
+    requests integer DEFAULT 0 NOT NULL,
+    expires_at timestamp with time zone NOT NULL,
+    CONSTRAINT provider_request_windows_requests_check CHECK ((requests >= 0))
+);
+
+
+--
 -- Name: provider_throttles; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -2485,6 +2500,14 @@ ALTER TABLE ONLY public.processing_requests
 
 
 --
+-- Name: provider_request_windows provider_request_windows_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.provider_request_windows
+    ADD CONSTRAINT provider_request_windows_pkey PRIMARY KEY (plugin_id, rule, scope_key, window_start);
+
+
+--
 -- Name: provider_throttles provider_throttles_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -3529,6 +3552,13 @@ CREATE INDEX processing_requests_due_idx ON public.processing_requests USING btr
 --
 
 CREATE INDEX processing_requests_remote_cleanup_idx ON public.processing_requests USING btree (updated_at) WHERE ((remote_job_id IS NOT NULL) AND (remote_deleted_at IS NULL) AND (state = ANY (ARRAY['completed'::text, 'failed'::text, 'abandoned'::text])));
+
+
+--
+-- Name: provider_request_windows_expiry; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX provider_request_windows_expiry ON public.provider_request_windows USING btree (expires_at);
 
 
 --
@@ -4803,6 +4833,7 @@ ALTER TABLE ONLY public.workspace_plugins
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261211000001'),
 ('20261208000001'),
 ('20261207000002'),
 ('20261207000001'),

@@ -10,7 +10,7 @@ are in `for_agents/script_structure.md`.
 3. **Everything that draws UI goes in `web/`**: templates in `web/views/`, view helpers in `web/helpers/`, styles in `web/stylesheets/` (one file per area, design tokens in `tokens.css`) and browser JavaScript in `web/javascript/`. Shared UI pieces are partials in `web/views/ui/`. Controllers stay in `app/controllers/`; they handle requests but draw nothing.
 4. **Services** go in `app/services/<area>/`. A new area needs the owner's agreement.
 5. **Framework-independent code** goes in `lib/signal_craft/` and must load without Rails.
-6. **Addons** go in `plugins/<id>/` with `signalcraft_plugin.yml`, `signalcraft_<id>.gemspec` and `lib/signalcraft_<id>/`. First-party addons are tracked in git; only `plugins/.lock.json` is ignored.
+6. **Addons** go in `plugins/<id>/` with `signalcraft_plugin.yml`, `config.defaults.yml` (if it makes requests), `signalcraft_<id>.gemspec` and `lib/signalcraft_<id>/`. First-party addons are tracked in git; only `plugins/.lock.json` is ignored.
 7. **Schema** changes go in `db/sql/0001_core_schema.sql`, `design specifications/08_schema.sql` and a new file in `db/migrate/`.
 8. **Media files** live only in the pooled media library (`MEDIA_LIBRARY_PATH`, `/var/www/signalcraft/medialibrary` in the image; `storage/medialibrary` in development), never in the repository or the database.
 9. **Settings** are declared in `lib/signal_craft/settings.rb`; `config/signalcraft.example.yml` shows them. Secrets go in files under `config/secrets/` (development) or Docker secrets (deployment), never in the repository.
@@ -31,6 +31,8 @@ signalcraft/
 ├── docs/
 │   ├── for_agents/            Rules for AI agents: for_agents, script_structure, bugcheck, plugin_standard
 │   ├── features/              One document per built feature
+│   ├── plugins/               Writing an addon (worked DeviantArt example) and the addon config format
+│   ├── images/                Images used by the docs
 │   ├── filestructure.md       This file
 │   ├── variables.md           Settings, environment variables, secret files, recurring jobs
 │   └── classes.md             Index of classes and modules
@@ -75,18 +77,20 @@ signalcraft/
 │   ├── puma.rb, puma_media.rb Web and media server config
 │   ├── brakeman.ignore        Reviewed Brakeman warnings
 │   ├── secrets/               Development secret files (only README.md committed)
+│   ├── plugins/               Generated addon config files, <id>.yml (not committed)
 │   └── environments/, initializers/, locales/, routes.rb, database.yml, queue.yml
 ├── db/
 │   ├── sql/0001_core_schema.sql The schema; identical to design specifications/08_schema.sql
 │   └── migrate/               Migrations
 ├── deploy/
 │   ├── compose.yaml           Production compose file
+│   ├── config/plugins/        Generated addon config files (created by bin/setup-deploy, written by the migrate role, not committed)
 │   ├── medialibrary/          Default host folder for the pooled media library (created by bin/setup-deploy, not committed)
 │   └── postgres-init/         Database role setup on first start
 ├── fingerprint/               Private perceptual fingerprint service
 ├── lib/
 │   ├── signal_craft/          Addon contract, HTTP and FFmpeg clients, settings, relay base
-│   │   └── plugins/           Plugin manifest, registry and lock
+│   │   └── plugins/           Plugin manifest, registry, lock, API config and its encryption
 │   └── tasks/                 Rake tasks
 ├── plugins/                   First-party addons, one folder each
 │   ├── README.md              How addons are packaged and loaded

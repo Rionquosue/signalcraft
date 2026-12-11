@@ -23,7 +23,8 @@ module Stores
       {}
     end
 
-    def http = @http ||= SignalCraft::HttpClient.for_addons
+    # With the addon's rate limits (ProviderRateLimit), counted per store.
+    def http = @http ||= ProviderRateLimit.client(@plugin_id, account_id: store_account&.id)
 
     def endpoint_plugin_id = @plugin_id
     def endpoint_instance_host = nil
@@ -39,6 +40,6 @@ end
 #   store_account, settings, state (readers)
 #   initialize(store_account:, settings:, state:)
 #   credentials
-#   http
+#   http                      The addon HTTP client with its rate limits (ProviderRateLimit).
 #   endpoint_plugin_id, endpoint_instance_host  Which addon and server `endpoint(name)` resolves for
 #                             (AddonEndpoints::Access).

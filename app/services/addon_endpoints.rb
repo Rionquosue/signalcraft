@@ -1,14 +1,14 @@
 # frozen_string_literal: true
 
 # Where an addon sends its requests (design specifications/04, Manifest and
-# discovery: approved API hosts). Each manifest names its endpoints by
-# purpose under `endpoints`; an addon asks for them as `context.endpoint(:api)`
+# discovery: approved API hosts). Each addon names its endpoints by purpose in
+# its config (plugins/<id>/config.defaults.yml, copied per deployment to
+# config/plugins/<id>.yml); an addon asks for them as `context.endpoint(:api)`
 # and never builds provider URLs from constants of its own. The value is:
 #
-#   - the deployment's replacement from `provider_endpoints`, when it has one
-#     (a proxy, or a test server);
-#   - else the manifest's https base URL;
-#   - else, for `instance`, the server the connection was made to (a Mastodon
+#   - the config's https base URL (validated against the manifest's `hosts`,
+#     or a host in outbound_private_hosts such as a proxy or test server);
+#   - for `instance`, the server the connection was made to (a Mastodon
 #     instance, a Bluesky entryway), as an origin.
 #
 # Always a URL without a trailing slash.
@@ -20,12 +20,9 @@ module AddonEndpoints
   def resolve(plugin_id, name, instance_host: nil)
     plugin_id = plugin_id.to_s
     name = name.to_s
-    replacement = SignalCraft.settings.provider_endpoints.dig(plugin_id, name)
-    return replacement.chomp("/") if replacement
-
-    declared = Plugin.find_by(plugin_id: plugin_id)&.manifest&.dig("endpoints", name)
-    raise Unknown, "the #{plugin_id} addon declares no '#{name}' endpoint" if declared.blank?
-    return declared.chomp("/") unless declared == SignalCraft::Plugins::Manifest::INSTANCE_ENDPOINT
+    configured = SignalCraft::Plugins::Config.for(plugin_id)&.endpoint(name)
+    raise Unknown, "the #{plugin_id} addon's config has no '#{name}' endpoint" if configured.blank?
+    return configured unless configured == SignalCraft::Plugins::Config::INSTANCE
     raise Unknown, "the #{plugin_id} addon's '#{name}' endpoint needs a server" if instance_host.blank?
 
     origin(instance_host)
@@ -53,9 +50,8 @@ end
 # ============================================================================
 #
 # AddonEndpoints (this file)
-#   Unknown                   Raised for an endpoint the addon's manifest does not declare.
-#   resolve(plugin_id, name, instance_host:)  The deployment's replacement, else the manifest's URL, else the
-#                             connection's server for `instance`.
+#   Unknown                   Raised for an endpoint the addon's config does not name.
+#   resolve(plugin_id, name, instance_host:)  The config's URL, or the connection's server for `instance`.
 #   origin(host_or_url)       A host or URL as an origin without a trailing slash.
 #
 # AddonEndpoints::Access

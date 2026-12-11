@@ -70,7 +70,8 @@ module Publishing
     # The host HTTP client: deadlines, TLS verification and blocked private
     # destinations (04, Context services).
     def http
-      @http ||= SignalCraft::HttpClient.for_addons
+      @http ||= ProviderRateLimit.client(social_account.plugin_id, account_id: social_account.id,
+                                                                   app_id: social_account.plugin_app_registration_id)
     end
   end
 end
@@ -88,7 +89,7 @@ end
 #   media_signed_url(asset_id, expires_in: nil)  A temporary public URL a provider can fetch the asset from (04,
 #                             Context services).
 #   http                      The host HTTP client: deadlines, TLS verification and blocked private destinations
-#                             (04, Context services).
+#                             (04, Context services), with the addon's rate limits (ProviderRateLimit).
 #   endpoint_plugin_id, endpoint_instance_host  Which addon and server `endpoint(name)` resolves for
 #                             (AddonEndpoints::Access).
 #

@@ -70,7 +70,8 @@ uncertain, it checks with the platform before doing anything else.
 ## Settings
 
 `dispatch_interval_seconds`, `publish_concurrency`,
-`provider_pending_timeout_seconds`, `provider_budgets`.
+`provider_pending_timeout_seconds`; per addon, `monthly_budget_usd` and
+`rate_limits` in `config/plugins/<id>.yml` (`docs/plugins/configuration.md`).
 
 ## Tests
 

@@ -104,28 +104,9 @@ class PluginManifestTest < Minitest::Test
     refute(errors.any? { |e| e.start_with?("settings[3]") }, "dynamic enum values are allowed")
   end
 
-  def test_endpoints_are_named_https_urls_on_the_approved_hosts_or_instance
-    manifest = Manifest.build(social_manifest("hosts" => ["api.example.com", "*.cdn.example.com"],
-                                              "endpoints" => { "api" => "https://api.example.com/v1/",
-                                                               "media" => "https://eu.cdn.example.com",
-                                                               "home" => "instance" }))
-
-    assert_equal({ "api" => "https://api.example.com/v1", "media" => "https://eu.cdn.example.com", "home" => "instance" },
-                 manifest.endpoints)
-    assert_equal({}, Manifest.build(social_manifest).endpoints, "endpoints are optional")
-  end
-
-  def test_rejects_endpoints_off_the_approved_hosts_or_not_https
-    errors = errors_for(social_manifest("hosts" => ["api.example.com"],
-                                        "endpoints" => { "api" => "https://other.example.com", "Bad" => "instance",
-                                                         "plain" => "http://api.example.com", "keyed" => "https://api.example.com?key=1" }))
-
-    assert(errors.any? { |e| e.include?("'api' uses other.example.com, which is not in 'hosts'") }, errors.inspect)
-    assert(errors.any? { |e| e.include?("'Bad' must match") }, errors.inspect)
-    assert(errors.any? { |e| e.include?("'plain' must be an https URL") }, errors.inspect)
-    assert(errors.any? { |e| e.include?("'keyed' must be an https URL") }, errors.inspect)
-    assert_includes errors_for(social_manifest("endpoints" => ["https://api.example.com"])),
-                    "'endpoints' must be a mapping of names to URLs"
+  def test_endpoints_moved_to_the_addon_config
+    assert_includes errors_for(social_manifest("endpoints" => { "api" => "https://api.example.com" })),
+                    "'endpoints' moved to the addon's config.defaults.yml (docs/plugins/configuration.md)"
   end
 
   def test_rejects_unknown_auth_strategy
@@ -150,6 +131,5 @@ end
 #   test_rejects_unknown_fields_and_capabilities
 #   test_rejects_invalid_capability_values
 #   test_validates_settings_descriptors
-#   test_endpoints_are_named_https_urls_on_the_approved_hosts_or_instance
-#   test_rejects_endpoints_off_the_approved_hosts_or_not_https
+#   test_endpoints_moved_to_the_addon_config
 #   test_rejects_unknown_auth_strategy

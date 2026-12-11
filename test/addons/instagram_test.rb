@@ -8,7 +8,7 @@ require "test_helper"
 class InstagramAddonTest < ActionDispatch::IntegrationTest
   include ActiveJob::TestHelper
 
-  CLIENT = { "instagram" => { "client_id" => "meta-app", "client_secret" => "meta-secret" } }.to_json
+  CLIENT = { "client_id" => "meta-app", "client_secret" => "meta-secret" }.freeze
 
   setup do
     @api = FakeInstagram.new
@@ -23,7 +23,9 @@ class InstagramAddonTest < ActionDispatch::IntegrationTest
   teardown { @api.stop }
 
   def with_ig(origin: "https://media.example.test", &block)
-    with_settings(provider_app_credentials: CLIENT, public_media_base_url: origin) { with_addon_http(@http, &block) }
+    with_plugin_config("instagram", credentials: CLIENT) do
+      with_settings(public_media_base_url: origin) { with_addon_http(@http, &block) }
+    end
   end
 
   def connect!

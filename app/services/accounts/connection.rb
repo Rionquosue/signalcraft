@@ -43,7 +43,7 @@ module Accounts
       redirect_uri = "#{SignalCraft.settings.public_base_url.to_s.chomp('/')}/integrations/#{plugin.plugin_id}/callback"
       addon = interactive?(plugin) && Publishing::Addons.publisher_for(plugin)
       if addon.respond_to?(:register_app)
-        client = addon.register_app(http: SignalCraft::HttpClient.for_addons, redirect_uri: redirect_uri,
+        client = addon.register_app(http: ProviderRateLimit.client(plugin.plugin_id), redirect_uri: redirect_uri,
                                     api_url: AddonEndpoints.resolve(plugin.plugin_id, :api, instance_host: host))
         attributes = { credentials_source: "stored", client_credentials: JSON.generate(client) }
       elsif interactive?(plugin)
@@ -59,14 +59,10 @@ module Accounts
       end
     end
 
-    # True when the deployment's provider_app_credentials name a client for this addon.
+    # True when the addon's config (config/plugins/<id>.yml) holds a client id.
+    # Checked without decrypting anything.
     def operator_app?(plugin)
-      apps = JSON.parse(SignalCraft.settings.provider_app_credentials.to_s.presence || "{}")
-      app = apps.is_a?(Hash) ? apps[plugin.plugin_id] : nil
-      # TikTok configurations written before client_id was the shared name say client_key.
-      app.is_a?(Hash) && (app["client_id"].presence || app["client_key"]).present?
-    rescue JSON::ParserError
-      false
+      SignalCraft::Plugins::Config.for(plugin.plugin_id)&.credential_status&.fetch("client_id", false) == true
     end
 
     def addon_for(registration)
@@ -205,7 +201,7 @@ end
 #   PKCE
 #   strategy(plugin)
 #   interactive?(plugin)
-#   operator_app?(plugin)     True when the deployment's provider_app_credentials name a client for this addon.
+#   operator_app?(plugin)     True when the addon's config holds a client id (checked without decrypting).
 #   default_registration(plugin, instance_host = nil)  The registration for the server the user named (or the
 #                             manifest's first host), created on first use.
 #   addon_for(registration)

@@ -6,7 +6,7 @@ require "test_helper"
 class YoutubeAddonTest < ActionDispatch::IntegrationTest
   include ActiveJob::TestHelper
 
-  CLIENT = { "youtube" => { "client_id" => "google-client", "client_secret" => "google-secret" } }.to_json
+  CLIENT = { "client_id" => "google-client", "client_secret" => "google-secret" }.freeze
 
   setup do
     @api = FakeYoutube.new
@@ -24,7 +24,7 @@ class YoutubeAddonTest < ActionDispatch::IntegrationTest
     SignalcraftYoutube::Addon.chunk_bytes = nil
   end
 
-  def with_youtube(&block) = with_settings(provider_app_credentials: CLIENT) { with_addon_http(@http, &block) }
+  def with_youtube(&block) = with_plugin_config("youtube", credentials: CLIENT) { with_addon_http(@http, &block) }
 
   def connect!
     with_youtube do

@@ -1,0 +1,19 @@
+# Shipped API defaults for this addon (docs/plugins/configuration.md). The
+# deployment copy is generated as config/plugins/bluesky.yml by
+# signalcraft:plugins:config; change values there, not here. No secrets here.
+schema_version: 1
+endpoints:
+  api: instance            # the account's PDS or entryway (bsky.social by default)
+  video: https://video.bsky.app
+  plc: https://plc.directory
+rate_limits:
+  # docs.bsky.app/docs/advanced-guides/rate-limits: writes cost 3 points per
+  # create (5,000 points per hour, 35,000 per day, per account).
+  - { name: writes_hourly, limit: 1666, per_seconds: 3600, scope: account, method: POST, path: "/xrpc/com.atproto.repo.*Record" }
+  - { name: writes_daily, limit: 11666, per_seconds: 86400, scope: account, method: POST, path: "/xrpc/com.atproto.repo.*Record" }
+  # Sign-ins: 30 per 5 minutes and 300 per day per account.
+  - { name: sessions, limit: 30, per_seconds: 300, scope: account, method: POST, path: "/xrpc/com.atproto.server.createSession" }
+  - { name: sessions_daily, limit: 300, per_seconds: 86400, scope: account, method: POST, path: "/xrpc/com.atproto.server.createSession" }
+# Metrics polls, in seconds after publishing: 1 h, 6 h, 24 h, 3 d, 7 d, 30 d.
+metrics_poll_after: [3600, 21600, 86400, 259200, 604800, 2592000]
+monthly_budget_usd: null

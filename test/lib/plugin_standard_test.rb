@@ -3,6 +3,7 @@
 require_relative "lib_test_helper"
 require "yaml"
 require "signal_craft/plugins/manifest"
+require "signal_craft/plugins/config"
 
 # The manifest rules of docs/for_agents/plugin_standard.md, checked against
 # every addon in plugins/.
@@ -31,11 +32,22 @@ class PluginStandardTest < Minitest::Test
     end
   end
 
-  def test_addons_that_call_providers_declare_an_api_endpoint
+  # Endpoints live in config.defaults.yml (docs/plugins/configuration.md);
+  # the shipped defaults must validate against the manifest's hosts.
+  def test_addons_that_call_providers_ship_valid_config_defaults_with_an_api_endpoint
+    config = SignalCraft::Plugins::Config
     manifests.each do |id, data|
-      next if data.dig("auth", "strategy") == "relay_token"
+      defaults = config.read_yaml(config.defaults_path(id, plugins_dir: Pathname(PLUGINS)))
+      if data.dig("auth", "strategy") == "relay_token"
+        assert_nil defaults, "#{id}: a relay addon makes no requests and ships no config"
+        next
+      end
 
-      assert data.dig("endpoints", "api"), "#{id}: declares no 'api' endpoint"
+      assert defaults, "#{id}: ships no #{config::DEFAULTS_FILE}"
+      assert defaults.dig("endpoints", "api"), "#{id}: names no 'api' endpoint"
+      assert_empty config.validate(defaults, defaults: defaults, hosts: Array(data["hosts"])), id
+      assert(Hash(defaults["credentials"]).values.none? { |v| v.is_a?(String) && !v.empty? }, "#{id}: secrets in defaults")
+      assert_not_empty Array(defaults["rate_limits"]), "#{id}: declares no rate limits"
     end
   end
 
@@ -87,7 +99,7 @@ end
 #   manifests                 Each addon directory's manifest data.
 #   test_every_manifest_is_valid_and_named_after_its_directory
 #   test_manifest_keys_follow_the_standard_order
-#   test_addons_that_call_providers_declare_an_api_endpoint
+#   test_addons_that_call_providers_ship_valid_config_defaults_with_an_api_endpoint
 #   test_settings_are_labelled_and_have_defaults_where_required
 #   test_unit_suffixes_match_their_types
 #   test_target_options_override_a_matching_setting

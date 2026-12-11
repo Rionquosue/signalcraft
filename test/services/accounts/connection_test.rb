@@ -11,7 +11,7 @@ class Accounts::ConnectionTest < ActiveSupport::TestCase
   end
 
   test "creates an operator_config registration when the deployment has the provider app" do
-    with_settings(provider_app_credentials: JSON.generate("x" => { "client_id" => "id", "client_secret" => "secret" })) do
+    with_plugin_config("x", credentials: { "client_id" => "id", "client_secret" => "secret" }) do
       registration = Accounts::Connection.default_registration(@plugin)
       assert_equal "operator_config", registration.credentials_source
       assert_equal "api.x.com", registration.instance_host
@@ -20,7 +20,7 @@ class Accounts::ConnectionTest < ActiveSupport::TestCase
   end
 
   test "is not set up without the provider app" do
-    with_settings(provider_app_credentials: nil) do
+    with_plugin_config("x", credentials: { "client_id" => nil, "client_secret" => nil }) do
       assert_nil Accounts::Connection.default_registration(@plugin)
     end
     assert_not PluginAppRegistration.exists?(plugin_id: "x")

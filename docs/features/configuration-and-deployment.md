@@ -12,12 +12,14 @@ anything starts.
 bin/setup-deploy --public-url https://social.example.org   # once; never overwrites
 docker compose -f deploy/compose.yaml up -d --build
 bin/rails signalcraft:check_config                          # print settings, secrets redacted
+# Provider apps (X, YouTube, TikTok, Instagram): set each credential, encrypted
+docker compose -f deploy/compose.yaml run --rm migrate ./bin/rails "signalcraft:plugins:credential[x,client_id]"
 ```
 
 Put a TLS reverse proxy in front of `127.0.0.1:3000` (web) and route
 `/uploads/*`, `/media/*` and `/fetch/*` to `127.0.0.1:3001` (media role).
-Back up the database, `deploy/config/` (encryption keys) and the media
-library together.
+Back up the database, `deploy/config/` (encryption keys and addon config
+files) and the media library together.
 
 ## How it works
 
@@ -29,6 +31,11 @@ library together.
   only the worker and web reach the internet. Containers run as UID 10001
   on a read-only root filesystem with tmpfs for `tmp/` and `log/`.
 - **Database roles:** the shipped bootstrap creates `signalcraft_migrator` as the schema owner and `signalcraft_app` for runtime table access. Additional reporting and retention roles require explicit database configuration.
+- **Addon config** (`docs/plugins/configuration.md`): on each deployment the
+  migrate role writes `deploy/config/plugins/<id>.yml` for every addon that
+  makes requests (endpoints, encrypted app credentials, rate limits, metrics
+  polling, budget). The folder must belong to UID 10001; `bin/setup-deploy`
+  creates it and says how. Web and worker mount it read-only.
 - **Media library** is mounted at `/var/www/signalcraft/medialibrary`
   (default host folder `deploy/medialibrary`, or `SIGNALCRAFT_MEDIA_LIBRARY`).
 - **Health:** `/health/live` (process up) and `/health/ready` (database and

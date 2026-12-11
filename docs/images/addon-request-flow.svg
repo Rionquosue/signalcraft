@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="560" viewBox="0 0 920 560" font-family="-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif" font-size="14">
+  <title>How an addon's request reaches its provider</title>
+  <desc>The addon asks its context for an endpoint and an HTTP client. Endpoints, credentials and rate limits come from config/plugins/id.yml, with credentials decrypted using the key in config/secrets. Each request is counted by ProviderRateLimit before the HTTP client sends it to the provider. A 429 from the provider, or a local limit, becomes RateLimited and a ProviderThrottle, and the work waits.</desc>
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#44505c"/>
+    </marker>
+  </defs>
+  <rect width="920" height="560" fill="#ffffff"/>
+
+  <!-- Config column -->
+  <rect x="24" y="24" width="268" height="232" rx="10" fill="#f4f1ea" stroke="#b9ae97" stroke-width="1.5"/>
+  <text x="40" y="52" font-weight="700" fill="#2b2b2b">Addon config</text>
+  <text x="40" y="80" fill="#2b2b2b">plugins/&lt;id&gt;/config.defaults.yml</text>
+  <text x="40" y="99" fill="#5d5d5d" font-size="12.5">shipped with the addon, no secrets</text>
+  <text x="40" y="128" fill="#2b2b2b">config/plugins/&lt;id&gt;.yml</text>
+  <text x="40" y="147" fill="#5d5d5d" font-size="12.5">generated per deployment, gitignored</text>
+  <text x="40" y="176" fill="#2b2b2b">endpoints · rate_limits ·</text>
+  <text x="40" y="195" fill="#2b2b2b">metrics_poll_after · budget ·</text>
+  <text x="40" y="214" fill="#2b2b2b">credentials (enc:v1, salted)</text>
+  <text x="40" y="240" fill="#5d5d5d" font-size="12.5">checked against manifest hosts</text>
+
+  <rect x="24" y="300" width="268" height="88" rx="10" fill="#f4f1ea" stroke="#b9ae97" stroke-width="1.5"/>
+  <text x="40" y="328" font-weight="700" fill="#2b2b2b">config/secrets/</text>
+  <text x="40" y="352" fill="#2b2b2b">encryption_primary_keys</text>
+  <text x="40" y="372" fill="#5d5d5d" font-size="12.5">never in the config file</text>
+  <line x1="158" y1="300" x2="158" y2="262" stroke="#44505c" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="168" y="286" fill="#5d5d5d" font-size="12.5">decrypts credentials</text>
+
+  <!-- Request path -->
+  <rect x="352" y="24" width="250" height="88" rx="10" fill="#e8f0f8" stroke="#7d9cbf" stroke-width="1.5"/>
+  <text x="368" y="52" font-weight="700" fill="#1f2d3d">Addon code</text>
+  <text x="368" y="76" fill="#1f2d3d">context.endpoint(:api)</text>
+  <text x="368" y="96" fill="#1f2d3d">context.http · client_credentials</text>
+
+  <rect x="352" y="160" width="250" height="96" rx="10" fill="#e8f0f8" stroke="#7d9cbf" stroke-width="1.5"/>
+  <text x="368" y="188" font-weight="700" fill="#1f2d3d">ProviderRateLimit</text>
+  <text x="368" y="212" fill="#1f2d3d">counts the request per rule</text>
+  <text x="368" y="232" fill="#1f2d3d">(sliding window, PostgreSQL)</text>
+
+  <rect x="352" y="304" width="250" height="96" rx="10" fill="#e8f0f8" stroke="#7d9cbf" stroke-width="1.5"/>
+  <text x="368" y="332" font-weight="700" fill="#1f2d3d">SignalCraft::HttpClient</text>
+  <text x="368" y="356" fill="#1f2d3d">HTTPS, DNS-checked, redirects</text>
+  <text x="368" y="376" fill="#1f2d3d">rechecked, size and time limits</text>
+
+  <rect x="352" y="448" width="250" height="88" rx="10" fill="#eaf5ec" stroke="#7fb08a" stroke-width="1.5"/>
+  <text x="368" y="476" font-weight="700" fill="#1d3a24">Provider API</text>
+  <text x="368" y="500" fill="#1d3a24">DeviantArt, X, Mastodon, …</text>
+
+  <line x1="477" y1="112" x2="477" y2="154" stroke="#44505c" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="477" y1="256" x2="477" y2="298" stroke="#44505c" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="487" y="282" fill="#5d5d5d" font-size="12.5">within limits</text>
+  <line x1="477" y1="400" x2="477" y2="442" stroke="#44505c" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <line x1="292" y1="120" x2="346" y2="80" stroke="#44505c" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <line x1="292" y1="190" x2="346" y2="200" stroke="#44505c" stroke-width="1.5" marker-end="url(#arrow)"/>
+
+  <!-- Throttle path -->
+  <rect x="650" y="160" width="246" height="128" rx="10" fill="#fbeeee" stroke="#c58b8b" stroke-width="1.5"/>
+  <text x="666" y="188" font-weight="700" fill="#4a2020">RateLimited</text>
+  <text x="666" y="212" fill="#4a2020">not sent (local limit), or the</text>
+  <text x="666" y="232" fill="#4a2020">provider's 429 with its reset</text>
+  <text x="666" y="256" fill="#4a2020">→ ProviderThrottle; publishing,</text>
+  <text x="666" y="276" fill="#4a2020">metrics and imports wait</text>
+  <line x1="602" y1="208" x2="644" y2="208" stroke="#a05555" stroke-width="1.5" marker-end="url(#arrow)"/>
+  <text x="608" y="198" fill="#a05555" font-size="12.5">over</text>
+  <path d="M602 490 C 700 490, 773 420, 773 294" fill="none" stroke="#a05555" stroke-width="1.5" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+  <text x="694" y="452" fill="#a05555" font-size="12.5">429</text>
+</svg>

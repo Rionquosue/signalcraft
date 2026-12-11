@@ -1,0 +1,10 @@
+# Shipped API defaults for this addon (docs/plugins/configuration.md). The
+# deployment copy is generated as config/plugins/itch_io.yml by
+# signalcraft:plugins:config; change values there, not here. No secrets here.
+schema_version: 1
+endpoints:
+  api: https://api.itch.io
+rate_limits:
+  # itch.io documents no limit; a conservative cap per connected store.
+  - { name: requests, limit: 60, per_seconds: 60, scope: account }
+monthly_budget_usd: null

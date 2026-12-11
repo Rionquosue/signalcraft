@@ -1,7 +1,6 @@
 # frozen_string_literal: true
 
 require "rubygems"
-require "uri"
 
 module SignalCraft
   module Plugins
@@ -31,14 +30,11 @@ module SignalCraft
       ].freeze
       ATTRIBUTION_CODE_KINDS = %w[none discount affiliate].freeze
       SETTING_TYPES = %w[boolean enum string integer decimal secret].freeze
-      ENDPOINT_NAME = /\A[a-z][a-z0-9_]{0,31}\z/
-      # An endpoint that is the server the person names when connecting.
-      INSTANCE_ENDPOINT = "instance"
       DYNAMIC_VALUE_SOURCES = %w[creator_info].freeze
 
       TOP_LEVEL_KEYS = %w[
         id kind name version plugin_api entrypoint config_schema_version
-        checkpoint_schema_version auth capabilities settings target_options hosts endpoints
+        checkpoint_schema_version auth capabilities settings target_options hosts
       ].freeze
       # Per-post options (design specifications/11-2): a subset of setting types.
       TARGET_OPTION_TYPES = %w[boolean enum string].freeze
@@ -65,7 +61,7 @@ module SignalCraft
       }.freeze
 
       attr_reader :id, :kind, :name, :version, :plugin_api, :entrypoint, :config_schema_version,
-                  :checkpoint_schema_version, :auth, :capabilities, :settings, :target_options, :hosts, :endpoints, :raw
+                  :checkpoint_schema_version, :auth, :capabilities, :settings, :target_options, :hosts, :raw
 
       # Parses and validates. Raises Invalid with every problem found.
       def self.build(data, host_api_version: SignalCraft::PLUGIN_API_VERSION)
@@ -91,7 +87,7 @@ module SignalCraft
           "config_schema_version" => config_schema_version,
           "checkpoint_schema_version" => checkpoint_schema_version,
           "auth" => auth, "capabilities" => capabilities, "settings" => settings,
-          "target_options" => target_options, "hosts" => hosts, "endpoints" => endpoints
+          "target_options" => target_options, "hosts" => hosts
         }
       end
 
@@ -106,7 +102,11 @@ module SignalCraft
 
         @raw = data
         data = data.transform_keys(&:to_s)
-        (data.keys - TOP_LEVEL_KEYS).each { |key| errors << "unknown manifest field '#{key}'" }
+        (data.keys - TOP_LEVEL_KEYS - ["endpoints"]).each { |key| errors << "unknown manifest field '#{key}'" }
+        # Endpoints are deployment configuration now (SignalCraft::Plugins::Config).
+        if data.key?("endpoints")
+          errors << "'endpoints' moved to the addon's config.defaults.yml (docs/plugins/configuration.md)"
+        end
         REQUIRED_KEYS.each { |key| errors << "missing required field '#{key}'" if blank?(data[key]) }
 
         @id = string_field(data, "id", pattern: ID_PATTERN, message: "must match [a-z][a-z0-9_]{0,63}")
@@ -123,7 +123,6 @@ module SignalCraft
         @settings = settings_field(data["settings"])
         @target_options = settings_field(data["target_options"], name: "target_options", types: TARGET_OPTION_TYPES)
         @hosts = hosts_field(data["hosts"])
-        @endpoints = endpoints_field(data["endpoints"], @hosts)
         freeze
       end
 
@@ -314,36 +313,6 @@ module SignalCraft
         value.uniq.freeze
       end
 
-      # Where the addon sends requests, by purpose (`api`, `authorize`, `token`,
-      # ...): an https base URL whose host is in `hosts`, or `instance` for the
-      # server the person names when connecting (a Mastodon instance, a
-      # Bluesky entryway). The host resolves them as `context.endpoint(name)`.
-      def endpoints_field(value, hosts)
-        return {}.freeze if value.nil?
-        return invalid("'endpoints' must be a mapping of names to URLs", {}.freeze) unless value.is_a?(Hash)
-
-        value.to_h do |name, url|
-          name = name.to_s
-          @errors << "endpoints: '#{name}' must match [a-z][a-z0-9_]{0,31}" unless name.match?(ENDPOINT_NAME)
-          [name, endpoint_value(name, url, hosts)]
-        end.freeze
-      end
-
-      def endpoint_value(name, url, hosts)
-        return url if url == INSTANCE_ENDPOINT
-
-        uri = URI.parse(url.to_s)
-        unless uri.is_a?(URI::HTTPS) && uri.host && uri.userinfo.nil? && uri.query.nil? && uri.fragment.nil?
-          return invalid("endpoints: '#{name}' must be an https URL without credentials or a query, or 'instance'", url)
-        end
-        unless hosts.any? { |pattern| File.fnmatch?(pattern, uri.host) }
-          @errors << "endpoints: '#{name}' uses #{uri.host}, which is not in 'hosts'"
-        end
-        url.to_s.chomp("/")
-      rescue URI::InvalidURIError
-        invalid("endpoints: '#{name}' is not a valid URL", url)
-      end
-
       def invalid(message, fallback)
         @errors << message
         fallback
@@ -371,8 +340,6 @@ end
 #   METRIC_KEYS
 #   ATTRIBUTION_CODE_KINDS
 #   SETTING_TYPES
-#   ENDPOINT_NAME             Endpoint names: lower-case letters, digits and underscores.
-#   INSTANCE_ENDPOINT         An endpoint that is the server the person names when connecting.
 #   DYNAMIC_VALUE_SOURCES
 #   TOP_LEVEL_KEYS
 #   TARGET_OPTION_TYPES       Per-post options (design specifications/11-2): a subset of setting types.
@@ -399,9 +366,6 @@ end
 #   settings_field(value, name:, types:)
 #   validate_setting_values(label, item)
 #   hosts_field(value)
-#   endpoints_field(value, hosts)  Where the addon sends requests, by purpose: an https base URL on one of
-#                             `hosts`, or `instance`.
-#   endpoint_value(name, url, hosts)
 #   invalid(message, fallback)
 #   blank?(value)
 #

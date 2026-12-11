@@ -8,7 +8,7 @@ class XAddonTest < ActionDispatch::IntegrationTest
   include ActiveJob::TestHelper
   include RealEncoderTest
 
-  CLIENT = { "x" => { "client_id" => "operator-client", "client_secret" => "operator-secret" } }.to_json
+  CLIENT = { "client_id" => "operator-client", "client_secret" => "operator-secret" }.freeze
 
   setup do
     @api = FakeX.new
@@ -27,7 +27,7 @@ class XAddonTest < ActionDispatch::IntegrationTest
   end
 
   def with_x(budget: 25_000_000, &block)
-    with_settings(provider_app_credentials: CLIENT, provider_budgets: budget ? { "x" => budget } : {}) do
+    with_plugin_config("x", credentials: CLIENT, monthly_budget_usd: budget && (budget / 1_000_000.0)) do
       with_addon_http(@http, &block)
     end
   end

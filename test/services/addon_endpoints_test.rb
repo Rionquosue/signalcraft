@@ -8,12 +8,12 @@ class AddonEndpointsTest < ActiveSupport::TestCase
     install_addon!("mastodon")
   end
 
-  test "an endpoint is the manifest's base URL unless the deployment replaces it" do
-    assert_equal "https://api.x.com", AddonEndpoints.resolve("x", :api)
+  test "an endpoint is the config's base URL, the deployment's where it changed it" do
+    assert_equal "https://api.x.com", AddonEndpoints.resolve("x", :api), "the shipped default"
 
-    with_settings(provider_endpoints: { "x" => { "api" => "https://proxy.example.org/x" } }) do
+    with_plugin_config("x", endpoints: { "api" => "https://proxy.example.org/x/" }) do
       assert_equal "https://proxy.example.org/x", AddonEndpoints.resolve("x", :api)
-      assert_equal "https://x.com", AddonEndpoints.resolve("x", :authorize), "other endpoints keep the manifest's URL"
+      assert_equal "https://x.com", AddonEndpoints.resolve("x", :authorize), "other endpoints keep their default"
     end
   end
 
@@ -23,7 +23,7 @@ class AddonEndpointsTest < ActiveSupport::TestCase
     assert_raises(AddonEndpoints::Unknown) { AddonEndpoints.resolve("mastodon", :api) }
   end
 
-  test "an endpoint the manifest does not declare is refused" do
+  test "an endpoint the config does not name is refused" do
     assert_raises(AddonEndpoints::Unknown) { AddonEndpoints.resolve("x", :upload) }
     assert_raises(AddonEndpoints::Unknown) { AddonEndpoints.resolve("not_installed", :api) }
   end
@@ -35,6 +35,6 @@ end
 # ============================================================================
 #
 # AddonEndpointsTest (this file)
-#   test "an endpoint is the manifest's base URL unless the deployment replaces it"
+#   test "an endpoint is the config's base URL, the deployment's where it changed it"
 #   test "an instance endpoint is the connection's server"
-#   test "an endpoint the manifest does not declare is refused"
+#   test "an endpoint the config does not name is refused"

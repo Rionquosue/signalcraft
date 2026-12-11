@@ -31,5 +31,3 @@ settings:
     default: 30
 hosts:
   - api.itch.io
-endpoints:
-  api: https://api.itch.io
