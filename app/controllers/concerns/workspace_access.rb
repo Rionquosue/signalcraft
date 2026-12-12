@@ -101,6 +101,13 @@ module WorkspaceAccess
     raise Forbidden unless access_policy(account.workspace_id).accounts(permission).exists?(id: account.id)
   end
 
+  # An account's sign-in secrets (manage_secrets): that account's grant to
+  # reconnect it, or the all-accounts grant to connect a new one.
+  def require_secrets_permission!(workspace_id, account = nil)
+    policy = access_policy(workspace_id)
+    raise Forbidden unless account ? policy.allow_account_secrets?(account) : policy.allow_new_account_secrets?
+  end
+
   def publisher?(workspace_id)
     policy = access_policy(workspace_id)
     return false unless policy.workspace_allowed?("compose")
@@ -135,5 +142,7 @@ end
 #   require_page!(workspace_id, permission)  Refuses a page the member's permissions don't include.
 #   landing_path(workspace_id)  The first page the member may open in the workspace, or nil.
 #   require_account_permission!(account, permission)  Raises Forbidden without an account permission.
+#   require_secrets_permission!(workspace_id, account)  manage_secrets for that account, or for all accounts
+#                             when connecting a new one.
 #   publisher?(workspace_id)  Write, edit and schedule posts, plus edit or publish access to an account.
 #   require_publisher!(workspace_id)

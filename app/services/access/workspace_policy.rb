@@ -2,9 +2,14 @@
 
 module Access
   class WorkspacePolicy
+    # manage_secrets partitions an account's sign-in secrets off from the rest
+    # of managing connections: connecting, reconnecting, and entering or
+    # replacing its tokens, API keys and app passwords. It needs
+    # manage_connections as well.
     ACCOUNT = {
       "view_social" => "View social activity", "edit_drafts" => "Edit drafts",
-      "publish" => "Schedule and publish", "view_conversions" => "View conversions"
+      "publish" => "Schedule and publish", "view_conversions" => "View conversions",
+      "manage_secrets" => "Manage sign-in secrets: connect, reconnect, API keys and app passwords"
     }.freeze
 
     # One permission per area of the interface, grouped as the group editor shows them.
@@ -99,6 +104,24 @@ module Access
     # True when a permission covers every account, including ones connected later.
     def all_accounts_allowed?(permission)
       owner? || (restricted? && ACCOUNT.key?(permission) && granted?(permission, nil))
+    end
+
+    # Entering or replacing the secrets of an account that is already
+    # connected (Reconnect): manage_connections, and manage_secrets for that account.
+    def allow_account_secrets?(account)
+      workspace_allowed?("manage_connections") && accounts("manage_secrets").exists?(id: account.id)
+    end
+
+    # Secrets for an account that doesn't exist yet (Connect, relay pull
+    # links). A grant scoped to particular accounts can't cover an account
+    # that isn't connected yet, so this needs manage_secrets for all accounts.
+    # Members not managed by groups keep what their role allowed.
+    def allow_new_account_secrets?
+      return false unless workspace_allowed?("manage_connections")
+      return true if owner?
+      return granted?("manage_secrets", nil) if restricted?
+
+      membership&.editor? || false
     end
 
     def target_scope(permission = "view_social")
@@ -213,6 +236,8 @@ end
 #   restricted?               Members whose access comes from permission groups.
 #   workspace_allowed?(p)     Whether an interface permission is allowed in the workspace.
 #   accounts(permission)      Account scope after applying deny precedence and all-accounts grants.
+#   allow_account_secrets?(account)  Reconnect: manage_connections plus manage_secrets for that account.
+#   allow_new_account_secrets?  Connect and relay links: manage_connections plus manage_secrets for all accounts.
 #   all_accounts_allowed?(p)  Whether a permission covers every account, including future ones.
 #   target_scope(permission)  Applies a permission to destination rows.
 #   posts                     Excludes shared posts with inaccessible destinations.

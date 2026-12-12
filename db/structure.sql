@@ -4803,6 +4803,7 @@ ALTER TABLE ONLY public.workspace_plugins
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261211000002'),
 ('20261208000001'),
 ('20261207000002'),
 ('20261207000001'),

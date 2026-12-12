@@ -26,7 +26,7 @@
           </div>
           <% if @can_publish %>
             <div class="actions">
-              <% if account.reauthorization_required? || account.disconnected? %>
+              <% if (account.reauthorization_required? || account.disconnected?) && @reconnectable.include?(account.id) %>
                 <%= button_to "Reconnect", integration_connect_path(account.plugin_id),
                               params: { workspace_id: @workspace.id, registration_id: account.plugin_app_registration_id,
                                         reauthorize: account.id }, class: "button primary", form: { data: { turbo: false } } %>
@@ -47,11 +47,11 @@
     <div class="empty"><p>No accounts connected yet.</p></div>
   <% end %>
 
-  <% if @can_publish %>
+  <% if @can_connect %>
   <h2>Connect an account</h2>
   <% if @providers.empty? %>
     <p class="sub">No providers are enabled for this workspace. A workspace owner can enable them in Settings → Plugins.</p>
-  <% elsif @can_publish %>
+  <% else %>
     <ul class="account-list">
       <% @providers.each do |plugin| %>
         <li class="card account-row">

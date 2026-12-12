@@ -20,6 +20,9 @@ class AccountsController < ApplicationController
     require_page!(@workspace.id, "view_accounts")
     policy = access_policy(@workspace.id)
     @can_publish = policy.workspace_allowed?("manage_connections")
+    # manage_secrets: Connect for new accounts, Reconnect per account.
+    @can_connect = policy.allow_new_account_secrets?
+    @reconnectable = policy.accounts("manage_secrets").pluck(:id).to_set if @can_publish
     @can_manage_stores = policy.workspace_allowed?("manage_stores")
     @finance = policy.workspace_allowed?("view_finance")
     @accounts = policy.accounts.includes(:plugin).order(:display_name)

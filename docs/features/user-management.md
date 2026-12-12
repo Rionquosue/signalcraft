@@ -16,7 +16,7 @@ Every workspace starts with these groups. Their account permissions are granted 
 |---|---|---|
 | Post manager | Queue and queue settings, Calendar, Drafts, writing and scheduling posts, History, Search, Media library and uploads | View, edit drafts, schedule and publish |
 | Content creator | As Post manager, without queue settings | View and edit drafts; cannot schedule or publish |
-| Marketing manager | As Post manager, plus organising media, Insights, financial reports, recording costs, Accounts and social connections, tracked link domains | All four account permissions |
+| Marketing manager | As Post manager, plus organising media, Insights, financial reports, recording costs, Accounts and social connections, tracked link domains | All five account permissions |
 | Sales manager | Calendar, History, Search, Insights, financial reports, Customers (including export and forget), stores and discount codes, Accounts | View social activity and conversions |
 | Read-only reviewer | Every page in Posts, the Media library, Insights and Accounts, with no changes and no financial or customer data | View social activity |
 | Super User | Everything | Everything |
@@ -45,7 +45,7 @@ Content creator covers people who draft for someone else to approve and publish.
 | Export and forget customers | Sales | Customer CSV export and Forget. |
 | Connect stores, import orders and create discount codes | Sales | The stores on the Accounts page. Also needs Financial reports. |
 | Accounts | Accounts | The Accounts page. |
-| Connect and disconnect social accounts, edit profile links | Accounts | Connect, reconnect and disconnect social accounts, and edit profile links. |
+| Connect and disconnect social accounts, edit profile links | Accounts | Disconnect social accounts and edit profile links. Connecting and reconnecting also need Manage sign-in secrets. |
 | Workspace settings | Settings | Settings → Workspace. |
 | User management and permission groups | Settings | Invite ordinary members, manage groups, and assign groups within the editor's own grants. |
 | Plugins | Settings | Settings → Plugins. |
@@ -54,9 +54,10 @@ Content creator covers people who draft for someone else to approve and publish.
 | Edit drafts | Account | Create and edit drafts, upload media, and review reposts. Requires View social activity on the same account. |
 | Schedule and publish | Account | Schedule, publish, reschedule, or cancel posts and administer that account's queue. Requires View social activity. Changing content already queued for delivery also requires Edit drafts. Queues containing hidden live posts are administered by a workspace owner or server administrator. |
 | View conversions | Account | See that account's estimated conversion rates in Insights. Can be granted independently of View social activity. |
+| Manage sign-in secrets | Account | Reconnect that account and enter its tokens, API keys and app passwords. Also needs Connect and disconnect social accounts. Connecting a new account, or creating a relay pull link, needs this permission under All accounts, because a grant for particular accounts can't cover one that isn't connected yet. The OAuth callback checks it again. Disconnect, workspace plugin settings and store credentials are not covered. |
 | Server administrator | Server | Administer every active workspace. A server operator grants this separately with the Rails command below. |
 
-Members not yet managed by groups keep their role's access. Viewers get every page in Posts, Media library, Insights, Financial reports, Customers and Accounts. Editors also get queue settings, writing posts, uploading and organising media, social connections, and stores. Library files, costs, customer export and Settings are for owners. Groups saved before interface permissions existed were given the pages their members could already open (migration `20261208000001`). A deny rule stored before this change still overrides allows across a member's groups; the editor no longer creates them.
+Members not yet managed by groups keep their role's access. Viewers get every page in Posts, Media library, Insights, Financial reports, Customers and Accounts. Editors also get queue settings, writing posts, uploading and organising media, social connections, and stores. Library files, costs, customer export and Settings are for owners. Groups saved before interface permissions existed were given the pages their members could already open (migration `20261208000001`). Groups that allowed Connect and disconnect social accounts were given Manage sign-in secrets under All accounts, so they can still connect (migration `20261211000002`). A deny rule stored before this change still overrides allows across a member's groups; the editor no longer creates them.
 
 Projects with shared posts must account for mixed visibility. A shared post appears only if every destination is visible to the member. Unassigned drafts are private to their author for group-managed members. Without Organise media or Library files, group members browse only their own uploads in the library; previews of media on posts they may see still load. Repost review checks confirmed publications on the exact destination account. A permission change takes effect on subsequent requests. Previously scheduled publications remain workspace jobs.
 
@@ -87,4 +88,4 @@ The 7-, 30-, and 90-day Insights views use distinct orders with tracked-link att
 
 ## Tests
 
-See `test/controllers/settings/access_groups_controller_test.rb`, `test/controllers/interface_permissions_test.rb`, `test/controllers/conversion_access_test.rb`, `test/controllers/settings/members_controller_test.rb`, and `test/javascript/controllers/permission_cover_controller_test.mjs`.
+See `test/controllers/settings/access_groups_controller_test.rb`, `test/controllers/interface_permissions_test.rb`, `test/controllers/manage_secrets_test.rb`, `test/controllers/conversion_access_test.rb`, `test/controllers/settings/members_controller_test.rb`, and `test/javascript/controllers/permission_cover_controller_test.mjs`.
