@@ -39,6 +39,8 @@ class IntegrationsController < ApplicationController
       @workspace = selectable_workspaces.find(state.workspace_id)
       require_workspace_permission!(@workspace.id, "manage_connections")
       require_account_permission!(state.reauthorize_social_account, "view_social") if state.reauthorize_social_account
+      # Checked again here: the grant may have changed while the person was at the provider.
+      require_secrets_permission!(@workspace.id, state.reauthorize_social_account)
     end
     redirect_to accounts_path(workspace_id: account.workspace_id), notice: "#{account.display_name} is connected."
   end
@@ -61,6 +63,8 @@ class IntegrationsController < ApplicationController
 def create_relay_link
   @workspace = selectable_workspaces.find(params.require(:workspace_id))
   require_workspace_permission!(@workspace.id, "manage_connections")
+  # The link token is a secret for accounts that don't exist yet.
+  require_secrets_permission!(@workspace.id)
   @plugin = Plugin.find(params[:plugin_id])
   addon = Publishing::Addons.publisher_for(@plugin)
   unless addon.respond_to?(:pull_mode?) && addon.pull_mode? && @workspace.workspace_plugins.enabled.exists?(plugin_id: @plugin.plugin_id)
@@ -114,6 +118,8 @@ end
     raise Accounts::Connection::Error, "This server isn't set up for that provider yet." unless @registration
 
     @reauthorize = access_policy(@workspace.id).accounts.find(params[:reauthorize]) if params[:reauthorize].present?
+    # Signing in, or entering a key or app password, sets the account's secrets.
+    require_secrets_permission!(@workspace.id, @reauthorize)
   end
 
   # Provider callback parameters, passed to the addon as data.

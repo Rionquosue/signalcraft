@@ -17,7 +17,7 @@ module Access
         workspace: POSTS + %w[compose]
       },
       "Marketing manager" => {
-        accounts: %w[view_social edit_drafts publish view_conversions],
+        accounts: %w[view_social edit_drafts publish view_conversions manage_secrets],
         workspace: POSTS + %w[compose manage_queues manage_media view_insights view_finance manage_costs
                               view_accounts manage_connections manage_link_domains]
       },

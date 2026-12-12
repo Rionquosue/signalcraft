@@ -8,6 +8,8 @@ anything starts.
 
 ## How to use it
 
+Step by step, with volumes and adding plugins: [docs/deployment.md](../deployment.md).
+
 ```bash
 bin/setup-deploy --public-url https://social.example.org   # once; never overwrites
 docker compose -f deploy/compose.yaml up -d --build
